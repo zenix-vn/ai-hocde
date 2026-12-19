@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tự làm màn HUD dẫn đường Waze bằng ESP32-C3 — hướng dẫn cho người mới — AI Học Dễ</title>
+<meta name="description" content="Hướng dẫn từng bước cho người mới: nạp firmware WazeHUD-C3 cho mạch ESP32-C3 màn 2.4 inch, cài Waze Mod trên Android, ghép nối HUD Link qua Bluetooth BLE, dùng nút BOOT, đặt trên taplo và sửa lỗi thường gặp.">
+<meta property="og:title" content="Tự làm màn HUD dẫn đường Waze bằng ESP32-C3">
+<meta property="og:url" content="https://ai.hocde.vn/huong-dan/waze-hud/">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='14' width='48' height='38' rx='12' fill='%2322d3ee'/><circle cx='24' cy='33' r='5' fill='%230b1020'/><circle cx='40' cy='33' r='5' fill='%230b1020'/><rect x='30' y='4' width='4' height='10' fill='%2322d3ee'/></svg>">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="/" aria-label="AI Học Dễ">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="38" rx="12" fill="#22d3ee"/><circle cx="24" cy="33" r="5" fill="#0b1020"/><circle cx="40" cy="33" r="5" fill="#0b1020"/><rect x="30" y="4" width="4" height="10" fill="#22d3ee"/><circle cx="32" cy="4" r="4" fill="#a78bfa"/></svg>
+        <span>AI <b>Học Dễ</b></span>
+      </a>
+      <div class="menu">
+        <a href="/#san-pham">Sản phẩm</a>
+        <a href="/firmware/">Tải firmware</a>
+        <a href="/huong-dan/nap-firmware/">Công cụ &amp; hướng dẫn nạp</a>
+        <a href="/huong-dan/waze-hud/">HUD dẫn đường</a>
+        <a href="/#hoi-dap">Hỏi đáp</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div class="wrap">
+      <div class="crumb"><a href="/">Trang chủ</a> › <a href="/firmware/#esp32-c3-2-4">ESP32-C3 màn 2.4"</a> › HUD dẫn đường Waze</div>
+      <h1>Tự làm <span>màn HUD dẫn đường</span> cho Waze</h1>
+      <p class="lead">Một mạch ESP32-C3 có màn 2.4 inch đặt trên taplo, hiện tốc độ, biển giới hạn tốc độ, hướng rẽ, tên đường và cảnh báo camera — lấy dữ liệu từ ứng dụng Waze Mod trên điện thoại Android qua Bluetooth. Hướng dẫn này dành cho người chưa từng nạp firmware.</p>
+      <div class="toc">
+        <a href="#can-gi">1. Cần chuẩn bị gì</a>
+        <a href="#nap">2. Nạp firmware</a>
+        <a href="#waze-mod">3. Cài Waze Mod</a>
+        <a href="#ghep-noi">4. Ghép nối HUD Link</a>
+        <a href="#su-dung">5. Sử dụng &amp; nút BOOT</a>
+        <a href="#lap-xe">6. Lắp lên xe</a>
+        <a href="#sua-loi">7. Sửa lỗi</a>
+        <a href="#cap-nhat">8. Cập nhật &amp; quay lại đồng hồ</a>
+      </div>
+    </div>
+  </div>
+
+  <section style="padding-top:24px">
+    <div class="wrap prose">
+
+      <div class="callout"><b>Tóm tắt 4 bước:</b> (1) nạp firmware WazeHUD-C3 trên trang <a href="/firmware/#waze-hud-c3">Tải firmware</a> bằng Chrome/Edge → (2) cài <b>Waze Mod</b> trên điện thoại Android → (3) trong Waze Mod vào <b>Cài đặt Mod → Thiết bị → HUD Link</b>, chọn <b>BLE GATT</b>, chọn <code>WazeHUD</code> → (4) mở Waze, bắt đầu dẫn đường.</div>
+
+      <h2 id="can-gi">1. Cần chuẩn bị gì</h2>
+      <table>
+        <tr><th>Thứ cần có</th><th>Ghi chú</th></tr>
+        <tr><td><b>Mạch ESP32-C3 + màn 2.4" ST7789V</b></td><td>Đúng loại mạch của <a href="/firmware/#zenix-desk-clock">Zenix Desk Clock</a> (Luat Core-ESP32). Nếu bạn đang có đồng hồ Zenix thì dùng luôn mạch đó — nạp qua lại được. Sơ đồ chân: SCK=GPIO2, MOSI=GPIO3, CS=GPIO7, DC=GPIO4, RST=GPIO5.</td></tr>
+        <tr><td><b>Điện thoại Android</b></td><td>Android 10 trở lên, chip 64-bit, có Bluetooth. iPhone <b>không</b> dùng được (Waze Mod chỉ có trên Android).</td></tr>
+        <tr><td><b>Máy tính + Chrome/Edge</b></td><td>Chỉ cần lúc nạp firmware lần đầu.</td></tr>
+        <tr><td><b>Cáp USB-C có truyền dữ liệu</b></td><td>Cáp chỉ sạc sẽ không nạp được. Trên xe thì cáp nào cũng được để cấp nguồn.</td></tr>
+        <tr><td><b>Nguồn 5V trên xe</b></td><td>Cốc sạc tẩu / cổng USB của xe, tối thiểu 1A.</td></tr>
+      </table>
+
+      <h2 id="nap">2. Nạp firmware WazeHUD-C3</h2>
+      <ol>
+        <li>Mở <a href="/firmware/#waze-hud-c3">ai.hocde.vn/firmware</a> bằng <b>Chrome hoặc Edge trên máy tính</b>.</li>
+        <li>Cắm mạch vào máy tính bằng cáp USB-C. Mạch này dùng USB nối thẳng chip nên <b>không cần cài driver</b>.</li>
+        <li>Ở mục <b>WazeHUD-C3</b>, bấm <b>“⚡ Kết nối &amp; Nạp ngay”</b>. Trình duyệt hiện danh sách cổng — chọn dòng có chữ <i>USB JTAG/serial debug unit</i> hoặc <i>USB Serial Device (COMx)</i>, bấm <b>Kết nối</b>.</li>
+        <li>Bấm <b>Install WazeHUD-C3</b>. Khi được hỏi <b>“Erase device?”</b>:
+          <ul>
+            <li><b>Bật xoá</b> nếu mạch đang chạy Zenix Desk Clock hoặc bất kỳ firmware nào khác, hoặc mạch mới.</li>
+            <li><b>Không xoá</b> nếu mạch đã chạy WazeHUD-C3 và bạn chỉ cập nhật bản mới.</li>
+          </ul></li>
+        <li>Chờ thanh tiến trình chạy hết (khoảng 1 phút). Mạch tự khởi động lại, màn hình hiện giao diện HUD chờ kết nối.</li>
+      </ol>
+      <div class="callout warn"><b>Không thấy cổng?</b> Đổi cáp khác (lỗi phổ biến nhất). Nếu vẫn không thấy: giữ nút <b>BOOT</b> trên mạch, cắm lại cáp, thả BOOT rồi thử lại. Xem thêm <a href="/huong-dan/nap-firmware/#sua-loi">sửa lỗi nạp firmware</a>. Muốn nạp bằng file thay vì trên web: tải gói .zip ở trang Tải firmware, trong đó có <code>flash.bat</code> (Windows) và <code>flash.sh</code> (macOS/Linux).</div>
+
+      <h2 id="waze-mod">3. Cài Waze Mod trên điện thoại</h2>
+      <p><b>Waze Mod</b> là bản Waze do cộng đồng <a href="https://wazemod.io.vn" target="_blank" rel="noopener">WazeMod Vietnam</a> phát triển, có thêm tính năng <b>HUD Link</b> để gửi dữ liệu dẫn đường sang màn HUD. AI Học Dễ không phát hành lại ứng dụng này — hãy tải tại trang chính thức.</p>
+      <ol>
+        <li>Trên điện thoại, mở <a href="https://wazemod.io.vn" target="_blank" rel="noopener">wazemod.io.vn</a>, kéo xuống phần tải về. Đã thử với bản <b>V17.3</b>.</li>
+        <li>Chọn loại cài đặt:
+          <ul>
+            <li><b>Cài đè (Regular)</b> — thay Waze gốc. Nếu máy đang có Waze gốc thì phải gỡ Waze gốc trước (nhớ đồng bộ tài khoản).</li>
+            <li><b>DUAL</b> — cài song song, giữ nguyên Waze gốc. Chọn bản này nếu bạn chưa chắc.</li>
+          </ul></li>
+        <li>Mở file APK vừa tải, cho phép <b>“Cài ứng dụng không rõ nguồn gốc”</b> cho trình duyệt/Files khi được hỏi. Cảnh báo Play Protect với bản mod là bình thường — chỉ cài nếu bạn tải đúng từ trang chính thức. Cài xong nên tắt lại quyền cài ứng dụng không rõ nguồn gốc.</li>
+        <li>Mở Waze Mod và cấp quyền:
+          <ul>
+            <li><b>Vị trí</b>: “Cho phép khi dùng ứng dụng”, bật <b>vị trí chính xác</b>.</li>
+            <li><b>Thiết bị ở gần (Nearby devices)</b>: bắt buộc để quét và kết nối Bluetooth.</li>
+            <li><b>Thông báo</b>; nếu GPS hay mất khi tắt màn hình: đặt pin cho Waze là <b>Không hạn chế</b>.</li>
+          </ul></li>
+      </ol>
+
+      <h2 id="ghep-noi">4. Ghép nối HUD Link (quan trọng)</h2>
+      <div class="callout warn"><b>Đừng ghép nối “WazeHUD” trong Cài đặt → Bluetooth của Android.</b> Mạch ESP32-C3 chỉ có Bluetooth <b>BLE</b>. Nếu ghép trong Cài đặt, Android sẽ báo “đã kết nối” rồi ngắt ngay, và Waze Mod có thể thử kết nối sai kiểu (Classic). Mọi việc ghép nối làm <b>trong Waze Mod</b>.</div>
+      <ol>
+        <li>Cấp nguồn cho mạch (cắm USB). Màn hình hiện trạng thái chờ kết nối.</li>
+        <li>Nếu trước đó bạn đã lỡ ghép trong Cài đặt Bluetooth: vào <b>Cài đặt → Bluetooth → WazeHUD → Huỷ ghép nối / Quên</b>.</li>
+        <li>Mở Waze Mod → <b>Cài đặt Mod → Thiết bị → HUD Link</b>.</li>
+        <li>Ở <b>Kiểu kết nối (transport)</b>, chọn <b>BLE GATT</b> — không để “Tự động”, không chọn “Classic SPP”.</li>
+        <li>Bấm chọn thiết bị → để ứng dụng <b>quét</b> → chọn <code>WazeHUD</code> trong danh sách quét được.</li>
+        <li>Bật <b>HUD Link</b>. Vài giây sau màn hình mạch chuyển sang giao diện HUD với tốc độ hiện tại.</li>
+        <li>Bắt đầu dẫn đường trong Waze: màn HUD hiện mũi tên rẽ, khoảng cách, tên đường, giờ đến và cảnh báo.</li>
+      </ol>
+      <p>Lần sau chỉ cần bật nguồn mạch và mở Waze Mod — HUD Link tự kết nối lại.</p>
+
+      <h2 id="su-dung">5. Sử dụng &amp; nút BOOT</h2>
+      <table>
+        <tr><th>Thao tác nút BOOT</th><th>Tác dụng</th></tr>
+        <tr><td>Bấm 1 lần</td><td>Xoay màn hình 180° (khi đặt mạch ngược)</td></tr>
+        <tr><td>Bấm nhanh 2 lần</td><td>Lật gương — dùng khi đặt màn nằm ngửa để <b>hắt hình lên kính lái</b></td></tr>
+        <tr><td>Giữ 1,2 giây</td><td>Hiện màn trạng thái (kết nối, phiên bản…); thả ra để quay lại</td></tr>
+        <tr><td>Giữ 3 giây, thả, giữ tiếp 3 giây</td><td>Vào chế độ cập nhật firmware qua Wi-Fi (xem <a href="#cap-nhat">mục 8</a>)</td></tr>
+      </table>
+      <p>Các lựa chọn xoay/lật được lưu lại sau khi tắt nguồn. Khi đã kết nối, vào <b>Waze Mod → HUD Link</b> để chỉnh: giao diện ngày/đêm, đảo màu, phản chiếu, xoay 180°, <b>ngưỡng cảnh báo vượt tốc độ</b>, dịch hình ngang/dọc. Mạch này có đèn nền luôn sáng nên mục độ sáng và “chân đèn nền” không có tác dụng.</p>
+      <p><b>Màn HUD hiện gì:</b> tốc độ đang chạy (chuyển màu khi vượt giới hạn), biển giới hạn tốc độ, mũi tên rẽ + khoảng cách, làn đường nên đi, tên đường hiện tại và đường sắp rẽ vào, giờ đến dự kiến, quãng đường còn lại, cảnh báo camera / cảnh sát / nguy hiểm / tắc đường / đường sắt, vùng cấm vượt.</p>
+
+      <h2 id="lap-xe">6. Lắp lên xe</h2>
+      <ul>
+        <li><b>Nhìn trực tiếp:</b> đặt màn đứng trên taplo, hướng về người lái. Nếu chữ bị ngược, bấm BOOT 1 lần.</li>
+        <li><b>Hắt lên kính:</b> đặt màn nằm ngửa dưới kính lái (nên dán thêm tấm phim phản xạ HUD), bấm nhanh BOOT 2 lần để lật gương. Màn LCD 2.4" khá tối khi trời nắng — hợp dùng buổi tối hơn.</li>
+        <li><b>Nguồn:</b> cắm vào cổng USB của xe hoặc cốc sạc tẩu. Mạch chỉ hoạt động khi có điện, không có pin.</li>
+        <li>Không đặt chỗ che tầm nhìn hoặc vùng bung túi khí. Không thao tác khi đang lái.</li>
+      </ul>
+
+      <h2 id="sua-loi">7. Sửa lỗi thường gặp</h2>
+      <details><summary>Bluetooth báo “đã kết nối” rồi ngắt ngay lập tức</summary>
+        <p>Nguyên nhân gần như luôn là ghép nối trong <b>Cài đặt Bluetooth của Android</b> hoặc HUD Link đang để kiểu “Tự động/Classic”. Cách sửa: Cài đặt → Bluetooth → WazeHUD → <b>Huỷ ghép nối</b>; trong Waze Mod → HUD Link chọn <b>BLE GATT</b>, quét và chọn lại <code>WazeHUD</code> trong ứng dụng.</p></details>
+      <details><summary>Waze Mod quét không thấy “WazeHUD”</summary>
+        <p>Kiểm tra mạch đã cấp nguồn và màn hình sáng; bật Bluetooth và <b>Vị trí</b> trên điện thoại; cấp quyền <b>Thiết bị ở gần</b> cho Waze Mod. Mạch chỉ cho một điện thoại kết nối cùng lúc — tắt HUD Link trên máy khác nếu có. Rút điện mạch, cắm lại rồi quét lại.</p></details>
+      <details><summary>Đã kết nối nhưng màn hình không có hướng rẽ</summary>
+        <p>Hướng rẽ, tên đường và giờ đến chỉ có khi Waze đang <b>dẫn đường</b> tới một điểm. Khi chỉ chạy tự do, HUD hiện tốc độ, giới hạn tốc độ và cảnh báo.</p></details>
+      <details><summary>Màn hình hiện “mất tín hiệu” / số liệu đứng yên</summary>
+        <p>Điện thoại ngừng gửi dữ liệu quá 3 giây — thường do Android tắt Waze khi khoá màn hình. Đặt pin cho Waze Mod là <b>Không hạn chế</b>, cho phép vị trí <b>Luôn luôn</b>, và tắt tối ưu pin cho ứng dụng.</p></details>
+      <details><summary>Màu sai, nền trắng hoặc chữ bị ngược</summary>
+        <p>Chữ ngược: bấm BOOT 1 lần (xoay) hoặc 2 lần nhanh (lật gương). Màu đảo (nền trắng): trong Waze Mod → HUD Link → cài đặt thiết bị, đổi mục <b>Đảo ngược màu</b>. Hình bị lệch mép: chỉnh <b>Dịch ngang / Dịch dọc</b> ở cùng chỗ. Nếu cả màn trắng tinh hoặc đen hẳn: kiểm tra lại dây nối màn hình đúng sơ đồ chân.</p></details>
+      <details><summary>Mạch khởi động lại liên tục</summary>
+        <p>Nguồn yếu. Dùng cốc sạc tối thiểu 1A, cáp ngắn và tốt; tránh cổng USB yếu của một số xe đời cũ.</p></details>
+
+      <h2 id="cap-nhat">8. Cập nhật firmware &amp; quay lại đồng hồ</h2>
+      <ul>
+        <li><b>Cập nhật bằng máy tính:</b> làm lại bước 2, khi hỏi “Erase device?” chọn <b>không xoá</b> để giữ cài đặt.</li>
+        <li><b>Cập nhật qua Wi-Fi (không cần máy tính):</b> giữ BOOT 3 giây, thả, giữ tiếp 3 giây. Màn hình hiện “CHẾ ĐỘ CẬP NHẬT WIFI OTA”. Trên điện thoại, kết nối Wi-Fi <code>WazeHUD-OTA</code> (mật khẩu <code>12345678</code>), mở trình duyệt vào <code>http://192.168.4.1</code>, chọn file <code>waze-hud-c3-v….bin</code> (file app, <b>không</b> phải file <code>-full.bin</code>) từ trang Tải firmware rồi tải lên.</li>
+        <li><b>Quay lại Zenix Desk Clock:</b> nạp <a href="/firmware/#zenix-desk-clock">Zenix Desk Clock</a> và <b>chọn xoá</b> khi được hỏi (hai firmware dùng bảng phân vùng khác nhau). Sau đó cài lại Wi-Fi cho đồng hồ.</li>
+      </ul>
+
+      <h2 id="nguon">Nguồn gốc &amp; giấy phép</h2>
+      <p>WazeHUD-C3 là bản chuyển sang mạch ESP32-C3 + màn 2.4" của dự án <a href="https://github.com/quangdo92/waze-hud" target="_blank" rel="noopener">quangdo92/waze-hud</a>, dựa trên <a href="https://github.com/ShindouAris/WazeHUD" target="_blank" rel="noopener">WazeHUD của ShindouAris</a> và cộng đồng <a href="https://wazemod.io.vn" target="_blank" rel="noopener">WazeMod Vietnam</a>. Firmware phát hành theo giấy phép <b>GPLv3</b>; <a href="/firmware/waze-hud-c3/2.8.15-c3.1/waze-hud-c3-v2.8.15-c3.1-source.zip" download>tải mã nguồn bản này</a>. Dự án không liên kết với Waze hay Google.</p>
+
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© <span id="y"></span> AI Học Dễ · Một dự án của <a href="https://hocde.vn">hocde.vn</a></div>
+    <div><a href="/firmware/">Tải firmware</a> · <a href="/huong-dan/nap-firmware/">Hướng dẫn nạp</a> · <a href="/huong-dan/waze-hud/">HUD dẫn đường</a> · <a href="/#hoi-dap">Hỏi đáp</a></div>
+  </div>
+</footer>
+<script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+</body>
+</html>

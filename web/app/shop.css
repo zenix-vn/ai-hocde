@@ -1,0 +1,18 @@
+/* Khu nhận firmware của đơn hàng: nạp trực tiếp trên trình duyệt. Dùng biến màu của site.css (.site). */
+.site .flash-panel { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--accent-line); border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface-2); }
+.site .flash-head { display: flex; gap: 14px; align-items: center; }
+.site .flash-head b { display: block; font-size: 1.1rem; color: var(--text); }
+.site .flash-head small { display: block; color: var(--text-3); font-size: .86rem; }
+.site .flash-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); color: #fff; }
+.site .flash-ico svg { width: 22px; height: 22px; }
+.site .flash-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; color: var(--text-2); }
+.site .flash-steps b { color: var(--text); }
+.site .flash-panel esp-web-install-button { display: block; }
+.site .flash-panel .btn-block { width: 100%; justify-content: center; }
+.site .flash-panel .callout { margin: 0; }
+.site .flash-dl > summary { cursor: pointer; font-weight: 600; }
+/* Trước khi ESP Web Tools nạp xong, mọi slot đều hiện cùng lúc: chỉ để lại nút nạp. */
+.site esp-web-install-button:not(:defined) > :not([slot=activate]) { display: none; }
+.site .flash-panel esp-web-install-button > .callout { margin: 0; }

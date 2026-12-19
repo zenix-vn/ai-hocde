@@ -1,0 +1,208 @@
+import Link from 'next/link'
+import { api, getSite, type Row } from '@/lib/api'
+import { dateVN, lines } from '@/lib/text'
+import { resolveIcon, rich, splitLabel } from '@/lib/icons'
+import { Badges, SerialBox } from '@/components/Fw'
+import { YouTube } from '@/components/Client'
+import { Icon } from '@/components/Icon'
+import HeroArt from '@/components/HeroArt'
+import ProductCard from '@/components/ProductCard'
+import '../home.css'
+
+const STEPS = [
+  { icon: 'usb', t: 'Cắm cáp USB', d: 'Dùng cáp USB có truyền dữ liệu (không phải cáp chỉ sạc) nối mạch với máy tính.' },
+  { icon: 'board', t: 'Chọn đúng mạch', d: 'Mở menu Firmware theo mạch, chọn mạch và màn hình bạn đang có.' },
+  { icon: 'bolt', t: 'Bấm “Kết nối & nạp”', d: 'Chọn cổng COM / USB hiện ra trên trình duyệt và chờ thanh tiến trình chạy hết.' },
+  { icon: 'book', t: 'Làm theo hướng dẫn', d: 'Mỗi firmware có hướng dẫn riêng: cài Wi-Fi, ghép Bluetooth, dùng nút bấm.' },
+]
+
+const PERKS = [
+  { icon: 'truck', t: 'Giao hàng tận nơi', d: 'Thanh toán khi nhận hàng (COD)' },
+  { icon: 'qr', t: 'Chuyển khoản VietQR', d: 'Quét mã là đúng số tiền, đúng nội dung' },
+  { icon: 'download', t: 'Firmware tải ngay', d: 'Bản miễn phí có link tải liền' },
+  { icon: 'book', t: 'Hướng dẫn tiếng Việt', d: 'Từng bước, có video minh hoạ' },
+]
+
+export default async function Home() {
+  const [site, home, shop, cats] = await Promise.all([
+    getSite(),
+    api<{ boards: Row[]; latest: Row[]; featured: Row[] }>('/api/home'),
+    api<{ products: Row[] }>('/api/shop/products').catch(() => null),
+    api<{ categories: Row[] }>('/api/shop/categories').catch(() => null),
+  ])
+  const s = site?.settings ?? {}
+  const { boards = [], latest = [] } = home ?? {}
+  // Kệ hàng trang chủ: sản phẩm "nổi bật" lên trước, còn hàng trước hết hàng, tối đa 8.
+  const products = [...(shop?.products ?? [])]
+    .sort((a, b) => (b.featured - a.featured) || (b.in_stock - a.in_stock))
+    .slice(0, 8)
+  const categories = cats?.categories ?? []
+  const videos = lines(s.home_videos, 3)
+  const faq = (s.home_faq ?? '').split(/\r?\n\s*\r?\n/).map((x) => x.trim()).filter(Boolean)
+  const shopOn = s.shop_enabled !== '0'
+  const showShop = shopOn && (products.length > 0 || categories.length > 0)
+  // Nền xen kẽ trơn / .alt theo thứ tự các khối thực sự hiện ra.
+  const order = [showShop && 'shop', 'boards', 'steps', videos.length > 0 && 'video', faq.length > 0 && 'faq'].filter(Boolean)
+  const bg = (k: string) => (order.indexOf(k) % 2 ? 'alt' : undefined)
+  const faqLd = faq.length ? {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: faq.map((block) => {
+      const [q, ...rest] = block.split(/\r?\n/)
+      return { '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: rest.join(' ').replace(/<[^>]+>/g, '').trim() } }
+    }),
+  } : null
+  return (
+    <main id="main">
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, '\\u003c') }} />}
+      <div className="hero">
+        <div className="wrap hero-grid">
+          <div>
+            <div className="eyebrow"><span className="dot" /> {splitLabel(s.hero_pill).text}</div>
+            <h1 dangerouslySetInnerHTML={{ __html: rich(s.hero_title) }} />
+            <p className="lead" dangerouslySetInnerHTML={{ __html: rich(s.hero_lead) }} />
+            <div className="cta">
+              <a className="btn btn-primary btn-lg" href="#chon-mach"><Icon name="bolt" /> Chọn mạch &amp; nạp firmware</a>
+              {shopOn && <Link className="btn btn-ghost btn-lg" href="/cua-hang"><Icon name="cart" /> Mua kit &amp; linh kiện</Link>}
+              <Link className="btn btn-ghost btn-lg" href="/huong-dan/nap-firmware"><Icon name="book" /> Hướng dẫn cho người mới</Link>
+            </div>
+            <ul className="trust">
+              <li><Icon name="check-circle" /> Nạp ngay trên trình duyệt</li>
+              <li><Icon name="globe" /> Chrome, Edge, Opera</li>
+              <li><Icon name="book" /> Hướng dẫn tiếng Việt từng bước</li>
+            </ul>
+          </div>
+          <div className="hero-art">
+            <HeroArt />
+            {latest.length > 0 && (
+              <div className="hero-latest">
+                <h2>Firmware mới cập nhật</h2>
+                {latest.map((f) => (
+                  <Link key={f.id} className="mini" href={`/mach/${f.board_slug}?fw=${f.slug}`}>
+                    <span className="dd-ico"><Icon name={resolveIcon(f.icon) || 'chip'} /></span>
+                    <span><b>{splitLabel(f.name).text}</b><small>{f.board_name} · v{f.version} · {dateVN(f.release_date)}</small></span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {showShop && (
+        <div className="perks" aria-label="Mua hàng tại AI Học Dễ">
+          <div className="wrap perks-row">
+            {PERKS.map((x) => (
+              <div key={x.t} className="perk"><span className="perk-ico"><Icon name={x.icon} /></span><span><b>{x.t}</b><small>{x.d}</small></span></div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {showShop && (
+        <section id="cua-hang" className={['shop-home', bg('shop')].filter(Boolean).join(' ')}>
+          <div className="wrap">
+            <div className="sec-row">
+              <div className="sec-head">
+                <span className="eyebrow-t">Cửa hàng</span>
+                <h2>Kit, mạch &amp; firmware</h2>
+                <p>Đã kiểm tra, có sẵn firmware và hướng dẫn tiếng Việt — mua về cắm điện là chạy.</p>
+              </div>
+              <Link className="btn btn-ghost" href="/cua-hang">Vào cửa hàng <Icon name="arrow-right" /></Link>
+            </div>
+            {categories.length > 0 && (
+              <nav className="cat-tiles" aria-label="Danh mục sản phẩm">
+                {categories.map((k) => (
+                  <Link key={k.id} href={`/cua-hang?c=${k.slug}`} className={`cat-tile tone-${Number(k.id) % 4}${k.n ? '' : ' soon'}`}>
+                    <span className="cat-ico"><Icon name={resolveIcon(k.icon) || 'box'} /></span>
+                    <span className="cat-txt"><b>{splitLabel(k.name).text}</b><small>{k.n ? `${k.n} sản phẩm` : 'Sắp có hàng'}</small></span>
+                    <Icon name="chevron-right" />
+                  </Link>
+                ))}
+              </nav>
+            )}
+            {products.length > 0 ? (
+              <div className="grid g4 shelf">{products.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+            ) : (
+              <div className="card empty">Cửa hàng đang lên kệ sản phẩm — quay lại sau nhé.</div>
+            )}
+            {(shop?.products?.length ?? 0) > products.length && (
+              <div className="shelf-more"><Link className="btn btn-ghost" href="/cua-hang">Xem tất cả {shop?.products.length} sản phẩm <Icon name="arrow-right" /></Link></div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section id="chon-mach" className={bg('boards')}>
+        <div className="wrap">
+          <div className="sec-head"><span className="eyebrow-t">Bắt đầu</span><h2>{s.home_boards_title}</h2><p>{s.home_boards_lead}</p></div>
+          <div className="grid g3 boards">
+            {boards.map((b) => (
+              <Link key={b.id} className="card board" href={`/mach/${b.slug}`}>
+                <div className="ico"><Icon name={resolveIcon(b.icon) || 'board'} /></div>
+                <h3>{splitLabel(b.name).text}</h3>
+                <div className="chips"><Badges b={b} /></div>
+                <p>{b.summary}</p>
+                <div className={`go ${b.n ? 'ok' : 'soon'}`}>
+                  <span>{b.n ? `${b.n} firmware · Nạp ngay` : 'Sắp có firmware'}</span>
+                  <Icon name="arrow-right" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="nap-firmware" className={bg('steps')}>
+        <div className="wrap">
+          <div className="sec-head"><span className="eyebrow-t">Cách nạp</span><h2>Nạp firmware online trong 4 bước</h2><p>Dùng chuẩn Web Serial của trình duyệt — không cần cài phần mềm nạp.</p></div>
+          <div className="steps">
+            {STEPS.map((st, i) => (
+              <div key={i} className="card step">
+                <span className="num" aria-hidden="true">{i + 1}</span>
+                <div className="ico"><Icon name={st.icon} /></div>
+                <h3>{st.t}</h3>
+                <p>{st.d}</p>
+              </div>
+            ))}
+          </div>
+          <SerialBox />
+        </div>
+      </section>
+
+      {videos.length > 0 && (
+        <section id="video" className={bg('video')}>
+          <div className="wrap">
+            <div className="sec-head"><span className="eyebrow-t">Video</span><h2>Video hướng dẫn</h2><p>Xem từng bước từ lắp ráp, nạp firmware đến cài đặt.</p></div>
+            <div className="grid g3">
+              {videos.map(([yt, title, desc], i) => (
+                <div key={i} className="card"><YouTube id={yt} title={title} /><h3>{title}</h3><p>{desc}</p></div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {faq.length > 0 && (
+        <section id="hoi-dap" className={bg('faq')}>
+          <div className="wrap narrow">
+            <div className="sec-head"><span className="eyebrow-t">Hỏi đáp</span><h2>Câu hỏi thường gặp</h2></div>
+            {faq.map((block, i) => {
+              const [q, ...rest] = block.split(/\r?\n/)
+              return <details key={i}><summary>{q}</summary><p dangerouslySetInnerHTML={{ __html: rich(rest.join('\n')) }} /></details>
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className="cta-band"><div className="wrap">
+        <div className="cta-card">
+          <div><h2>Sẵn sàng nạp firmware đầu tiên?</h2><p>Chọn mạch, cắm cáp, bấm một nút. Mọi bước đều có hướng dẫn.</p></div>
+          <div className="cta">
+            <Link className="btn btn-primary btn-lg" href="/firmware"><Icon name="bolt" /> Mở trình nạp</Link>
+            <Link className="btn btn-ghost btn-lg" href="/huong-dan/nap-firmware">Xem hướng dẫn</Link>
+          </div>
+        </div>
+      </div></div>
+    </main>
+  )
+}

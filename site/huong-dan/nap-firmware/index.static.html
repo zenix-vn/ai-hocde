@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công cụ & hướng dẫn nạp firmware ESP32 cho người mới — AI Học Dễ</title>
+<meta name="description" content="Hướng dẫn nạp firmware ESP32 từ A–Z cho người mới: chuẩn bị, driver CH340/CP2102, vào chế độ BOOT, các loại file firmware và địa chỉ nạp, công cụ nạp trên web, esptool, Flash Download Tool và cách sửa lỗi.">
+<meta property="og:title" content="Công cụ & hướng dẫn nạp firmware ESP32 cho người mới">
+<meta property="og:url" content="https://ai.hocde.vn/huong-dan/nap-firmware/">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='8' y='14' width='48' height='38' rx='12' fill='%2322d3ee'/><circle cx='24' cy='33' r='5' fill='%230b1020'/><circle cx='40' cy='33' r='5' fill='%230b1020'/><rect x='30' y='4' width='4' height='10' fill='%2322d3ee'/></svg>">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="/" aria-label="AI Học Dễ">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="38" rx="12" fill="#22d3ee"/><circle cx="24" cy="33" r="5" fill="#0b1020"/><circle cx="40" cy="33" r="5" fill="#0b1020"/><rect x="30" y="4" width="4" height="10" fill="#22d3ee"/><circle cx="32" cy="4" r="4" fill="#a78bfa"/></svg>
+        <span>AI <b>Học Dễ</b></span>
+      </a>
+      <div class="menu">
+        <a href="/#san-pham">Sản phẩm</a>
+        <a href="/firmware/">Tải firmware</a>
+        <a href="/huong-dan/nap-firmware/">Công cụ &amp; hướng dẫn nạp</a>
+        <a href="/huong-dan/waze-hud/">HUD dẫn đường</a>
+        <a href="/#huong-dan">Video</a>
+        <a href="/#hoi-dap">Hỏi đáp</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page-head">
+    <div class="wrap">
+      <div class="crumb"><a href="/">Trang chủ</a> › Công cụ &amp; hướng dẫn nạp</div>
+      <h1>Nạp firmware ESP32 <span>cho người mới</span></h1>
+      <p class="lead">Từ lúc mở hộp đến lúc mạch chạy: cần chuẩn bị gì, dùng công cụ nào, nạp file nào vào địa chỉ nào, và xử lý khi gặp lỗi.</p>
+      <div class="toc">
+        <a href="#chuan-bi">1. Chuẩn bị</a>
+        <a href="#driver">2. Driver USB</a>
+        <a href="#boot">3. Chế độ nạp (BOOT)</a>
+        <a href="#cong-cu">4. Công cụ nạp</a>
+        <a href="#loai-file">5. Loại firmware &amp; địa chỉ</a>
+        <a href="#sao-luu">Sao lưu firmware gốc</a>
+        <a href="#sua-loi">6. Sửa lỗi</a>
+      </div>
+    </div>
+  </div>
+
+  <section style="padding-top:24px">
+    <div class="wrap prose">
+
+      <div class="callout"><b>Cách nhanh nhất:</b> mở trang <a href="/firmware/">Tải firmware</a> bằng Chrome hoặc Edge trên máy tính, cắm mạch, bấm <b>“Kết nối &amp; Nạp ngay”</b>, chọn cổng và chờ chạy xong. Không cần cài phần mềm. Phần dưới đây dành cho khi bạn cần hiểu thêm hoặc gặp lỗi.</div>
+
+      <h2 id="chuan-bi">1. Chuẩn bị</h2>
+      <ul>
+        <li><b>Máy tính</b> Windows 10/11, macOS hoặc Linux. Điện thoại chưa nạp được.</li>
+        <li><b>Trình duyệt</b> Chrome, Edge hoặc Opera (bản mới) nếu nạp trên web.</li>
+        <li><b>Cáp USB có truyền dữ liệu.</b> Rất nhiều cáp đi kèm tai nghe, quạt mini… chỉ sạc được, máy tính sẽ không thấy mạch. Nếu cắm vào mà máy không có phản ứng gì, hãy đổi cáp trước tiên.</li>
+        <li><b>Biết mạch của bạn dùng chip gì</b> (ESP32, ESP32-S3, ESP32-C3…): đọc chữ in trên con chip kim loại hoặc trong mô tả sản phẩm. Firmware phải đúng loại chip.</li>
+        <li>Cắm thẳng vào cổng USB của máy, tránh hub USB rẻ tiền — nguồn yếu dễ làm nạp lỗi.</li>
+      </ul>
+
+      <h2 id="driver">2. Driver USB — có cần cài không?</h2>
+      <p>Mạch ESP32 nói chuyện với máy tính qua một “cầu” USB. Nhìn con chip nhỏ cạnh cổng USB (hoặc đọc mô tả mạch) để biết loại:</p>
+      <table>
+        <tr><th>Loại cổng USB</th><th>Thường gặp trên</th><th>Driver</th></tr>
+        <tr><td><b>USB nối thẳng chip</b> (không có chip cầu)</td><td>ESP32-S3, C3, C6, H2, P4 — ví dụ Luat ESP32-C3, nhiều mạch S3 có 2 cổng USB-C</td><td>Không cần. Windows/macOS tự nhận là “USB JTAG/serial debug unit” hoặc “USB Serial Device”.</td></tr>
+        <tr><td><b>CH340 / CH343 / CH9102</b></td><td>ESP32 DevKit giá rẻ, nhiều mạch robot</td><td>Windows 10/11 thường tự cài. Nếu không: <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html" target="_blank" rel="noopener">driver CH340 cho Windows</a>, <a href="https://www.wch-ic.com/downloads/CH34XSER_MAC_ZIP.html" target="_blank" rel="noopener">cho macOS</a>.</td></tr>
+        <tr><td><b>CP2102 / CP2104</b></td><td>ESP32 DevKit đời cũ, mạch của Espressif</td><td><a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">Driver CP210x của Silicon Labs</a>.</td></tr>
+      </table>
+      <p><b>Kiểm tra máy đã nhận mạch chưa:</b></p>
+      <ul>
+        <li><b>Windows:</b> chuột phải nút Start → Device Manager → mục <i>Ports (COM &amp; LPT)</i>. Cắm/rút mạch để thấy cổng <code>COMx</code> hiện ra/biến mất.</li>
+        <li><b>macOS:</b> mở Terminal, gõ <code>ls /dev/cu.*</code> — thấy <code>cu.usbmodem…</code>, <code>cu.usbserial…</code> hoặc <code>cu.wchusbserial…</code> là được.</li>
+        <li><b>Linux:</b> <code>ls /dev/ttyUSB* /dev/ttyACM*</code>. Nếu báo không có quyền, chạy <code>sudo usermod -aG dialout $USER</code> rồi đăng xuất, đăng nhập lại.</li>
+      </ul>
+
+      <h2 id="boot">3. Đưa mạch vào chế độ nạp (BOOT)</h2>
+      <p>Đa số mạch tự vào chế độ nạp khi công cụ yêu cầu. Nếu công cụ báo không kết nối được, làm thủ công:</p>
+      <ol>
+        <li>Giữ nút <b>BOOT</b> (có thể ghi là <i>IO0</i>, <i>B</i> hoặc <i>FLASH</i>).</li>
+        <li>Trong lúc giữ, bấm rồi thả nút <b>RST</b> (<i>EN</i>, <i>R</i>) — hoặc rút cáp ra cắm lại nếu mạch không có nút RST.</li>
+        <li>Thả nút BOOT. Chọn lại cổng và bấm nạp.</li>
+      </ol>
+      <div class="callout">Với mạch USB nối thẳng chip (S3/C3/C6), khi vào chế độ nạp cổng có thể đổi tên/đổi số COM — hãy chọn lại cổng trong danh sách.</div>
+      <p>Nạp xong, bấm <b>RST</b> một lần (hoặc rút cắm cáp) để mạch chạy firmware mới.</p>
+
+      <h2 id="cong-cu">4. Các công cụ nạp</h2>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:16px 0">
+        <div class="card"><div class="ico">⚡</div><h3>Trình nạp của AI Học Dễ</h3><p>Dễ nhất. Chọn sản phẩm, bấm một nút, không phải nhớ địa chỉ. Chrome/Edge trên máy tính.</p><a href="/firmware/" class="tag t-ok">Mở trình nạp</a></div>
+        <div class="card"><div class="ico">🌐</div><h3>ESP Tool trên web</h3><p>Của Espressif. Nạp file .bin bất kỳ vào địa chỉ tuỳ chọn, xoá flash, xem log. Chrome/Edge.</p><a href="https://espressif.github.io/esptool-js/" target="_blank" rel="noopener" class="tag t-ok">espressif.github.io/esptool-js</a></div>
+        <div class="card"><div class="ico">⌨️</div><h3>esptool (dòng lệnh)</h3><p>Chạy được mọi hệ điều hành, ổn định nhất. Cần cài Python 3.</p><a href="#esptool" class="tag t-ok">Xem cách dùng</a></div>
+        <div class="card"><div class="ico">🪟</div><h3>Flash Download Tool</h3><p>Phần mềm có giao diện của Espressif, chỉ cho Windows. Hợp khi nạp nhiều mạch.</p><a href="https://www.espressif.com/en/support/download/other-tools" target="_blank" rel="noopener" class="tag t-ok">Tải từ Espressif</a></div>
+      </div>
+
+      <h3>Dùng ESP Tool trên web (nạp file tải về)</h3>
+      <ol>
+        <li>Mở <a href="https://espressif.github.io/esptool-js/" target="_blank" rel="noopener">espressif.github.io/esptool-js</a>, Baudrate để <b>460800</b> (lỗi thì hạ xuống 115200).</li>
+        <li>Bấm <b>Connect</b>, chọn cổng của mạch.</li>
+        <li>Nạp lần đầu hoặc đổi sang firmware khác: bấm <b>Erase Flash</b> trước.</li>
+        <li>Ở phần <i>Flash Address</i> gõ địa chỉ (ví dụ <code>0x0</code>), chọn file .bin. File rời thì bấm <b>Add File</b> cho từng file với đúng địa chỉ (xem <a href="#loai-file">mục 5</a>).</li>
+        <li>Bấm <b>Program</b>, chờ chạy hết, rồi bấm RST trên mạch.</li>
+      </ol>
+
+      <h3 id="esptool">Dùng esptool (dòng lệnh)</h3>
+      <ol>
+        <li>Cài <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3</a> (Windows: tích ô <i>Add Python to PATH</i> khi cài).</li>
+        <li>Mở Terminal (macOS/Linux) hoặc Command Prompt (Windows), cài esptool:
+          <pre><code>pip install esptool</code></pre></li>
+        <li>Vào thư mục chứa file firmware rồi chạy:</li>
+      </ol>
+<pre><code># Xem chip và kiểm tra kết nối
+esptool chip-id
+
+# Xoá sạch flash (nạp lần đầu / đổi firmware)
+esptool erase-flash
+
+# Nạp một file gộp vào địa chỉ 0x0
+esptool -b 460800 write-flash 0x0 ten-firmware-full.bin
+
+# Chỉ định cổng nếu có nhiều thiết bị
+esptool -p COM5 -b 460800 write-flash 0x0 ten-firmware-full.bin          # Windows
+esptool -p /dev/cu.usbmodem1101 -b 460800 write-flash 0x0 ten-firmware-full.bin   # macOS</code></pre>
+      <div class="callout">Lệnh <code>esptool</code> không chạy? Thay bằng <code>python -m esptool</code> (Windows) hoặc <code>python3 -m esptool</code> (macOS/Linux). Hướng dẫn cũ trên mạng viết <code>esptool.py write_flash</code> (dấu gạch dưới) — đó là cú pháp esptool bản 4, vẫn dùng được.</div>
+
+      <h3>Flash Download Tool (Windows)</h3>
+      <ol>
+        <li>Tải, giải nén, chạy <code>flash_download_tool_x.x.x.exe</code>. Chọn <i>ChipType</i> đúng chip (ESP32, ESP32-S3, ESP32-C3…), <i>WorkMode: Develop</i>, <i>LoadMode: UART</i>.</li>
+        <li>Mỗi dòng: tích ô, chọn file .bin, điền địa chỉ sau dấu <code>@</code>.</li>
+        <li>Chọn COM, BAUD 460800 → <b>START</b>. Muốn xoá flash bấm <b>ERASE</b> trước.</li>
+      </ol>
+
+      <h3>Dành cho người viết code</h3>
+      <ul>
+        <li><b>ESP-IDF:</b> <code>idf.py -p PORT flash monitor</code></li>
+        <li><b>Arduino IDE:</b> chọn đúng board và cổng, bấm Upload. Nếu kẹt ở “Connecting…”, giữ BOOT.</li>
+        <li><b>PlatformIO:</b> <code>pio run -t upload</code></li>
+      </ul>
+
+      <h2 id="loai-file">5. Các loại firmware và địa chỉ nạp</h2>
+      <p>Bộ nhớ flash của ESP32 chia thành từng vùng; mỗi file phải ghi đúng địa chỉ (offset). Ghi sai địa chỉ mạch sẽ không khởi động.</p>
+
+      <h3>a) Một file gộp — dễ nhất</h3>
+      <p>Tên thường có <code>-full.bin</code>, <code>merged.bin</code>, <code>factory.bin</code>. File đã chứa sẵn bootloader, bảng phân vùng và chương trình. <b>Luôn nạp tại <code>0x0</code></b>, với mọi loại chip. Nạp file gộp thường xoá luôn cấu hình đã lưu (Wi-Fi…).</p>
+
+      <h3>b) Bộ nhiều file rời</h3>
+      <p>Hay gặp khi tải từ GitHub hoặc tự build. Địa chỉ của <b>bootloader khác nhau theo chip</b>:</p>
+      <table>
+        <tr><th>File</th><th>ESP32 (đời đầu), ESP32-S2</th><th>ESP32-S3, C2, C3, C6, H2</th><th>ESP32-C5, P4</th></tr>
+        <tr><td><code>bootloader.bin</code></td><td><code>0x1000</code></td><td><code>0x0</code></td><td><code>0x2000</code></td></tr>
+        <tr><td><code>partition-table.bin</code> / <code>partitions.bin</code></td><td colspan="3"><code>0x8000</code></td></tr>
+        <tr><td><code>ota_data_initial.bin</code> (nếu có)</td><td colspan="3">thường <code>0xd000</code> (xem bảng phân vùng của firmware)</td></tr>
+        <tr><td>Chương trình (<code>firmware.bin</code>, <code>app.bin</code>…)</td><td colspan="3">thường <code>0x10000</code></td></tr>
+      </table>
+      <div class="callout">Nếu firmware đi kèm file <code>flash_args</code> hoặc <code>flasher_args.json</code> thì địa chỉ chính xác ghi trong đó — ưu tiên theo file này. Một số firmware có thêm file như <code>srmodels.bin</code>, <code>assets.bin</code>, <code>spiffs.bin</code> với địa chỉ riêng.</div>
+
+      <h3>c) Firmware Arduino</h3>
+      <p>Arduino IDE (Sketch → Export Compiled Binary) tạo <code>.ino.merged.bin</code> — nạp tại <code>0x0</code>. Nếu chỉ có các file rời: <code>.ino.bootloader.bin</code> theo bảng trên, <code>.ino.partitions.bin</code> @ <code>0x8000</code>, <code>boot_app0.bin</code> @ <code>0xe000</code>, <code>.ino.bin</code> @ <code>0x10000</code>.</p>
+
+      <h3>d) MicroPython</h3>
+      <p>Tải đúng bản cho chip tại <a href="https://micropython.org/download/?port=esp32" target="_blank" rel="noopener">micropython.org</a>. Xoá flash trước, rồi nạp file .bin tại <code>0x1000</code> (ESP32 đời đầu) hoặc <code>0x0</code> (ESP32-S3, C3, C6). Sau đó dùng <a href="https://thonny.org" target="_blank" rel="noopener">Thonny</a> để viết code.</p>
+
+      <h3>e) File .uf2</h3>
+      <p>Một số mạch ESP32-S2/S3 có sẵn bootloader UF2: bấm RST hai lần nhanh, máy tính hiện một ổ đĩa, kéo thả file <code>.uf2</code> vào là xong. Không dùng esptool cho file .uf2.</p>
+
+      <h3>f) Cập nhật qua Wi-Fi (OTA)</h3>
+      <p>Nếu firmware đang chạy có trang cài đặt cho phép cập nhật, chỉ nạp <b>file chương trình</b> (không phải file gộp) qua trang đó. Nạp file gộp qua OTA sẽ lỗi.</p>
+
+      <h3 id="sao-luu">Sao lưu firmware gốc trước khi nạp</h3>
+      <p>Với đồ chơi/thiết bị mua sẵn (ví dụ máy FoloToy), nạp firmware mới sẽ <b>ghi đè firmware của nhà sản xuất</b>. Hãy đọc toàn bộ bộ nhớ ra một file trước — đây là cách duy nhất để quay lại sau này:</p>
+<pre><code># Đọc toàn bộ flash ra file (8 MB → 0x800000; 4 MB → 0x400000; 16 MB → 0x1000000)
+esptool -b 921600 read-flash 0 0x800000 backup-goc.bin
+
+# Quay lại firmware gốc khi cần
+esptool -b 460800 write-flash 0x0 backup-goc.bin</code></pre>
+      <p>Không biết dung lượng flash? Chạy <code>esptool flash-id</code> và xem dòng <i>Detected flash size</i>. Gói tải về của FoloToy có sẵn script <code>backup.sh</code> / <code>backup.bat</code>.</p>
+
+      <h3>Xoá flash hay không?</h3>
+      <ul>
+        <li><b>Nên xoá</b> khi: nạp lần đầu, đổi sang firmware khác hẳn, mạch chạy lỗi lạ sau khi nạp.</li>
+        <li><b>Không xoá</b> khi: chỉ cập nhật bản mới của cùng firmware và muốn giữ Wi-Fi, cài đặt.</li>
+      </ul>
+
+      <h2 id="sua-loi">6. Sửa lỗi thường gặp</h2>
+      <details><summary>Trình duyệt/công cụ không thấy cổng nào</summary><p>Đổi cáp USB (nguyên nhân số 1), đổi cổng USB trên máy, cài driver CH340/CP210x nếu mạch dùng chip đó (<a href="#driver">mục 2</a>). Thử giữ BOOT rồi cắm cáp. Trên Windows xem Device Manager có thiết bị báo lỗi chấm than không.</p></details>
+      <details><summary>“Failed to connect to ESP32: No serial data received” / kẹt ở “Connecting…”</summary><p>Đưa mạch vào chế độ nạp thủ công (<a href="#boot">mục 3</a>): giữ BOOT, bấm RST, thả BOOT rồi nạp lại. Hạ tốc độ xuống 115200.</p></details>
+      <details><summary>“Port is busy” / “Access denied” / “Failed to open serial port”</summary><p>Cổng đang bị chương trình khác giữ: đóng Arduino IDE (Serial Monitor), Thonny, tab trình duyệt khác đang kết nối, phần mềm in 3D… rồi thử lại. Linux: thêm user vào nhóm <code>dialout</code>.</p></details>
+      <details><summary>“This chip is ESP32-xx, not ESP32-yy” / “chip type mismatch”</summary><p>Firmware không dành cho chip này. Kiểm tra lại chữ in trên chip và tải đúng bản.</p></details>
+      <details><summary>Nạp xong 100% nhưng màn hình đen / mạch không chạy</summary><p>Bấm RST hoặc rút cắm cáp. Nếu vẫn vậy: kiểm tra đã nạp đúng địa chỉ (file gộp phải ở <code>0x0</code>), thử xoá flash rồi nạp lại, kiểm tra dây nối màn hình đúng sơ đồ của firmware.</p></details>
+      <details><summary>Mạch khởi động lại liên tục, log có “Brownout detector”</summary><p>Nguồn không đủ: cắm thẳng vào máy (không qua hub), dùng cáp ngắn hơn, hoặc cấp nguồn 5V tốt hơn — nhất là khi có loa, vòng LED, màn hình lớn.</p></details>
+      <details><summary>Nạp bị ngắt giữa chừng</summary><p>Không sao — ESP32 luôn có thể vào lại chế độ nạp bằng nút BOOT. Nạp lại từ đầu, tốc độ 115200, cáp và cổng khác.</p></details>
+      <details><summary>macOS hỏi quyền hoặc không chạy được flash.sh</summary><p>Mở Terminal tại thư mục, chạy <code>chmod +x flash.sh</code> rồi <code>./flash.sh</code>. Nếu macOS chặn driver CH340: System Settings → Privacy &amp; Security → bấm Allow.</p></details>
+
+      <div class="callout" style="margin-top:32px">Vẫn chưa được? Ghi lại thông báo lỗi (chụp màn hình), loại mạch và hệ điều hành bạn dùng để được hỗ trợ nhanh hơn.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© <span id="y"></span> AI Học Dễ · Một dự án của <a href="https://hocde.vn">hocde.vn</a></div>
+    <div><a href="/firmware/">Tải firmware</a> · <a href="/huong-dan/nap-firmware/">Hướng dẫn nạp</a> · <a href="/#hoi-dap">Hỏi đáp</a></div>
+  </div>
+</footer>
+
+<script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+</body>
+</html>

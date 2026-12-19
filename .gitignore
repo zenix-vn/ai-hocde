@@ -1,0 +1,8 @@
+node_modules/
+.next/
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store
+# Firmware (.bin, gói nguồn) phát hành thẳng lên server, không để trong repo public
+site/firmware/

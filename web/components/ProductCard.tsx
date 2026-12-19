@@ -1,0 +1,59 @@
+import Link from 'next/link'
+import type { Row } from '@/lib/api'
+import { formatVnd, priceLabel } from '@/lib/text'
+import { AddToCart } from './Cart'
+import { Icon } from './Icon'
+import { resolveIcon } from '@/lib/icons'
+
+/** Ảnh sản phẩm; chưa có ảnh thì vẽ ô màu theo danh mục + icon trên nền chấm kiểu bo mạch. */
+export function ProductImage({ p, size }: { p: Row; size?: 'lg' }) {
+  return p.image
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img className={`pimg${size ? ' lg' : ''}`} src={p.image} alt={p.name} loading="lazy" />
+    : (
+      <div className={`pimg ph tone-${Number(p.category_id ?? 0) % 4}${size ? ' lg' : ''}`} aria-hidden="true">
+        <span className="ph-ico"><Icon name={resolveIcon(p.icon) || 'box'} /></span>
+        {p.sku && <span className="ph-sku">{p.sku}</span>}
+      </div>
+    )
+}
+
+export function Price({ p }: { p: Row }) {
+  return (
+    <div className={`price${p.price <= 0 ? ' free' : ''}`}>
+      <b>{priceLabel(p.price)}</b>
+      {p.compare_price > p.price && <s>{formatVnd(p.compare_price)}</s>}
+    </div>
+  )
+}
+
+export default function ProductCard({ p }: { p: Row }) {
+  const digital = p.firmware_id > 0
+  const off = p.compare_price > p.price && p.price > 0 ? Math.round((1 - p.price / p.compare_price) * 100) : 0
+  const href = `/san-pham/${p.slug}`
+  return (
+    <article className="card pcard">
+      <Link href={href} className="pcard-media" tabIndex={-1} aria-hidden="true">
+        <ProductImage p={p} />
+        <span className="pcard-badges">
+          {off > 0 && <span className="badge-off">-{off}%</span>}
+          {p.price <= 0 && <span className="badge-free">Miễn phí</span>}
+        </span>
+        {!p.in_stock && <span className="badge-out">Hết hàng</span>}
+        {digital && <span className="badge-fw"><Icon name="download" /> Firmware số</span>}
+      </Link>
+      <div className="pcard-body">
+        {p.category_name && <span className="pcard-cat">{p.category_name}</span>}
+        <h3><Link href={href} className="pcard-link">{p.name}</Link></h3>
+        {p.summary && <p>{p.summary}</p>}
+        <div className="pcard-foot">
+          <Price p={p} />
+          <span className={`stock ${p.in_stock ? 'ok' : 'out'}`}>
+            {!p.in_stock ? 'Tạm hết' : digital ? 'Tải ngay' : 'Còn hàng'}
+          </span>
+        </div>
+        <AddToCart id={p.id} disabled={!p.in_stock} digital={digital} free={p.price <= 0} />
+      </div>
+    </article>
+  )
+}

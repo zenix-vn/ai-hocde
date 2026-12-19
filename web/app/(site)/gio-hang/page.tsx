@@ -1,0 +1,65 @@
+'use client'
+
+import Link from 'next/link'
+import { usePriced } from '@/components/usePriced'
+import { Icon } from '@/components/Icon'
+import Crumb from '@/components/Crumb'
+import { formatVnd, priceLabel } from '@/lib/text'
+import { resolveIcon } from '@/lib/icons'
+
+export default function CartPage() {
+  const { cart, data, err } = usePriced()
+  if (!cart.ready || (!data && !err)) return <main id="main"><div className="page-head"><div className="wrap"><h1>Giỏ <span>hàng</span></h1><p className="muted">Đang tải…</p></div></div></main>
+  const lines = data?.lines ?? []
+  const blocked = lines.some((l) => l.problem)
+  return (
+    <main id="main">
+      <div className="page-head"><div className="wrap">
+        <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Giỏ hàng' }]} />
+        <h1>Giỏ <span>hàng</span></h1>
+      </div></div>
+      <section className="tight"><div className="wrap">
+        {err && <div className="callout warn" role="alert">{err}</div>}
+        {lines.length === 0 ? (
+          <div className="card empty">Giỏ hàng đang trống. <Link href="/cua-hang">Vào cửa hàng</Link></div>
+        ) : (
+          <div className="cart-grid">
+            <div className="card">
+              {lines.map((l) => (
+                <div key={l.id} className="cart-line">
+                  <div className="cl-img">{l.image
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={l.image} alt={l.name ?? ""} /> : <Icon name={resolveIcon(l.icon) || 'box'} />}</div>
+                  <div className="cl-main">
+                    <Link href={`/san-pham/${l.slug}`}><b>{l.name}</b></Link>
+                    <div className="muted">{priceLabel(l.price)}{l.digital && ' · sản phẩm số'}</div>
+                    {l.problem && <div className="err">{l.problem}</div>}
+                  </div>
+                  {l.digital ? <div className="muted small" style={{ minWidth: 70 }}>1 bản</div> : <div className="qty" role="group" aria-label="Số lượng">
+                    <button type="button" onClick={() => cart.setQty(l.id, l.qty - 1)} aria-label="Giảm"><Icon name="minus" /></button>
+                    <input readOnly value={l.qty} aria-label="Số lượng" />
+                    <button type="button" onClick={() => cart.setQty(l.id, l.qty + 1)} aria-label="Tăng" disabled={l.available !== undefined && l.qty >= l.available}><Icon name="plus" /></button>
+                  </div>}
+                  <div className="cl-total">{priceLabel(l.line_total)}</div>
+                  <button type="button" className="linkbtn danger" onClick={() => cart.remove(l.id)} aria-label={`Xoá ${l.name}`}><Icon name="trash" /></button>
+                </div>
+              ))}
+            </div>
+            <aside className="card sum-box">
+              <h3>Tạm tính</h3>
+              <div className="row"><span>Hàng hoá</span><b>{formatVnd(data!.subtotal)}</b></div>
+              {!data!.all_digital && <div className="row"><span>Vận chuyển</span><b>{data!.shipping_fee ? formatVnd(data!.shipping_fee) : 'Miễn phí'}</b></div>}
+              {!data!.all_digital && data!.shipping_fee > 0 && data!.free_ship_over > 0 && (
+                <p className="muted small">Mua thêm {formatVnd(data!.free_ship_over - data!.subtotal)} để được miễn phí vận chuyển.</p>
+              )}
+              <div className="row total"><span>Tổng cộng</span><b>{formatVnd(data!.total)}</b></div>
+              {blocked
+                ? <button className="btn btn-primary btn-block" disabled>Điều chỉnh số lượng để tiếp tục</button>
+                : <Link className="btn btn-primary btn-block btn-lg" href="/thanh-toan">{data!.total === 0 && data!.all_digital ? 'Nhận firmware miễn phí' : 'Tiến hành đặt hàng'}</Link>}
+            </aside>
+          </div>
+        )}
+      </div></section>
+    </main>
+  )
+}
