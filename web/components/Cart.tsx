@@ -13,6 +13,8 @@ interface Ctx {
   count: number
   ready: boolean
   add: (id: number, qty?: number) => void
+  /** Thêm nhiều món một lần (gói mua kèm). Món số chỉ 1 bản. */
+  addMany: (list: { id: number; qty?: number; digital?: boolean }[]) => void
   setQty: (id: number, qty: number) => void
   remove: (id: number) => void
   clear: () => void
@@ -47,6 +49,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     add: (id, qty = 1) => {
       const cur = items.find((i) => i.id === id)
       commit(cur ? items.map((i) => (i.id === id ? { id, qty: Math.min(99, i.qty + qty) } : i)) : [...items, { id, qty: Math.min(99, qty) }])
+    },
+    addMany: (list) => {
+      let next = items
+      for (const { id, qty = 1, digital } of list) {
+        const cur = next.find((i) => i.id === id)
+        next = cur
+          ? next.map((i) => (i.id === id ? { id, qty: digital ? 1 : Math.min(99, i.qty + qty) } : i))
+          : [...next, { id, qty: digital ? 1 : Math.min(99, qty) }]
+      }
+      commit(next)
     },
     setQty: (id, qty) => commit(qty < 1 ? items.filter((i) => i.id !== id) : items.map((i) => (i.id === id ? { id, qty: Math.min(99, qty) } : i))),
     remove: (id) => commit(items.filter((i) => i.id !== id)),
@@ -105,5 +117,20 @@ export function AddToCart({ id, disabled, big, digital, free }: { id: number; di
         {done ? <><Icon name="check" /> Đã thêm vào giỏ</> : <><Icon name="cart" /> Thêm vào giỏ</>}
       </button>
     </div>
+  )
+}
+
+/** Nút nhỏ "+ Thêm" trong danh sách gợi ý (trang mạch, giỏ hàng). */
+export function AddMini({ id, digital, disabled, label = 'Thêm' }: { id: number; digital?: boolean; disabled?: boolean; label?: string }) {
+  const { add, items } = useCart()
+  const inCart = items.some((i) => i.id === id)
+  const [flash, setFlash] = useState(false)
+  useEffect(() => { if (flash) { const t = setTimeout(() => setFlash(false), 1800); return () => clearTimeout(t) } }, [flash])
+  if (disabled) return <span className="add-mini off">Tạm hết</span>
+  if (inCart && (digital || !flash)) return <Link className="add-mini in" href="/gio-hang" aria-label="Đã trong giỏ — xem giỏ"><Icon name="check" /> Trong giỏ</Link>
+  return (
+    <button type="button" className={`add-mini${flash ? ' in' : ''}`} onClick={() => { add(id, 1); setFlash(true) }} aria-label={`${label} vào giỏ`}>
+      <Icon name={flash ? 'check' : 'plus'} /> {flash ? 'Đã thêm' : label}
+    </button>
   )
 }

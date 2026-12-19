@@ -5,27 +5,34 @@ import { resolveIcon, splitLabel } from '@/lib/icons'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
+import { loadGraph } from '@/lib/cross'
 
-export const metadata = { title: 'Cửa hàng — kit robot AI, mạch ESP32, linh kiện' }
+export const metadata = { title: 'Cửa hàng — kit, mạch ESP32, linh kiện, vỏ in 3D, firmware', alternates: { canonical: '/cua-hang' } }
 
-type SP = Promise<{ c?: string; q?: string; sort?: string }>
+type SP = Promise<{ c?: string; q?: string; sort?: string; mach?: string; loai?: string }>
 
 export default async function Shop({ searchParams }: { searchParams: SP }) {
-  const { c = '', q = '', sort = '' } = await searchParams
+  const { c = '', q = '', sort = '', mach = '', loai = '' } = await searchParams
   const site = await getSite()
   if (site?.settings.shop_enabled === '0') notFound()
   const qs = new URLSearchParams()
   if (c) qs.set('category', c)
   if (q) qs.set('q', q)
   if (sort) qs.set('sort', sort)
-  const [cats, prods] = await Promise.all([
+  const [cats, prods, g] = await Promise.all([
     api<{ categories: Row[] }>('/api/shop/categories'),
     api<{ products: Row[] }>(`/api/shop/products?${qs}`),
+    loadGraph().catch(() => null),
   ])
   const s = site?.settings ?? {}
-  const list = prods?.products ?? []
+  // Lọc thêm phía Next (API chưa hỗ trợ): theo mạch tương thích và loại hàng.
+  const board = g?.boards.find((b) => b.slug === mach)
+  const list = (prods?.products ?? []).filter((p) =>
+    (!board || g!.pBoards.get(Number(p.id))?.has(Number(board.id))) &&
+    (!loai || (loai === 'so') === (Number(p.firmware_id) > 0)))
+  const boardsWithGoods = (g?.boards ?? []).filter((b) => g!.products.some((p) => g!.pBoards.get(Number(p.id))?.has(Number(b.id))))
   const href = (over: Record<string, string>) => {
-    const p = new URLSearchParams({ ...(c && { c }), ...(q && { q }), ...(sort && { sort }), ...over })
+    const p = new URLSearchParams({ ...(c && { c }), ...(q && { q }), ...(sort && { sort }), ...(mach && { mach }), ...(loai && { loai }), ...over })
     for (const [k, v] of [...p]) if (!v) p.delete(k)
     const t = p.toString()
     return `/cua-hang${t ? `?${t}` : ''}`
@@ -53,16 +60,32 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
               <Icon name="search" />
               <input type="search" name="q" defaultValue={q} placeholder="Tìm sản phẩm…" aria-label="Tìm sản phẩm" />
             </div>
+            {boardsWithGoods.length > 0 && (
+              <select name="mach" defaultValue={mach} aria-label="Dùng với mạch">
+                <option value="">Dùng với mọi mạch</option>
+                {boardsWithGoods.map((b) => <option key={b.id} value={b.slug}>{splitLabel(b.name).text}</option>)}
+              </select>
+            )}
+            <select name="loai" defaultValue={loai} aria-label="Loại hàng">
+              <option value="">Mọi loại</option><option value="phan-cung">Phần cứng</option><option value="so">Firmware / phần mềm</option>
+            </select>
             <select name="sort" defaultValue={sort} aria-label="Sắp xếp">
               <option value="">Mặc định</option><option value="new">Mới nhất</option>
               <option value="price_asc">Giá tăng dần</option><option value="price_desc">Giá giảm dần</option>
             </select>
             <button className="btn btn-ghost">Lọc</button>
           </form>
+          {(board || loai) && (
+            <p className="muted filter-on">
+              Đang lọc: {board && <Link href={href({ mach: '' })} className="chip">Vừa {splitLabel(board.name).text} <Icon name="close" /></Link>}{' '}
+              {loai && <Link href={href({ loai: '' })} className="chip">{loai === 'so' ? 'Firmware / phần mềm' : 'Phần cứng'} <Icon name="close" /></Link>}
+              {board && <> · <Link href={`/mach/${board.slug}`}>Xem firmware cho mạch này</Link></>}
+            </p>
+          )}
           {list.length ? (
             <div className="grid g4">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
           ) : (
-            <div className="card empty">Chưa có sản phẩm phù hợp. {q || c ? <Link href="/cua-hang">Xem tất cả</Link> : 'Cửa hàng sắp cập nhật.'}</div>
+            <div className="card empty">Chưa có sản phẩm phù hợp. {q || c || mach || loai ? <Link href="/cua-hang">Xem tất cả</Link> : 'Cửa hàng sắp cập nhật.'}</div>
           )}
         </div>
       </section>

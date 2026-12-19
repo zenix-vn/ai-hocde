@@ -12,7 +12,8 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import BoardArt from '@/components/BoardArt'
 import HashToFw from '@/components/HashToFw'
-import ProductCard from '@/components/ProductCard'
+import { CrossPanel, RelatedGroups } from '@/components/Cross'
+import { byRole, loadGraph, slim, suggest } from '@/lib/cross'
 import '../../../board.css'
 
 type Data = { board: Row; firmwares: Row[]; products: Row[] }
@@ -37,6 +38,13 @@ export default async function Board({ params, searchParams }: Props) {
   const name = splitLabel(b.name).text
   const cur = fws.find((f) => f.slug === fw) ?? fws[0] ?? null
   const specs = [['Chip', b.chip], ['Màn hình', b.display], ['Flash', b.flash]].filter(([, v]) => v)
+  // Phần cứng cho mạch + firmware đang chọn: kit, mạch, vỏ in 3D (đúng firmware), linh kiện.
+  const g = await loadGraph().catch(() => null)
+  const picks = g ? suggest(g, { boards: [b.id], firmwares: cur ? [cur.id] : [] }).filter((x) => x.role !== 'firmware') : []
+  const top = byRole(picks, 2)
+  const topIds = new Set(top.flatMap((x) => x.items.map((i) => i.id)))
+  const more = byRole(picks.filter((x) => !topIds.has(x.id)))
+  const owned = picks.some((x) => x.role === 'kit' || x.role === 'board' || x.role === 'device')
   return (
     <main id="main" className="board-page">
       {fws.length > 0 && <><FlasherScript /><HashToFw slugs={fws.map((f) => f.slug)} /></>}
@@ -52,7 +60,7 @@ export default async function Board({ params, searchParams }: Props) {
           <div className="bpdp-media">
             <BoardArt b={b} f={cur} size="lg" />
             <table className="spec"><tbody>{specs.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
-            {products.length > 0 && (
+            {!g && products.length > 0 && (
               <div className="buy-board">
                 <p className="dl-h">Chưa có mạch? Mua tại cửa hàng</p>
                 {products.slice(0, 2).map((p) => (
@@ -95,6 +103,11 @@ export default async function Board({ params, searchParams }: Props) {
                   })}
                 </div>
                 {cur && <div className="bpdp-buy" id={cur.slug}><FwBuyBox key={cur.id} f={cur} />{!cur.gated && cur.manifest && <SerialStatus />}</div>}
+                {top.length > 0 && (
+                  <CrossPanel id="mua-phan-cung" title={owned ? 'Chưa có mạch? Mua bộ chạy được ngay' : 'Phụ kiện cho firmware này'}
+                    lead={cur ? `Phần cứng chạy ${splitLabel(cur.name).text}` : undefined}
+                    groups={top.map((x) => ({ role: x.role, items: x.items.map(slim) }))} />
+                )}
               </>
             ) : (
               <div className="card empty">Chưa có firmware cho mạch này — sắp cập nhật. Xem <Link href="/firmware">các mạch khác</Link>.</div>
@@ -124,12 +137,9 @@ export default async function Board({ params, searchParams }: Props) {
         </section>
       )}
 
-      {products.length > 2 && (
+      {more.length > 0 && (
         <section className="tight">
-          <div className="wrap">
-            <h2 className="finder-h">Mua mạch / kit này</h2>
-            <div className="grid g4">{products.map((p) => <ProductCard key={p.id} p={p} />)}</div>
-          </div>
+          <div className="wrap"><RelatedGroups groups={more} title="Thêm phụ kiện cho mạch này" /></div>
         </section>
       )}
 

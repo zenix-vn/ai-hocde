@@ -1,14 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { Suspense } from 'react'
 import { useEffect, useState } from 'react'
 import type { MenuItem } from '@/lib/api'
 import { CartBadge } from './Cart'
 import { Icon, LogoMark } from './Icon'
 import ThemeToggle from './ThemeToggle'
 import { safeUrl } from '@/lib/text'
-import { deemoji, splitLabel } from '@/lib/icons'
+import { deemoji, resolveIcon, splitLabel } from '@/lib/icons'
 
 export function Logo({ name }: { name: string }) {
   return <Link className="logo" href="/" aria-label={`${name} — trang chủ`}><LogoMark /><span>{name}</span></Link>
@@ -20,7 +21,31 @@ function Anchor({ href, newTab, className, children, onClick }: { href: string; 
   return <Link className={className} href={h} onClick={onClick}>{children}</Link>
 }
 
-export default function Header({ siteName, menu, shopOn }: { siteName: string; menu: MenuItem[]; shopOn: boolean }) {
+export interface Cat { slug: string; name: string; icon: string; n: number }
+
+/** Thứ tự menu theo hai hành trình chính: mua hàng (Cửa hàng) và nạp firmware (theo mạch); còn lại giữ thứ tự admin. */
+function arrange(menu: MenuItem[], shopOn: boolean): MenuItem[] {
+  const isShop = (m: MenuItem) => /^\/cua-hang\/?$/.test(m.url)
+  const shop = menu.filter((m) => isShop(m) && shopOn)
+  const boards = menu.filter((m) => m.kind === 'boards')
+  const rest = menu.filter((m) => !isShop(m) && m.kind !== 'boards')
+  return [...shop, ...boards, ...rest]
+}
+
+function SearchBox({ className }: { className?: string }) {
+  const params = useSearchParams()
+  const path = usePathname()
+  const q = path === '/tim-kiem' ? params.get('q') ?? '' : ''
+  return (
+    <form className={`nav-search ${className ?? ''}`} action="/tim-kiem" method="get" role="search">
+      <Icon name="search" />
+      <input key={q} type="search" name="q" defaultValue={q} placeholder="Tìm mạch, firmware, kit, vỏ in 3D…" aria-label="Tìm kiếm trên AI Học Dễ" autoComplete="off" enterKeyHint="search" />
+      <button type="submit" className="btn btn-primary btn-sm">Tìm</button>
+    </form>
+  )
+}
+
+export default function Header({ siteName, menu, shopOn, categories = [] }: { siteName: string; menu: MenuItem[]; shopOn: boolean; categories?: Cat[] }) {
   const path = usePathname() || '/'
   const cur = path.replace(/\/$/, '') || '/'
   const [open, setOpen] = useState(false)
@@ -42,24 +67,44 @@ export default function Header({ siteName, menu, shopOn }: { siteName: string; m
     <header className="topbar">
       <div className="wrap nav">
         <Logo name={siteName} />
+        <Suspense fallback={<div className="nav-search" />}><SearchBox /></Suspense>
+        <div className="nav-actions">
+          <ThemeToggle />
+          <Link className={`icon-btn${cur === '/tai-khoan' ? ' active' : ''}`} href="/tai-khoan" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><Icon name="user" /></Link>
+          {shopOn && <CartBadge />}
+          <Link className="btn btn-primary btn-sm nav-cta-desktop" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
+          <button className="icon-btn burger" type="button" aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="mainmenu" onClick={() => setOpen(!open)}>
+            <Icon name={open ? 'close' : 'menu'} />
+          </button>
+        </div>
+      </div>
+      <div className="subnav"><div className="wrap">
         <nav id="mainmenu" className={`menu${open ? ' open' : ''}`} aria-label="Menu chính">
-          {menu.map((m) => {
+          {arrange(menu, shopOn).map((m0) => {
+            const m: MenuItem = /^\/cua-hang\/?$/.test(m0.url) && categories.length && !m0.children.length
+              ? { ...m0, kind: 'shop', children: [
+                  ...categories.map((c) => ({ id: 0, label: c.name, url: `/cua-hang?c=${c.slug}`, hint: c.n ? `${c.n} sản phẩm` : 'Sắp có hàng', new_tab: 0, children: [], _icon: c.icon } as MenuItem)),
+                  { id: 0, label: 'Tất cả sản phẩm', url: '/cua-hang', hint: 'Xem toàn bộ cửa hàng', new_tab: 0, children: [], _icon: 'layers' } as MenuItem,
+                ] }
+              : m0
             const mpath = (m.url.split(/[#?]/)[0] ?? '').replace(/\/$/, '')
             let active = m.url.startsWith('/') && mpath !== '' && (cur + '/').startsWith(mpath + '/')
             if (m.kind === 'boards' && (cur.startsWith('/mach') || cur.startsWith('/firmware'))) active = true
+            if (m.kind === 'shop' && (cur.startsWith('/cua-hang') || cur.startsWith('/san-pham'))) active = true
             const label = deemoji(m.label)
             if (m.children.length) {
               const isOpen = dd === m.id
-              const fallback = m.kind === 'boards' ? 'board' : 'book'
+              const fallback = m.kind === 'boards' ? 'board' : m.kind === 'shop' ? 'box' : 'book'
               return (
-                <div key={m.id} className={`dd${active ? ' active' : ''}${isOpen ? ' open' : ''}`}>
+                <div key={m.id} className={`dd${m.kind === 'shop' ? ' dd-shop' : ''}${active ? ' active' : ''}${isOpen ? ' open' : ''}`}>
                   <button type="button" className="dd-btn" aria-expanded={isOpen} aria-haspopup="true"
                     onClick={(e) => { e.stopPropagation(); setDd(isOpen ? null : m.id) }}>
                     {label} <Icon name="chevron-down" />
                   </button>
                   <div className="dd-panel">
                     {m.children.map((c, i) => {
-                      const { icon, text } = splitLabel(c.label)
+                      const sl = splitLabel(c.label)
+                      const icon = (c._icon && resolveIcon(c._icon)) || sl.icon, text = sl.text
                       return (
                         <Anchor key={i} href={c.url} newTab={!!c.new_tab}>
                           <span className="dd-ico"><Icon name={icon || fallback} /></span>
@@ -75,16 +120,7 @@ export default function Header({ siteName, menu, shopOn }: { siteName: string; m
           })}
           <Link className="btn btn-primary btn-block nav-cta-mobile" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
         </nav>
-        <div className="nav-actions">
-          <ThemeToggle />
-          <Link className={`icon-btn${cur === '/tai-khoan' ? ' active' : ''}`} href="/tai-khoan" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><Icon name="user" /></Link>
-          {shopOn && <CartBadge />}
-          <Link className="btn btn-primary btn-sm nav-cta-desktop" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
-          <button className="icon-btn burger" type="button" aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="mainmenu" onClick={() => setOpen(!open)}>
-            <Icon name={open ? 'close' : 'menu'} />
-          </button>
-        </div>
-      </div>
+      </div></div>
     </header>
   )
 }

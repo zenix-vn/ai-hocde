@@ -8,6 +8,9 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import ProductCard, { Price, ProductImage } from '@/components/ProductCard'
 import { AddToCart } from '@/components/Cart'
+import Bundle from '@/components/Bundle'
+import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
+import { bundle, byRole, firmwaresFor, loadGraph, roleOf, slim, suggest } from '@/lib/cross'
 
 const OG_DEFAULT = '/og-default.png'
 type Data = { product: Row; related: Row[] }
@@ -23,6 +26,18 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
   if (!d) notFound()
   const { product: p, related } = d
+  const role = roleOf(p)
+  const digital = p.firmware_id > 0
+  // Gợi ý chéo: lỗi thì trang vẫn hiện như cũ (dùng "related" của API).
+  const g = await loadGraph().catch(() => null)
+  const picks = g ? suggest(g, { products: [p.id] }) : []
+  const fws = g && !digital ? firmwaresFor(g, { products: [p.id] }) : []
+  // Phần cứng: gói "mua cùng". Firmware: khung "chưa có phần cứng?" ngay dưới nút nhận.
+  const pack = !digital && p.in_stock ? bundle(picks, p) : []
+  const hw = digital ? byRole(picks.filter((x) => x.role !== 'firmware'), 3) : []
+  const shown = new Set([...pack, ...hw.flatMap((h) => h.items)].map((x) => x.id))
+  const groups = byRole(picks.filter((x) => !shown.has(x.id)))
+  const freeFw = fws.filter((f) => !(Number(f.gated) && Number(f.sale_price) > 0))
   const specs = lines(p.specs, 2)
   const gallery = String(p.gallery || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
   const ld = {
@@ -64,19 +79,31 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
               </p>}
             {p.summary && <p className="lead" style={{ fontSize: '1rem' }}>{p.summary}</p>}
             <AddToCart id={p.id} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} />
-            {p.board_slug && (
+            {!digital && fws.length > 0 && (
+              <a className="callout fw-hint" href="#firmware">
+                <b>{freeFw.length === fws.length ? `${fws.length} firmware miễn phí` : freeFw.length ? `${fws.length} firmware (${freeFw.length} miễn phí)` : `${fws.length} firmware`}</b> chạy được trên sản phẩm này — nạp ngay trên trình duyệt, không cần cài phần mềm. <span className="nowrap">Xem firmware <Icon name="arrow-right" /></span>
+              </a>
+            )}
+            {!digital && !fws.length && p.board_slug && (
               <div className="callout"><b>Firmware:</b> có sẵn firmware & hướng dẫn nạp cho <Link href={`/mach/${p.board_slug}`}>{p.board_name}</Link>.</div>
+            )}
+            {hw.length > 0 && (
+              <CrossPanel title="Chưa có phần cứng?" lead="Chọn mạch hoặc bộ kit chạy được firmware này" groups={hw.map((x) => ({ role: x.role, items: x.items.map(slim) }))} />
             )}
             {specs.length > 0 && <table><tbody>{specs.map(([k, v], i) => <tr key={i}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>}
           </div>
         </div>
         {p.body && <div className="wrap"><div className="prose" style={{ marginTop: 34 }} dangerouslySetInnerHTML={{ __html: rich(p.body) }} /></div>}
-        {related.length > 0 && (
-          <div className="wrap" style={{ marginTop: 48 }}>
-            <div className="sec-head"><h2>Sản phẩm liên quan</h2></div>
-            <div className="grid g4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
-          </div>
-        )}
+        {pack.length > 0 && <div className="wrap" style={{ marginTop: 40 }}><Bundle main={slim({ ...p, role, reason: '' })} items={pack.map(slim)} /></div>}
+        {fws.length > 0 && <div className="wrap" id="firmware" style={{ marginTop: 40 }}><FirmwareList fws={fws} /></div>}
+        <div className="wrap" style={{ marginTop: 40 }}>
+          {groups.length > 0
+            ? <RelatedGroups groups={groups} title={digital ? 'Có thể bạn cũng cần' : 'Phụ kiện & sản phẩm liên quan'} />
+            : related.length > 0 && (
+              <><div className="sec-head"><h2>Sản phẩm liên quan</h2></div>
+                <div className="grid g4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div></>
+            )}
+        </div>
       </section>
     </main>
   )

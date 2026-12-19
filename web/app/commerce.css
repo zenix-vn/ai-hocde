@@ -1,0 +1,146 @@
+/* Thương mại & gợi ý chéo: header 2 tầng có tìm kiếm, khối "mua cùng", phần cứng cho firmware, firmware cho phần cứng.
+   Chỉ áp dụng trong .site (không ảnh hưởng trang quản trị). Dùng token màu của site.css nên tự theo giao diện sáng/tối. */
+
+.site {
+  /* ───────── header: tầng 1 logo · tìm kiếm · tài khoản/giỏ ; tầng 2 menu ───────── */
+  .topbar .nav { height: auto; min-height: var(--nav-h); gap: 16px; }
+  .topbar .logo { margin-right: 0; }
+  .nav-search { position: relative; flex: 1; max-width: 580px; margin: 0 auto; display: flex; align-items: center; }
+  .nav-search > .i { position: absolute; left: 15px; width: 19px; height: 19px; color: var(--text-3); pointer-events: none; vertical-align: 0; }
+  .nav-search input {
+    width: 100%; height: 44px; margin: 0; padding: 0 76px 0 44px; border-radius: 999px; border: 1px solid var(--border-2);
+    background: var(--surface); color: var(--text); font: inherit; font-size: .94rem; box-shadow: none;
+  }
+  .nav-search input::placeholder { color: var(--text-3); }
+  .nav-search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .nav-search input::-webkit-search-cancel-button { display: none; }
+  .nav-search .btn { position: absolute; right: 4px; min-height: 36px; padding: 0 16px; border-radius: 999px; }
+  .subnav { border-top: 1px solid var(--border); }
+  .subnav .menu { margin-left: 0; min-height: 48px; }
+  .dd-shop .dd-panel { width: 340px; }
+
+  @media (max-width: 960px) {
+    .topbar .nav { flex-wrap: wrap; row-gap: 10px; padding-top: 10px; padding-bottom: 12px; }
+    .topbar .logo { margin-right: auto; }
+    .nav-search { order: 3; flex-basis: 100%; max-width: none; }
+    .nav-search input { height: 42px; }
+    .subnav { border-top: 0; }
+    /* menu điện thoại phủ dưới header 2 tầng */
+    .menu { inset: calc(var(--nav-h) + 56px) 0 0 0; }
+  }
+  @media (max-width: 420px) {
+    .nav-actions { gap: 6px; }
+    .nav-actions .icon-btn { width: 40px; height: 40px; }
+    .topbar .logo span { font-size: 1rem; }
+  }
+
+  /* ───────── nút "+ Thêm" nhỏ ───────── */
+  .add-mini {
+    display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; cursor: pointer;
+    border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font: 700 .8rem/1.2 var(--font);
+    transition: background-color .15s, border-color .15s;
+    .i { width: 15px; height: 15px; vertical-align: 0; }
+    &:hover { border-color: var(--accent); text-decoration: none; }
+    &.in { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+    &.off { color: var(--text-3); background: none; border-color: var(--border); cursor: default; }
+  }
+  .nowrap { white-space: nowrap; }
+  .ok-t { color: var(--ok); font-weight: 600; }
+
+  /* ───────── khung gợi ý gọn (phần cứng cho firmware, hoàn thiện bộ trong giỏ) ───────── */
+  .xpanel { margin-top: 18px; padding: 16px 18px 8px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+  .xpanel-h { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .xpanel-h b { display: block; font-size: 1rem; line-height: 1.3; }
+  .xpanel-h small { display: block; color: var(--text-3); font-size: .82rem; }
+  .xgroup { margin-top: 12px; }
+  .xgroup .dl-h { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .xgroup .dl-h .i { width: 15px; height: 15px; vertical-align: 0; }
+  .xrow { display: grid; grid-template-columns: 48px 1fr auto auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .xgroup .xrow:first-of-type { border-top: 0; }
+  .xrow-img { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--surface-2); color: var(--accent); }
+  .xrow-img img { width: 100%; height: 100%; object-fit: cover; }
+  .xrow-img .i { width: 22px; height: 22px; vertical-align: 0; }
+  .xrow-main { min-width: 0; }
+  .xrow-main a { color: var(--text); }
+  .xrow-main a:hover { color: var(--accent); text-decoration: none; }
+  .xrow-main b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .9rem; font-weight: 600; line-height: 1.35; }
+  .xrow-main small { display: block; color: var(--text-3); font-size: .78rem; line-height: 1.35; margin-top: 2px; }
+  .xrow-price { text-align: right; white-space: nowrap; }
+  .xrow-price b { display: block; font-size: .92rem; font-weight: 800; }
+  .xrow-price b.free { color: var(--ok); }
+  .xrow-price s { color: var(--text-3); font-size: .76rem; }
+  @media (max-width: 560px) {
+    .xrow { grid-template-columns: 44px 1fr auto; grid-template-areas: "img main add" "img price add"; row-gap: 2px; }
+    .xrow-img { grid-area: img; width: 44px; height: 44px; }
+    .xrow-main { grid-area: main; }
+    .xrow-price { grid-area: price; text-align: left; display: flex; gap: 8px; align-items: baseline; }
+    .add-mini { grid-area: add; }
+  }
+
+  /* ───────── "Thường được mua cùng" ───────── */
+  .bundle { padding: 22px 24px; }
+  .bundle h2 { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; margin: 0 0 16px; }
+  .bundle h2 .i { color: var(--accent); }
+  .bundle-row { display: grid; grid-template-columns: auto 1fr 250px; gap: 24px; align-items: center; }
+  .bundle-pics { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; }
+  .bundle-pics li { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); color: var(--accent); overflow: hidden; transition: opacity .2s; }
+  .bundle-pics li + li { margin-left: 28px; position: relative; overflow: visible; }
+  .bundle-pics li + li::before { content: "+"; position: absolute; left: -21px; color: var(--text-3); font-weight: 700; font-size: 1.1rem; }
+  .bundle-pics li.off { opacity: .3; }
+  .bundle-pics img { width: 100%; height: 100%; object-fit: cover; border-radius: 13px; }
+  .bundle-pics .i { width: 30px; height: 30px; vertical-align: 0; }
+  .bundle-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .bundle-list label { display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-radius: 10px; cursor: pointer; }
+  .bundle-list label:hover { background: var(--surface-2); }
+  .bundle-list input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+  .bl-main { flex: 1; min-width: 0; }
+  .bl-main b { font-weight: 600; font-size: .92rem; line-height: 1.35; }
+  .bl-main a { color: var(--text); }
+  .bl-main small { display: block; color: var(--text-3); font-size: .78rem; }
+  .bl-price { white-space: nowrap; font-weight: 700; font-size: .92rem; }
+  .bundle-buy { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: var(--r); background: var(--surface-2); }
+  .bundle-total { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+  .bundle-buy .btn { margin-top: 6px; }
+  @media (max-width: 960px) { .bundle-row { grid-template-columns: 1fr; } .bundle-pics { display: none; } }
+
+  /* ───────── danh sách firmware cho phần cứng ───────── */
+  .xfw-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .xfw.compact .xfw-list { grid-template-columns: 1fr; }
+  .xfw.compact .dl-h { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .xfw-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); transition: border-color .15s, background-color .15s;
+    &:hover { border-color: var(--accent-line); background: var(--surface-2); text-decoration: none; }
+    > .i { color: var(--text-3); width: 18px; height: 18px; }
+  }
+  .xfw-main { flex: 1; min-width: 0; }
+  .xfw-main b { display: block; font-size: .94rem; font-weight: 600; line-height: 1.3; }
+  .xfw-main small { display: block; color: var(--text-3); font-size: .78rem; }
+  .xfw-tag { flex: none; padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+  .xfw-tag.free { background: var(--ok-soft); color: var(--ok); }
+  @media (max-width: 720px) { .xfw-list { grid-template-columns: 1fr; } }
+
+  /* ───────── lưới liên quan chia nhóm ───────── */
+  .xrel .sec-head { margin-bottom: 18px; }
+  .xrel .sec-head h2, .xfw .finder-h { font-size: clamp(1.25rem, 2.4vw, 1.5rem); margin: 0 0 16px; }
+  .xrel, .xfw { margin: 0; padding: 0; }
+  .xrel-g h3 { display: flex; align-items: center; gap: 8px; margin: 26px 0 14px; font-size: 1rem; color: var(--text-2); }
+  .xrel-g h3 .i { color: var(--accent); }
+
+  /* ───────── trang sản phẩm / mạch / giỏ / tìm kiếm ───────── */
+  a.callout.fw-hint { display: block; color: var(--text-2); transition: border-color .15s; }
+  a.callout.fw-hint:hover { border-color: var(--accent); text-decoration: none; }
+  .fw-hint .i { width: 1em; height: 1em; }
+  .bpdp-info .xpanel { margin-top: 20px; }
+  .cart-cross { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-top: 28px; align-items: start; }
+  .cart-cross .xpanel { margin-top: 0; }
+  .cart-cross > :only-child { grid-column: 1 / -1; }
+  @media (max-width: 860px) { .cart-cross { grid-template-columns: 1fr; } }
+  .sr-block { margin-bottom: 44px; }
+  .sr-block .sec-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .finder-h small { font-weight: 500; font-size: .9rem; }
+  .filter-on { margin: -12px 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .filter-on .chip { gap: 4px; }
+  .filter-on .chip .i { width: 12px; height: 12px; vertical-align: 0; }
+  .filter-on .chip:hover { border-color: var(--accent); text-decoration: none; }
+}

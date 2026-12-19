@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { Icon, LogoMark } from './Icon'
-import { rich } from '@/lib/icons'
+import { deemoji, rich } from '@/lib/icons'
 
-export default function Footer({ siteName, footerHtml, shopOn, tagline }: { siteName: string; footerHtml: string; shopOn: boolean; tagline?: string }) {
+export default function Footer({ siteName, footerHtml, shopOn, tagline, categories = [] }: { siteName: string; footerHtml: string; shopOn: boolean; tagline?: string; categories?: { slug: string; name: string }[] }) {
   return (
     <footer className="site-foot">
       <div className="wrap">
@@ -16,6 +16,7 @@ export default function Footer({ siteName, footerHtml, shopOn, tagline }: { site
             <ul>
               <li><Link href="/firmware">Tất cả firmware</Link></li>
               <li><Link href="/huong-dan/nap-firmware">Hướng dẫn nạp</Link></li>
+              <li><Link href="/tim-kiem">Tìm firmware / sản phẩm</Link></li>
               <li><Link href="/huong-dan/waze-hud">HUD dẫn đường Waze</Link></li>
             </ul>
           </div>
@@ -23,7 +24,8 @@ export default function Footer({ siteName, footerHtml, shopOn, tagline }: { site
             <div>
               <h3>Cửa hàng</h3>
               <ul>
-                <li><Link href="/cua-hang">Kit &amp; linh kiện</Link></li>
+                {categories.slice(0, 6).map((c) => <li key={c.slug}><Link href={`/cua-hang?c=${c.slug}`}>{deemoji(c.name)}</Link></li>)}
+                <li><Link href="/cua-hang">Tất cả sản phẩm</Link></li>
                 <li><Link href="/gio-hang">Giỏ hàng</Link></li>
                 <li><Link href="/tra-cuu-don-hang">Tra cứu đơn hàng</Link></li>
               </ul>

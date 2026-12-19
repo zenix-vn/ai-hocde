@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePriced } from '@/components/usePriced'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
+import CartCross from '@/components/CartCross'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { resolveIcon } from '@/lib/icons'
 
@@ -59,6 +60,7 @@ export default function CartPage() {
             </aside>
           </div>
         )}
+        {lines.length > 0 && <CartCross ids={lines.map((l) => l.id)} />}
       </div></section>
     </main>
   )
