@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { call } from '@/lib/client-api'
+import { recallOrderPhone, rememberOrderPhone } from '@/lib/order-phone'
 import { formatVnd, priceLabel } from '@/lib/text'
 import FwDelivery, { type Deliver } from '@/components/FwDelivery'
 import { Icon } from '@/components/Icon'
@@ -17,13 +18,27 @@ interface Pay { method: 'cod' | 'bank' | 'free'; bank_bin?: string; account_no?:
 export default function OrderPage() {
   const { code } = useParams<{ code: string }>()
   const sp = useSearchParams()
-  const phone = sp.get('phone') ?? ''
+  const [phone, setPhone] = useState<string | null>(null) // null = chưa đọc xong
+  const [phoneInput, setPhoneInput] = useState('')
   const isNew = sp.get('new') === '1'
   const [data, setData] = useState<{ order: Order; items: { name: string; price: number; qty: number; firmware_id: number }[]; payment: Pay; digital: boolean; entitled: boolean; claimed: boolean; deliver?: Deliver[]; tracking_url?: string } | null>(null)
   const [err, setErr] = useState('')
   const [claiming, setClaiming] = useState(false)
 
+  // Link cũ còn ?phone=…: nhớ số rồi xoá khỏi thanh địa chỉ.
   useEffect(() => {
+    const u = new URL(window.location.href)
+    const old = u.searchParams.get('phone')
+    if (old !== null) {
+      if (old) rememberOrderPhone(code, old)
+      u.searchParams.delete('phone')
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash)
+    }
+    setPhone((cur) => old || recallOrderPhone(code) || cur || '')
+  }, [code])
+
+  useEffect(() => {
+    if (!phone) return
     const load = () => call<typeof data>(`/api/shop/orders/${encodeURIComponent(code)}?phone=${encodeURIComponent(phone)}`)
       .then(setData).catch(() => setErr('Không tìm thấy đơn hàng. Kiểm tra lại mã đơn và số điện thoại.'))
     load()
@@ -41,6 +56,18 @@ export default function OrderPage() {
     setClaiming(false)
   }
 
+  // Mở link ở tab/máy khác thì chưa có số điện thoại → hỏi ngay tại đây.
+  if (phone === '') return (
+    <main id="main">
+      <div className="page-head"><div className="wrap"><h1>Đơn hàng <span>{code}</span></h1><p className="lead">Nhập số điện thoại đã đặt hàng để xem đơn.</p></div></div>
+      <section className="tight"><div className="wrap">
+        <form className="card form narrow-form" onSubmit={(e) => { e.preventDefault(); const v = phoneInput.trim(); if (!v) return; rememberOrderPhone(code, v); setErr(''); setPhone(v) }}>
+          <label>Số điện thoại đặt hàng<input type="text" required inputMode="tel" autoComplete="tel" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} /></label>
+          <button className="btn btn-primary">Xem đơn hàng</button>
+        </form>
+      </div></section>
+    </main>
+  )
   if (err) return <main id="main"><div className="page-head"><div className="wrap"><h1>Đơn <span>hàng</span></h1><div className="callout warn" role="alert">{err}</div><Link className="btn btn-ghost" href="/tra-cuu-don-hang">Tra cứu lại</Link></div></div></main>
   if (!data) return <main id="main"><div className="page-head"><div className="wrap"><h1>Đơn <span>hàng</span></h1><p className="muted">Đang tải…</p></div></div></main>
   const { order: o, items, payment: p, digital, entitled, claimed } = data
