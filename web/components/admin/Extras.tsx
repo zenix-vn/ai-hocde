@@ -193,3 +193,116 @@ export function SalePanel({ id }: { id: number }) {
     </form>
   )
 }
+
+interface VRow { id?: number; opt1: string; opt2: string; sku: string; price: number; compare_price: number; stock: number; image: string; visible: number; sold?: number }
+const splitVals = (s: string) => [...new Set(s.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean))]
+
+/**
+ * Phân loại sản phẩm (biến thể): tối đa 2 nhóm, mỗi tổ hợp có giá, giá gốc, tồn, SKU, ảnh riêng.
+ * Lưu cả bộ một lần; server đồng bộ giá thấp nhất + tổng tồn về sản phẩm (gọi onSynced để form chính cập nhật theo).
+ */
+export function VariantsPanel({ id, basePrice, onSynced }: { id: number; basePrice: number; onSynced: (row: Record<string, unknown>) => void }) {
+  const { toast, confirm } = useUi()
+  const [n1, setN1] = useState('')
+  const [n2, setN2] = useState('')
+  const [rows, setRows] = useState<VRow[]>([])
+  const [track, setTrack] = useState(true)
+  const [digital, setDigital] = useState(false)
+  const [vals1, setVals1] = useState('')
+  const [vals2, setVals2] = useState('')
+  const [saved, setSaved] = useState('')
+  const [busy, setBusy] = useState(false)
+  const snapV = (a: string, b: string, r: VRow[]) => JSON.stringify([a, b, r])
+
+  const load = useCallback(() => {
+    call<{ opt1_name: string; opt2_name: string; track_stock: number; digital: boolean; variants: VRow[] }>(`/api/admin/products/${id}/variants`, { admin: true })
+      .then((d) => {
+        setN1(d.opt1_name); setN2(d.opt2_name); setRows(d.variants); setTrack(!!Number(d.track_stock)); setDigital(d.digital)
+        setVals1(splitVals(d.variants.map((v) => v.opt1).join(',')).join(', '))
+        setVals2(splitVals(d.variants.map((v) => v.opt2).join(',')).join(', '))
+        setSaved(snapV(d.opt1_name, d.opt2_name, d.variants))
+      })
+      .catch((e) => toast('warn', e.message))
+  }, [id, toast])
+  useEffect(load, [load])
+
+  if (digital) return null
+  const dirty = saved !== '' && snapV(n1, n2, rows) !== saved
+  const set = (i: number, k: keyof VRow, val: string | number) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: val } : r)))
+
+  // Sinh tổ hợp còn thiếu từ hai ô giá trị (giữ nguyên dòng đã có).
+  function generate() {
+    const a = splitVals(vals1), b = n2.trim() ? splitVals(vals2) : ['']
+    if (!n1.trim() || !a.length) { toast('warn', 'Nhập tên nhóm 1 và các giá trị (cách nhau dấu phẩy).'); return }
+    if (n2.trim() && !b.length) { toast('warn', 'Nhập các giá trị cho nhóm 2.'); return }
+    const have = new Set(rows.map((r) => `${r.opt1}\u0000${n2.trim() ? r.opt2 : ''}`))
+    const add: VRow[] = []
+    for (const x of a) for (const y of b) if (!have.has(`${x}\u0000${y}`)) add.push({ opt1: x, opt2: y, sku: '', price: basePrice, compare_price: 0, stock: 0, image: '', visible: 1 })
+    setRows([...rows, ...add])
+    toast('ok', add.length ? `Đã thêm ${add.length} phân loại — điền giá, tồn kho rồi bấm Lưu phân loại.` : 'Các tổ hợp đã có đủ.')
+  }
+
+  async function save() {
+    setBusy(true)
+    try {
+      const r = await call<{ product: Record<string, unknown> }>(`/api/admin/products/${id}/variants`, {
+        method: 'PUT', admin: true,
+        json: { opt1_name: n1, opt2_name: n2, variants: rows.map((x) => ({ ...x, price: Number(x.price) || 0, compare_price: Number(x.compare_price) || 0, stock: Number(x.stock) || 0 })) },
+      })
+      toast('ok', rows.length ? 'Đã lưu phân loại.' : 'Đã bỏ phân loại — sản phẩm dùng giá/tồn chung.')
+      if (r.product) onSynced(r.product)
+      load()
+    } catch (ex) {
+      toast('warn', (ex as Error).message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="card adm-form" id="bien-the" style={{ marginTop: 18 }}>
+      <h3>Phân loại (biến thể)</h3>
+      <p className="muted">
+        Ví dụ: nhóm 1 “Màu sắc” = Đen, Trắng · nhóm 2 “Màn hình” = 2.4&quot;, 3.5&quot;. Khi có phân loại, khách phải chọn trước khi thêm vào giỏ;
+        giá, giá gốc và tồn kho lấy theo từng phân loại{track ? '' : ' (sản phẩm đang tắt theo dõi tồn kho nên luôn còn hàng)'}.
+      </p>
+      <div className="var-groups">
+        <label>Tên nhóm 1<input type="text" value={n1} onChange={(e) => setN1(e.target.value)} placeholder="Màu sắc" maxLength={40} /></label>
+        <label>Giá trị nhóm 1<input type="text" value={vals1} onChange={(e) => setVals1(e.target.value)} placeholder="Đen, Trắng" /></label>
+        <label>Tên nhóm 2 (tuỳ chọn)<input type="text" value={n2} onChange={(e) => setN2(e.target.value)} placeholder="Màn hình" maxLength={40} /></label>
+        <label>Giá trị nhóm 2<input type="text" value={vals2} onChange={(e) => setVals2(e.target.value)} placeholder='2.4", 3.5"' disabled={!n2.trim()} /></label>
+      </div>
+      <div className="form-actions" style={{ marginTop: 0 }}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={generate}>Tạo các tổ hợp</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRows([...rows, { opt1: '', opt2: '', sku: '', price: basePrice, compare_price: 0, stock: 0, image: '', visible: 1 }])}>+ Thêm một dòng</button>
+      </div>
+      {rows.length > 0 && (
+        <div className="tbl-wrap">
+          <table className="adm-table var-table"><thead><tr>
+            <th>{n1 || 'Nhóm 1'}</th>{n2.trim() && <th>{n2}</th>}<th>Giá (đ)</th><th>Giá gốc</th><th>Tồn</th><th>SKU</th><th>Ảnh (URL)</th><th>Hiện</th>
+          </tr></thead><tbody>
+            {rows.map((r, i) => (
+              <tr key={r.id ?? `n${i}`} className={r.visible ? '' : 'off'}>
+                <td><input type="text" value={r.opt1} onChange={(e) => set(i, 'opt1', e.target.value)} aria-label="Giá trị nhóm 1" /></td>
+                {n2.trim() && <td><input type="text" value={r.opt2} onChange={(e) => set(i, 'opt2', e.target.value)} aria-label="Giá trị nhóm 2" /></td>}
+                <td><input type="number" min={0} value={r.price} onChange={(e) => set(i, 'price', e.target.value)} aria-label="Giá" /></td>
+                <td><input type="number" min={0} value={r.compare_price} onChange={(e) => set(i, 'compare_price', e.target.value)} aria-label="Giá gốc" /></td>
+                <td><input type="number" min={0} value={r.stock} onChange={(e) => set(i, 'stock', e.target.value)} aria-label="Tồn kho" disabled={!track} />
+                  {!!r.sold && <small className="muted">đã bán {r.sold}</small>}</td>
+                <td><input type="text" value={r.sku} onChange={(e) => set(i, 'sku', e.target.value)} aria-label="SKU" /></td>
+                <td><input type="text" value={r.image} onChange={(e) => set(i, 'image', e.target.value)} placeholder="/uploads/…" aria-label="Ảnh" /></td>
+                <td><input type="checkbox" checked={!!r.visible} onChange={(e) => set(i, 'visible', e.target.checked ? 1 : 0)} aria-label="Hiện" />{' '}
+                  <button type="button" className="linkbtn danger" aria-label="Xoá dòng"
+                  onClick={async () => (!r.id || await confirm({ title: 'Xoá phân loại này?', text: 'Đơn cũ vẫn giữ tên phân loại. Muốn tạm ngừng bán thì chỉ cần bỏ “Hiện”.', ok: 'Xoá', danger: true })) && setRows(rows.filter((_, j) => j !== i))}>✕</button></td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+      )}
+      <div className="form-actions">
+        <button type="button" className="btn btn-primary" disabled={busy || !dirty} onClick={save}>{busy ? 'Đang lưu…' : 'Lưu phân loại'}</button>
+        {dirty && <span className="dirty">Phân loại có thay đổi chưa lưu</span>}
+        {!rows.length && saved !== '' && <span className="muted">Chưa có phân loại — sản phẩm bán theo giá/tồn chung ở trên.</span>}
+      </div>
+    </div>
+  )
+}

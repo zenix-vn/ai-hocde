@@ -9,11 +9,13 @@ import Crumb from '@/components/Crumb'
 import ProductCard, { Price, ProductImage } from '@/components/ProductCard'
 import { AddToCart } from '@/components/Cart'
 import Bundle from '@/components/Bundle'
+import { AddonList, AddonScope } from '@/components/Addons'
+import { VariantBuy, VariantImage, VariantScope, type Variant } from '@/components/Variants'
 import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
 import { bundle, byRole, firmwaresFor, loadGraph, roleOf, slim, suggest } from '@/lib/cross'
 
 const OG_DEFAULT = '/og-default.png'
-type Data = { product: Row; related: Row[] }
+type Data = { product: Row; related: Row[]; variants?: Variant[]; addons?: Row[] }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
@@ -26,14 +28,20 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
   if (!d) notFound()
   const { product: p, related } = d
+  const variants = d.variants ?? []
+  const hasVar = variants.length > 0
+  const addons = d.addons ?? []
+  const addonIds = new Set(addons.map((a) => Number(a.id)))
   const role = roleOf(p)
   const digital = p.firmware_id > 0
   // Gợi ý chéo: lỗi thì trang vẫn hiện như cũ (dùng "related" của API).
   const g = await loadGraph().catch(() => null)
-  const picks = g ? suggest(g, { products: [p.id] }) : []
+  // Phụ kiện mua kèm đã có khối riêng ngay dưới nút mua → không lặp lại ở gói "mua cùng"/liên quan.
+  const picks = g ? suggest(g, { products: [p.id] }).filter((x) => !addonIds.has(Number(x.id))) : []
   const fws = g && !digital ? firmwaresFor(g, { products: [p.id] }) : []
   // Phần cứng: gói "mua cùng". Firmware: khung "chưa có phần cứng?" ngay dưới nút nhận.
-  const pack = !digital && p.in_stock ? bundle(picks, p) : []
+  // Gói "mua cùng" thêm thẳng vào giỏ nên bỏ qua sản phẩm phải chọn phân loại.
+  const pack = !digital && !hasVar && p.in_stock ? bundle(picks.filter((x) => !Number(x.variant_count)), p) : []
   const hw = digital ? byRole(picks.filter((x) => x.role !== 'firmware'), 3) : []
   const shown = new Set([...pack, ...hw.flatMap((h) => h.items)].map((x) => x.id))
   const groups = byRole(picks.filter((x) => !shown.has(x.id)))
@@ -43,7 +51,9 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.sku || undefined, description: p.summary || undefined,
     image: p.image ? [p.image] : undefined,
-    offers: { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
+    offers: hasVar
+      ? { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: p.price, highPrice: p.price_max, offerCount: variants.length, availability: p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }
+      : { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
   }
   return (
     <main id="main">
@@ -58,9 +68,10 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
         </div>
       </div>
       <section className="tight">
+        <VariantScope p={p} variants={variants}>
         <div className="wrap pdp">
           <div>
-            <ProductImage p={p} size="lg" />
+            {hasVar ? <VariantImage p={p} /> : <ProductImage p={p} size="lg" />}
             {gallery.length > 0 && (
               <div className="thumbs">{gallery.map((g, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -69,7 +80,11 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
             )}
           </div>
           <div>
+            <AddonScope addons={addons}>
             <h1 className="pdp-h">{p.name}</h1>
+            {hasVar ? (
+              <VariantBuy p={p}>{p.summary && <p className="lead" style={{ fontSize: '1rem' }}>{p.summary}</p>}</VariantBuy>
+            ) : <>
             {p.sku && <div className="muted">Mã: {p.sku}</div>}
             <Price p={p} />
             {p.firmware_id > 0
@@ -79,6 +94,9 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
               </p>}
             {p.summary && <p className="lead" style={{ fontSize: '1rem' }}>{p.summary}</p>}
             <AddToCart id={p.id} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} />
+            </>}
+            <AddonList addons={addons} tick={!digital} />
+            </AddonScope>
             {!digital && fws.length > 0 && (
               <a className="callout fw-hint" href="#firmware">
                 <b>{freeFw.length === fws.length ? `${fws.length} firmware miễn phí` : freeFw.length ? `${fws.length} firmware (${freeFw.length} miễn phí)` : `${fws.length} firmware`}</b> chạy được trên sản phẩm này — nạp ngay trên trình duyệt, không cần cài phần mềm. <span className="nowrap">Xem firmware <Icon name="arrow-right" /></span>
@@ -93,6 +111,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
             {specs.length > 0 && <table><tbody>{specs.map(([k, v], i) => <tr key={i}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>}
           </div>
         </div>
+        </VariantScope>
         {p.body && <div className="wrap"><div className="prose" style={{ marginTop: 34 }} dangerouslySetInnerHTML={{ __html: rich(p.body) }} /></div>}
         {pack.length > 0 && <div className="wrap" style={{ marginTop: 40 }}><Bundle main={slim({ ...p, role, reason: '' })} items={pack.map(slim)} /></div>}
         {fws.length > 0 && <div className="wrap" id="firmware" style={{ marginTop: 40 }}><FirmwareList fws={fws} /></div>}

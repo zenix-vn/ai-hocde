@@ -11,7 +11,7 @@ import Crumb from '@/components/Crumb'
 import { bankName, vietqrUrl } from '@/lib/vietqr'
 import { STATUS_LABEL } from '@/lib/status'
 
-interface Order { code: string; status: string; customer_name: string; phone: string; address: string; province: string; note: string; payment_method: string; payment_status: string; subtotal: number; shipping_fee: number; total: number; created_at: string }
+interface Order { code: string; status: string; customer_name: string; phone: string; address: string; province: string; note: string; payment_method: string; payment_status: string; subtotal: number; shipping_fee: number; discount?: number; coupon_code?: string; total: number; created_at: string }
 interface Pay { method: 'cod' | 'bank' | 'free'; bank_bin?: string; account_no?: string; account_name?: string; amount?: number; note?: string; paid?: boolean }
 
 export default function OrderPage() {
@@ -97,6 +97,7 @@ export default function OrderPage() {
           {o.note && <p className="muted small">Ghi chú: {o.note}</p>}
           <div className="row"><span>Tạm tính</span><b>{formatVnd(o.subtotal)}</b></div>
           {o.address && <div className="row"><span>Vận chuyển</span><b>{o.shipping_fee ? formatVnd(o.shipping_fee) : 'Miễn phí'}</b></div>}
+          {!!o.discount && <div className="row discount"><span>Giảm giá{o.coupon_code && <> (<b>{o.coupon_code}</b>)</>}</span><b>−{formatVnd(o.discount)}</b></div>}
           <div className="row total"><span>Tổng cộng</span><b>{priceLabel(o.total)}</b></div>
           <Link className="btn btn-ghost btn-block" href="/cua-hang">Tiếp tục mua sắm</Link>
         </aside>

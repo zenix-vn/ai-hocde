@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { usePriced } from '@/components/usePriced'
+import { CouponBox, DiscountRow } from '@/components/Coupon'
+import { lineKey } from '@/components/Cart'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import { call } from '@/lib/client-api'
@@ -11,14 +13,16 @@ import { formatVnd, priceLabel } from '@/lib/text'
 
 export default function Checkout() {
   const router = useRouter()
-  const { cart, data, err } = usePriced()
+  const [f, setF] = useState({ name: '', phone: '', email: '', address: '', province: '', note: '' })
+  // SĐT hợp lệ mới gửi kèm để server kiểm tra lượt dùng mã theo SĐT ngay khi xem trước.
+  const ph = f.phone.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0')
+  const { cart, data, err } = usePriced(/^0\d{9}$/.test(ph) ? ph : '')
   const [bank, setBank] = useState(false)
   const [policy, setPolicy] = useState('')
   const [contact, setContact] = useState('')
   const [pay, setPay] = useState<'cod' | 'bank'>('cod')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [f, setF] = useState({ name: '', phone: '', email: '', address: '', province: '', note: '' })
 
   useEffect(() => {
     call<{ settings: Record<string, string> }>('/api/site').then(({ settings: s }) => {
@@ -40,7 +44,7 @@ export default function Checkout() {
     if (busy || blocked || noBank || cart.items.length === 0) return
     setBusy(true); setError('')
     try {
-      const r = await call<{ code: string }>('/api/shop/checkout', { method: 'POST', json: { ...f, payment_method: method, items: cart.items } })
+      const r = await call<{ code: string }>('/api/shop/checkout', { method: 'POST', json: { ...f, payment_method: method, items: cart.items, coupon: data?.coupon?.code ?? '' } })
       cart.clear()
       router.push(`/don-hang/${r.code}?phone=${encodeURIComponent(f.phone)}&new=1`)
     } catch (ex) {
@@ -72,7 +76,7 @@ export default function Checkout() {
             </>}
             <label>Ghi chú<textarea rows={3} value={f.note} onChange={set('note')} maxLength={500} /></label>
             <h3>Thanh toán</h3>
-            {free && <div className="callout">Đơn <b>0đ</b> — không cần thanh toán. Link tải về hiện ngay sau khi bạn bấm xác nhận.</div>}
+            {free && <div className="callout">Đơn <b>0đ</b> — không cần thanh toán.{digital ? ' Link tải về hiện ngay sau khi bạn bấm xác nhận.' : ' Cửa hàng sẽ liên hệ xác nhận và giao hàng.'}</div>}
             {!free && digital && (bank
               ? <div className="callout">Thanh toán bằng <b>chuyển khoản</b>: sau khi đặt, bạn sẽ thấy <b>mã QR</b> và nội dung chuyển khoản tạo sẵn theo đơn. Link tải được mở sau khi cửa hàng xác nhận đã nhận tiền.</div>
               : <div className="callout warn">Cửa hàng chưa bật chuyển khoản nên chưa bán được firmware có phí. Vui lòng liên hệ cửa hàng.</div>)}
@@ -84,11 +88,13 @@ export default function Checkout() {
           <aside className="card sum-box">
             <h3>Đơn hàng</h3>
             {lines.map((l) => (
-              <div key={l.id} className="row small"><span>{l.name}{!l.digital && ` × ${l.qty}`}{l.problem && <em className="err"> — {l.problem}</em>}</span><b>{priceLabel(l.line_total)}</b></div>
+              <div key={lineKey(l.id, l.v)} className="row small"><span>{l.name}{l.variant && <em className="muted"> ({l.variant})</em>}{!l.digital && ` × ${l.qty}`}{l.problem && <em className="err"> — {l.problem}</em>}</span><b>{priceLabel(l.line_total)}</b></div>
             ))}
             <div className="row"><span>Tạm tính</span><b>{formatVnd(data!.subtotal)}</b></div>
             {!digital && <div className="row"><span>Vận chuyển</span><b>{data!.shipping_fee ? formatVnd(data!.shipping_fee) : 'Miễn phí'}</b></div>}
+            <DiscountRow data={data!} />
             <div className="row total"><span>Tổng cộng</span><b>{priceLabel(data!.total)}</b></div>
+            <CouponBox data={data!} />
             <button className="btn btn-primary btn-block btn-lg" disabled={busy || blocked || noBank}>{busy ? 'Đang gửi…' : free && digital ? 'Nhận firmware' : 'Đặt hàng'}</button>
             <Link className="btn btn-ghost btn-block" href="/gio-hang"><Icon name="arrow-left" /> Sửa giỏ hàng</Link>
           </aside>

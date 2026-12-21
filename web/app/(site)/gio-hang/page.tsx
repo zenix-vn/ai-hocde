@@ -5,6 +5,8 @@ import { usePriced } from '@/components/usePriced'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import CartCross from '@/components/CartCross'
+import { CouponBox, DiscountRow } from '@/components/Coupon'
+import { lineKey } from '@/components/Cart'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { resolveIcon } from '@/lib/icons'
 
@@ -27,22 +29,23 @@ export default function CartPage() {
           <div className="cart-grid">
             <div className="card">
               {lines.map((l) => (
-                <div key={l.id} className="cart-line">
+                <div key={lineKey(l.id, l.v)} className="cart-line">
                   <div className="cl-img">{l.image
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={l.image} alt={l.name ?? ""} /> : <Icon name={resolveIcon(l.icon) || 'box'} />}</div>
                   <div className="cl-main">
                     <Link href={`/san-pham/${l.slug}`}><b>{l.name}</b></Link>
+                    {l.variant && <div className="cl-var">Phân loại: {l.variant}</div>}
                     <div className="muted">{priceLabel(l.price)}{l.digital && ' · sản phẩm số'}</div>
                     {l.problem && <div className="err">{l.problem}</div>}
                   </div>
                   {l.digital ? <div className="muted small" style={{ minWidth: 70 }}>1 bản</div> : <div className="qty" role="group" aria-label="Số lượng">
-                    <button type="button" onClick={() => cart.setQty(l.id, l.qty - 1)} aria-label="Giảm"><Icon name="minus" /></button>
+                    <button type="button" onClick={() => cart.setQty(l.id, l.qty - 1, l.v)} aria-label="Giảm"><Icon name="minus" /></button>
                     <input readOnly value={l.qty} aria-label="Số lượng" />
-                    <button type="button" onClick={() => cart.setQty(l.id, l.qty + 1)} aria-label="Tăng" disabled={l.available !== undefined && l.qty >= l.available}><Icon name="plus" /></button>
+                    <button type="button" onClick={() => cart.setQty(l.id, l.qty + 1, l.v)} aria-label="Tăng" disabled={l.available !== undefined && l.qty >= l.available}><Icon name="plus" /></button>
                   </div>}
                   <div className="cl-total">{priceLabel(l.line_total)}</div>
-                  <button type="button" className="linkbtn danger" onClick={() => cart.remove(l.id)} aria-label={`Xoá ${l.name}`}><Icon name="trash" /></button>
+                  <button type="button" className="linkbtn danger" onClick={() => cart.remove(l.id, l.v)} aria-label={`Xoá ${l.name}${l.variant ? ` (${l.variant})` : ''}`}><Icon name="trash" /></button>
                 </div>
               ))}
             </div>
@@ -53,7 +56,9 @@ export default function CartPage() {
               {!data!.all_digital && data!.shipping_fee > 0 && data!.free_ship_over > 0 && (
                 <p className="muted small">Mua thêm {formatVnd(data!.free_ship_over - data!.subtotal)} để được miễn phí vận chuyển.</p>
               )}
+              <DiscountRow data={data!} />
               <div className="row total"><span>Tổng cộng</span><b>{formatVnd(data!.total)}</b></div>
+              <CouponBox data={data!} />
               {blocked
                 ? <button className="btn btn-primary btn-block" disabled>Điều chỉnh số lượng để tiếp tục</button>
                 : <Link className="btn btn-primary btn-block btn-lg" href="/thanh-toan">{data!.total === 0 && data!.all_digital ? 'Nhận firmware miễn phí' : 'Tiến hành đặt hàng'}</Link>}

@@ -3,7 +3,7 @@
 export interface Field {
   name: string
   label: string
-  type: 'text' | 'textarea' | 'html' | 'number' | 'date' | 'checkbox' | 'select'
+  type: 'text' | 'textarea' | 'html' | 'number' | 'date' | 'checkbox' | 'select' | 'products'
   help?: string
   required?: boolean
   pattern?: string
@@ -24,6 +24,7 @@ export function FieldInput({ f, value, onChange, form }: { f: Field; value: unkn
         {help && <> — {help}</>}
       </label>
     )
+  if (f.type === 'products') return <ProductPicker f={f} value={String(v)} onChange={onChange} form={form} help={help} />
   if (f.type === 'select')
     return (
       <label>{f.label}
@@ -45,5 +46,36 @@ export function FieldInput({ f, value, onChange, form }: { f: Field; value: unkn
       <input form={form} type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} required={f.required} value={String(v)} onChange={(e) => onChange(e.target.value)} />
       {help}
     </label>
+  )
+}
+
+/** Chọn nhiều sản phẩm (lưu dạng "slug-a,slug-b"), giữ thứ tự chọn; mũi tên để đổi thứ tự hiển thị. */
+function ProductPicker({ f, value, onChange, form, help }: { f: Field; value: string; onChange: (v: unknown) => void; form?: string; help: React.ReactNode }) {
+  const picked = value.split(',').map((x) => x.trim()).filter(Boolean)
+  const name = (slug: string) => f.options?.find((o) => o.value === slug)?.label ?? `${slug} (không tìm thấy)`
+  const set = (list: string[]) => onChange(list.join(','))
+  const move = (i: number, d: number) => { const l = [...picked]; [l[i], l[i + d]] = [l[i + d], l[i]]; set(l) }
+  const rest = (f.options ?? []).filter((o) => !picked.includes(o.value))
+  return (
+    <div className="pick-field">
+      <span className="pick-label">{f.label}</span>
+      {picked.length > 0 && (
+        <ol className="pick-list">
+          {picked.map((s, i) => (
+            <li key={s}>
+              <span>{name(s)} <small className="muted">{s}</small></span>
+              <button type="button" className="linkbtn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Lên">↑</button>
+              <button type="button" className="linkbtn" disabled={i === picked.length - 1} onClick={() => move(i, 1)} aria-label="Xuống">↓</button>
+              <button type="button" className="linkbtn danger" onClick={() => set(picked.filter((x) => x !== s))} aria-label={`Bỏ ${name(s)}`}>Bỏ</button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <select form={form} value="" aria-label={`Thêm vào “${f.label}”`} onChange={(e) => e.target.value && set([...picked, e.target.value])}>
+        <option value="">+ Thêm sản phẩm…</option>
+        {rest.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      {help}
+    </div>
   )
 }

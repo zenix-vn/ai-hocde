@@ -94,7 +94,9 @@ async function build(): Promise<Graph> {
   for (let i = 0; i < list.length; i += 8) {
     await Promise.all(list.slice(i, i + 8).map(async (p) => {
       const d = await api<{ product: Row }>(`/api/shop/products/${encodeURIComponent(p.slug)}`).catch(() => null)
-      specs.set(p.id, String(d?.product?.specs ?? ''))
+      // Phụ kiện mua kèm (ô admin) tính như dòng "# Liên quan:" → gợi ý "Thường mua kèm" trong giỏ hàng.
+      const add = String(d?.product?.addons ?? '').trim()
+      specs.set(p.id, String(d?.product?.specs ?? '') + (add ? `\n# Mua kèm: ${add}` : ''))
     }))
   }
   const products: Row[] = list.map((p) => ({ ...p, role: roleOf(p) }))
@@ -204,6 +206,6 @@ export function bundle(picks: Pick[], self: Row | null, max = 3): Pick[] {
 /** Phiên bản gọn gửi xuống trình duyệt. */
 export const slim = (p: Row) => ({
   id: Number(p.id), slug: p.slug, name: p.name, icon: p.icon, image: p.image, price: Number(p.price), compare_price: Number(p.compare_price ?? 0),
-  in_stock: Number(p.in_stock), digital: Number(p.firmware_id) > 0, role: p.role as Role, reason: p.reason ?? '',
+  in_stock: Number(p.in_stock), digital: Number(p.firmware_id) > 0, role: p.role as Role, reason: p.reason ?? '', variants: Number(p.variant_count ?? 0),
 })
 export type Slim = ReturnType<typeof slim>

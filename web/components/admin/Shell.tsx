@@ -27,6 +27,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: true },
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },
     { href: '/admin/categories', label: 'Danh mục', icon: 'tag' },
+    { href: '/admin/coupons', label: 'Mã giảm giá', icon: 'money' },
   ] },
   { group: 'Nội dung', items: [
     { href: '/admin/boards', label: 'Mạch', icon: 'chip' },

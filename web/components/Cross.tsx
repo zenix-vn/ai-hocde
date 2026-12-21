@@ -19,7 +19,7 @@ export const ROLE_UI: Record<Role, { many: string; icon: string }> = {
   other: { many: 'Sản phẩm khác', icon: 'box' },
 }
 
-export interface Item { id: number; slug: string; name: string; icon: string; image: string; price: number; compare_price?: number; in_stock: number; digital: boolean; role: string; reason: string }
+export interface Item { id: number; slug: string; name: string; icon: string; image: string; price: number; compare_price?: number; in_stock: number; digital: boolean; role: string; reason: string; variants?: number }
 export interface Group { role: string; items: Item[] }
 
 /** Một dòng gợi ý gọn: ảnh/icon · tên + lý do · giá · nút thêm. */
@@ -35,10 +35,10 @@ export function CrossRow({ p }: { p: Item }) {
         <small>{p.reason}</small>
       </div>
       <div className="xrow-price">
-        <b className={p.price <= 0 ? 'free' : ''}>{priceLabel(p.price)}</b>
+        <b className={p.price <= 0 ? 'free' : ''}>{p.variants ? 'Từ ' : ''}{priceLabel(p.price)}</b>
         {(p.compare_price ?? 0) > p.price && <s>{formatVnd(p.compare_price!)}</s>}
       </div>
-      <AddMini id={p.id} digital={p.digital} disabled={!p.in_stock} />
+      <AddMini id={p.id} digital={p.digital} disabled={!p.in_stock} variants={p.variants} href={`/san-pham/${p.slug}`} />
     </div>
   )
 }

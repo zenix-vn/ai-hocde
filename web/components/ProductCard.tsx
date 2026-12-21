@@ -19,9 +19,10 @@ export function ProductImage({ p, size }: { p: Row; size?: 'lg' }) {
 }
 
 export function Price({ p }: { p: Row }) {
+  const from = Number(p.variant_count) > 0 && Number(p.price_max) > Number(p.price)
   return (
     <div className={`price${p.price <= 0 ? ' free' : ''}`}>
-      <b>{priceLabel(p.price)}</b>
+      <b>{from && <small className="from">Từ </small>}{priceLabel(p.price)}</b>
       {p.compare_price > p.price && <s>{formatVnd(p.compare_price)}</s>}
     </div>
   )
@@ -52,7 +53,7 @@ export default function ProductCard({ p }: { p: Row }) {
             {!p.in_stock ? 'Tạm hết' : digital ? 'Tải ngay' : 'Còn hàng'}
           </span>
         </div>
-        <AddToCart id={p.id} disabled={!p.in_stock} digital={digital} free={p.price <= 0} />
+        <AddToCart id={p.id} disabled={!p.in_stock} digital={digital} free={p.price <= 0} pick={Number(p.variant_count) > 0} href={href} />
       </div>
     </article>
   )

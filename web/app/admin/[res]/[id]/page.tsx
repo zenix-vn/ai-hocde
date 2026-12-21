@@ -7,7 +7,7 @@ import { call } from '@/lib/client-api'
 import { Flash } from '@/components/admin/Shell'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 import { FieldInput, type Field, type Values } from '@/components/admin/Form'
-import { FirmwareFiles, ProductImages, SalePanel } from '@/components/admin/Extras'
+import { FirmwareFiles, ProductImages, SalePanel, VariantsPanel } from '@/components/admin/Extras'
 
 interface Schema { key: string; title: string; one: string; fields: Field[]; view_url: string }
 
@@ -24,7 +24,7 @@ const QUICK: Record<string, string[]> = {
 /** Khối phụ bên dưới form chính (để nhảy nhanh tới). */
 function sections(res: string): { id: string; label: string }[] {
   if (res === 'firmwares') return [{ id: 'ban', label: 'Bán / phân phối qua cửa hàng' }, { id: 'tep', label: 'Tệp firmware & manifest' }]
-  if (res === 'products') return [{ id: 'anh', label: 'Ảnh sản phẩm' }]
+  if (res === 'products') return [{ id: 'bien-the', label: 'Phân loại (biến thể)' }, { id: 'anh', label: 'Ảnh sản phẩm' }]
   return []
 }
 
@@ -145,6 +145,10 @@ export default function Edit() {
           {!isNew && res === 'firmwares' && <SalePanel id={Number(id)} />}
           {!isNew && res === 'firmwares' && <FirmwareFiles id={Number(id)} version={String(v.version ?? '')} />}
           {!isNew && res === 'products' && (
+            <VariantsPanel id={Number(id)} basePrice={Number(v.price) || 0}
+              onSynced={(row) => { setV((p) => ({ ...p, ...row })); setSaved((s) => (s ? snap({ ...JSON.parse(s), ...row }) : s)) }} />
+          )}
+          {!isNew && res === 'products' && (
             <div id="anh">
               <ProductImages
                 onPick={(url, as) =>
@@ -181,7 +185,7 @@ export default function Edit() {
             <nav className="card side-toc" aria-label="Đi tới">
               <h3>Đi tới</h3>
               <a href="#noi-dung"><Icon n="page" />Nội dung</a>
-              {extra.map((s) => <a key={s.id} href={`#${s.id}`}><Icon n={s.id === 'ban' ? 'cart' : s.id === 'tep' ? 'fw' : 'box'} />{s.label}</a>)}
+              {extra.map((s) => <a key={s.id} href={`#${s.id}`}><Icon n={s.id === 'ban' ? 'cart' : s.id === 'tep' ? 'fw' : s.id === 'bien-the' ? 'tag' : 'box'} />{s.label}</a>)}
             </nav>
           )}
         </aside>

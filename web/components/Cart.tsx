@@ -2,37 +2,49 @@
 
 import Link from 'next/link'
 import { Icon } from './Icon'
+import { useAddons } from './addonCtx'
 import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-export interface CartItem { id: number; qty: number }
+export interface CartItem { id: number; qty: number; v?: number }
 const KEY = 'aihd_cart_v1'
+const COUPON_KEY = 'aihd_coupon_v1'
+/** Khoá một dòng giỏ: cùng sản phẩm nhưng khác phân loại là hai dòng. */
+export const lineKey = (id: number, v?: number) => `${id}:${v || 0}`
+const same = (i: CartItem, id: number, v?: number) => i.id === id && (i.v || 0) === (v || 0)
 
 interface Ctx {
   items: CartItem[]
   count: number
   ready: boolean
-  add: (id: number, qty?: number) => void
+  /** Mã giảm giá khách đã nhập (giữ qua giỏ → thanh toán). Server luôn kiểm tra lại. */
+  coupon: string
+  setCoupon: (code: string) => void
+  add: (id: number, qty?: number, v?: number) => void
   /** Thêm nhiều món một lần (gói mua kèm). Món số chỉ 1 bản. */
-  addMany: (list: { id: number; qty?: number; digital?: boolean }[]) => void
-  setQty: (id: number, qty: number) => void
-  remove: (id: number) => void
+  addMany: (list: { id: number; qty?: number; digital?: boolean; v?: number }[]) => void
+  setQty: (id: number, qty: number, v?: number) => void
+  remove: (id: number, v?: number) => void
   clear: () => void
 }
 const CartCtx = createContext<Ctx | null>(null)
 
+const clean = (raw: unknown): CartItem[] => Array.isArray(raw)
+  ? raw.filter((x) => Number.isInteger(x?.id) && x.qty > 0).slice(0, 50).map((x) => (Number(x.v) > 0 ? { id: x.id, qty: x.qty, v: Number(x.v) } : { id: x.id, qty: x.qty }))
+  : []
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
+  const [coupon, setCouponState] = useState('')
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-      if (Array.isArray(raw)) setItems(raw.filter((x) => Number.isInteger(x?.id) && x.qty > 0).slice(0, 50))
-    } catch { /* giỏ hỏng → bỏ */ }
+    try { setItems(clean(JSON.parse(localStorage.getItem(KEY) ?? '[]'))) } catch { /* giỏ hỏng → bỏ */ }
+    setCouponState(localStorage.getItem(COUPON_KEY) ?? '')
     setReady(true)
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY) try { setItems(JSON.parse(e.newValue ?? '[]')) } catch { /* bỏ */ }
+      if (e.key === KEY) try { setItems(clean(JSON.parse(e.newValue ?? '[]'))) } catch { /* bỏ */ }
+      if (e.key === COUPON_KEY) setCouponState(e.newValue ?? '')
     }
     window.addEventListener('storage', onStorage) // đồng bộ nhiều tab
     return () => window.removeEventListener('storage', onStorage)
@@ -42,28 +54,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems(next)
     localStorage.setItem(KEY, JSON.stringify(next))
   }, [])
+  const setCoupon = useCallback((code: string) => {
+    const c = code.trim().toUpperCase().slice(0, 30)
+    setCouponState(c)
+    if (c) localStorage.setItem(COUPON_KEY, c); else localStorage.removeItem(COUPON_KEY)
+  }, [])
 
-  const value = useMemo<Ctx>(() => ({
-    items, ready,
-    count: items.reduce((n, i) => n + i.qty, 0),
-    add: (id, qty = 1) => {
-      const cur = items.find((i) => i.id === id)
-      commit(cur ? items.map((i) => (i.id === id ? { id, qty: Math.min(99, i.qty + qty) } : i)) : [...items, { id, qty: Math.min(99, qty) }])
-    },
-    addMany: (list) => {
-      let next = items
-      for (const { id, qty = 1, digital } of list) {
-        const cur = next.find((i) => i.id === id)
-        next = cur
-          ? next.map((i) => (i.id === id ? { id, qty: digital ? 1 : Math.min(99, i.qty + qty) } : i))
-          : [...next, { id, qty: digital ? 1 : Math.min(99, qty) }]
-      }
-      commit(next)
-    },
-    setQty: (id, qty) => commit(qty < 1 ? items.filter((i) => i.id !== id) : items.map((i) => (i.id === id ? { id, qty: Math.min(99, qty) } : i))),
-    remove: (id) => commit(items.filter((i) => i.id !== id)),
-    clear: () => commit([]),
-  }), [items, ready, commit])
+  const value = useMemo<Ctx>(() => {
+    const put = (list: CartItem[], id: number, qty: number, v?: number, digital?: boolean) => {
+      const cur = list.find((i) => same(i, id, v))
+      const q = (n: number) => (digital ? 1 : Math.min(99, n))
+      const row: CartItem = v ? { id, qty: q(qty), v } : { id, qty: q(qty) }
+      return cur ? list.map((i) => (same(i, id, v) ? { ...row, qty: q(i.qty + qty) } : i)) : [...list, row]
+    }
+    return {
+      items, ready, coupon, setCoupon,
+      count: items.reduce((n, i) => n + i.qty, 0),
+      add: (id, qty = 1, v) => commit(put(items, id, qty, v)),
+      addMany: (list) => {
+        let next = items
+        for (const { id, qty = 1, digital, v } of list) next = put(next, id, qty, v, digital)
+        commit(next)
+      },
+      setQty: (id, qty, v) => commit(qty < 1 ? items.filter((i) => !same(i, id, v)) : items.map((i) => (same(i, id, v) ? { ...i, qty: Math.min(99, qty) } : i))),
+      remove: (id, v) => commit(items.filter((i) => !same(i, id, v))),
+      clear: () => { commit([]); setCoupon('') },
+    }
+  }, [items, ready, coupon, setCoupon, commit])
 
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>
 }
@@ -83,12 +100,19 @@ export function CartBadge() {
   )
 }
 
-export function AddToCart({ id, disabled, big, digital, free }: { id: number; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean }) {
-  const { add, items, setQty: setCartQty } = useCart()
+/**
+ * `v`: phân loại đang chọn. `pick`: sản phẩm có phân loại — chưa chọn (v rỗng) thì nút báo “Chọn phân loại”,
+ * ở thẻ sản phẩm (không có bộ chọn) thì dẫn tới trang chi tiết.
+ */
+export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: { id: number; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean; v?: number; pick?: boolean; href?: string }) {
+  const { add, addMany, items, setQty: setCartQty } = useCart()
+  const addons = useAddons()
   const router = useRouter()
   const [qty, setQty] = useState(1)
   const [done, setDone] = useState(false)
   useEffect(() => { if (done) { const t = setTimeout(() => setDone(false), 2200); return () => clearTimeout(t) } }, [done])
+  useEffect(() => setDone(false), [v])
+  if (pick && href) return <Link className="btn btn-ghost btn-block" href={href}>{disabled ? 'Hết hàng' : 'Chọn phân loại'}</Link>
   if (disabled) return <button className="btn btn-ghost btn-block" disabled>Hết hàng</button>
   if (digital) {
     // Sản phẩm số: mỗi đơn một bản. Miễn phí → đi thẳng tới thanh toán (đơn 0đ có link tải ngay).
@@ -113,20 +137,24 @@ export function AddToCart({ id, disabled, big, digital, free }: { id: number; di
           <button type="button" onClick={() => setQty(Math.min(99, qty + 1))} aria-label="Tăng"><Icon name="plus" /></button>
         </div>
       )}
-      <button type="button" className="btn btn-primary btn-block" onClick={() => { add(id, qty); setDone(true) }}>
-        {done ? <><Icon name="check" /> Đã thêm vào giỏ</> : <><Icon name="cart" /> Thêm vào giỏ</>}
+      <button type="button" className="btn btn-primary btn-block" disabled={pick && !v} onClick={() => {
+          // Kèm phụ kiện đang tick ở khối "Mua kèm" (mỗi món 1 cái).
+          if (addons?.picked.length) { addMany([{ id, qty, v }, ...addons.picked]); setDone(true); addons.clear() } else { add(id, qty, v); setDone(true) }
+        }}>
+        {pick && !v ? 'Chọn phân loại' : done ? <><Icon name="check" /> Đã thêm vào giỏ</> : <><Icon name="cart" /> {addons?.picked.length ? `Thêm ${addons.picked.length + 1} món vào giỏ` : 'Thêm vào giỏ'}</>}
       </button>
     </div>
   )
 }
 
 /** Nút nhỏ "+ Thêm" trong danh sách gợi ý (trang mạch, giỏ hàng). */
-export function AddMini({ id, digital, disabled, label = 'Thêm' }: { id: number; digital?: boolean; disabled?: boolean; label?: string }) {
+export function AddMini({ id, digital, disabled, label = 'Thêm', variants, href }: { id: number; digital?: boolean; disabled?: boolean; label?: string; variants?: number; href?: string }) {
   const { add, items } = useCart()
   const inCart = items.some((i) => i.id === id)
   const [flash, setFlash] = useState(false)
   useEffect(() => { if (flash) { const t = setTimeout(() => setFlash(false), 1800); return () => clearTimeout(t) } }, [flash])
   if (disabled) return <span className="add-mini off">Tạm hết</span>
+  if (variants && href) return <Link className="add-mini" href={href} aria-label="Chọn phân loại">Chọn loại</Link>
   if (inCart && (digital || !flash)) return <Link className="add-mini in" href="/gio-hang" aria-label="Đã trong giỏ — xem giỏ"><Icon name="check" /> Trong giỏ</Link>
   return (
     <button type="button" className={`add-mini${flash ? ' in' : ''}`} onClick={() => { add(id, 1); setFlash(true) }} aria-label={`${label} vào giỏ`}>

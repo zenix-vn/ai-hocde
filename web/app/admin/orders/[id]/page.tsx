@@ -64,6 +64,7 @@ export default function OrderDetail() {
               <tr key={i.id}><td>{i.name}{i.firmware_id ? <> <span className="badge">Firmware</span></> : null}</td><td>{i.sku}</td><td>{formatVnd(i.price)}</td><td>{i.qty}</td><td style={{ textAlign: 'right' }}>{formatVnd(i.price * i.qty)}</td></tr>
             ))}
             <tr><td colSpan={4}>Vận chuyển</td><td style={{ textAlign: 'right' }}>{formatVnd(Number(o.shipping_fee))}</td></tr>
+            {Number(o.discount) > 0 && <tr><td colSpan={4}>Giảm giá — mã <b>{o.coupon_code}</b></td><td style={{ textAlign: 'right' }}>−{formatVnd(Number(o.discount))}</td></tr>}
             <tr><td colSpan={4}><b>Tổng</b></td><td style={{ textAlign: 'right' }}><b>{formatVnd(Number(o.total))}</b></td></tr>
           </tbody></table></div>
           <h3 style={{ marginTop: 20 }}>Khách hàng</h3>
