@@ -9,6 +9,7 @@ import { CouponBox, DiscountRow } from '@/components/Coupon'
 import { lineKey } from '@/components/Cart'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { resolveIcon } from '@/lib/icons'
+import { thumbOf } from '@/lib/img'
 
 export default function CartPage() {
   const { cart, data, err } = usePriced()
@@ -32,7 +33,7 @@ export default function CartPage() {
                 <div key={lineKey(l.id, l.v)} className="cart-line">
                   <div className="cl-img">{l.image
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={l.image} alt={l.name ?? ""} /> : <Icon name={resolveIcon(l.icon) || 'box'} />}</div>
+                    ? <img src={thumbOf(l.image)} alt={l.name ?? ""} /> : <Icon name={resolveIcon(l.icon) || 'box'} />}</div>
                   <div className="cl-main">
                     <Link href={`/san-pham/${l.slug}`}><b>{l.name}</b></Link>
                     {l.variant && <div className="cl-var">Phân loại: {l.variant}</div>}

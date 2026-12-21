@@ -25,6 +25,8 @@ const P: Record<string, string> = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3',
   burger: 'M4 6h16M4 12h16M4 18h16',
   x: 'M6 6l12 12M18 6 6 18',
+  bot: 'M12 3v3M7 7h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM9.5 12.5h.01M14.5 12.5h.01M9.5 16h5M2 12v2M22 12v2',
+  refresh: 'M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4',
 }
 
 export function Icon({ n }: { n: keyof typeof P | string }) {

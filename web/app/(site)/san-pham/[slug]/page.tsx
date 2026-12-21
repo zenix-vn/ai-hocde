@@ -6,11 +6,11 @@ import { lines } from '@/lib/text'
 import { rich } from '@/lib/icons'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
-import ProductCard, { Price, ProductImage } from '@/components/ProductCard'
+import ProductCard, { Price } from '@/components/ProductCard'
 import { AddToCart } from '@/components/Cart'
 import Bundle from '@/components/Bundle'
 import { AddonList, AddonScope } from '@/components/Addons'
-import { VariantBuy, VariantImage, VariantScope, type Variant } from '@/components/Variants'
+import { ProductGallery, VariantBuy, VariantScope, type Variant } from '@/components/Variants'
 import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
 import { bundle, byRole, firmwaresFor, loadGraph, roleOf, slim, suggest } from '@/lib/cross'
 
@@ -40,8 +40,8 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const picks = g ? suggest(g, { products: [p.id] }).filter((x) => !addonIds.has(Number(x.id))) : []
   const fws = g && !digital ? firmwaresFor(g, { products: [p.id] }) : []
   // Phần cứng: gói "mua cùng". Firmware: khung "chưa có phần cứng?" ngay dưới nút nhận.
-  // Gói "mua cùng" thêm thẳng vào giỏ nên bỏ qua sản phẩm phải chọn phân loại.
-  const pack = !digital && !hasVar && p.in_stock ? bundle(picks.filter((x) => !Number(x.variant_count)), p) : []
+  // Gói "mua cùng": món có phân loại được chọn ngay trong gói (món chính dùng phân loại đang chọn ở trên).
+  const pack = !digital && p.in_stock ? bundle(picks, p) : []
   const hw = digital ? byRole(picks.filter((x) => x.role !== 'firmware'), 3) : []
   const shown = new Set([...pack, ...hw.flatMap((h) => h.items)].map((x) => x.id))
   const groups = byRole(picks.filter((x) => !shown.has(x.id)))
@@ -71,13 +71,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
         <VariantScope p={p} variants={variants}>
         <div className="wrap pdp">
           <div>
-            {hasVar ? <VariantImage p={p} /> : <ProductImage p={p} size="lg" />}
-            {gallery.length > 0 && (
-              <div className="thumbs">{gallery.map((g, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <a key={g} href={g} target="_blank" rel="noopener"><img src={g} alt={`${p.name} — ảnh ${i + 1}`} loading="lazy" /></a>
-              ))}</div>
-            )}
+            <ProductGallery p={p} images={[p.image, ...gallery].filter(Boolean)} />
           </div>
           <div>
             <AddonScope addons={addons}>
@@ -111,9 +105,9 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
             {specs.length > 0 && <table><tbody>{specs.map(([k, v], i) => <tr key={i}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>}
           </div>
         </div>
-        </VariantScope>
         {p.body && <div className="wrap"><div className="prose" style={{ marginTop: 34 }} dangerouslySetInnerHTML={{ __html: rich(p.body) }} /></div>}
-        {pack.length > 0 && <div className="wrap" style={{ marginTop: 40 }}><Bundle main={slim({ ...p, role, reason: '' })} items={pack.map(slim)} /></div>}
+        {pack.length > 0 && <div className="wrap" style={{ marginTop: 40 }}><Bundle main={slim({ ...p, role, reason: '', variants })} items={pack.map(slim)} /></div>}
+        </VariantScope>
         {fws.length > 0 && <div className="wrap" id="firmware" style={{ marginTop: 40 }}><FirmwareList fws={fws} /></div>}
         <div className="wrap" style={{ marginTop: 40 }}>
           {groups.length > 0

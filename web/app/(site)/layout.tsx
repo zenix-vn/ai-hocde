@@ -1,9 +1,11 @@
 import '../site.css'
 import '../commerce.css'
+import '../chat.css'
 import { api, getSite, type Row } from '@/lib/api'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { CartProvider } from '@/components/Cart'
+import ChatBubble from '@/components/ChatBubble'
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [site, cats] = await Promise.all([getSite(), api<{ categories: Row[] }>('/api/shop/categories').catch(() => null)])
@@ -11,6 +13,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const s = site?.settings ?? {}
   const name = s.site_name ?? 'AI Học Dễ'
   const shopOn = s.shop_enabled !== '0'
+  const chatOn = s.chat_on === '1'
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Organization', name, url: 'https://ai.hocde.vn', parentOrganization: { '@type': 'Organization', name: 'hocde.vn', url: 'https://hocde.vn' } },
     { '@context': 'https://schema.org', '@type': 'WebSite', name, url: 'https://ai.hocde.vn', inLanguage: 'vi',
@@ -24,6 +27,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Header siteName={name} menu={site?.menu ?? []} shopOn={shopOn} categories={categories} />
         {children}
         <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} tagline={s.site_tagline} categories={categories} />
+        {chatOn && <ChatBubble name={s.chat_name || 'Trợ lý AI'} greeting={s.chat_greeting ?? ''}
+          suggest={(s.chat_suggest ?? '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5)} />}
       </CartProvider>
     </div>
   )

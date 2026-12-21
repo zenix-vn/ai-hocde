@@ -7,7 +7,8 @@ import { call } from '@/lib/client-api'
 import { Flash } from '@/components/admin/Shell'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 import { FieldInput, type Field, type Values } from '@/components/admin/Form'
-import { FirmwareFiles, ProductImages, SalePanel, VariantsPanel } from '@/components/admin/Extras'
+import { FirmwareFiles, SalePanel, VariantsPanel } from '@/components/admin/Extras'
+import { MediaPanel } from '@/components/admin/Media'
 
 interface Schema { key: string; title: string; one: string; fields: Field[]; view_url: string }
 
@@ -39,6 +40,7 @@ export default function Edit() {
   const [saved, setSaved] = useState('')
   const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [mediaRev, setMediaRev] = useState(0) // lưu phân loại xong → tải lại khung ảnh (danh sách phân loại)
   const form = useRef<HTMLFormElement>(null)
   const { toast } = useUi()
 
@@ -146,16 +148,9 @@ export default function Edit() {
           {!isNew && res === 'firmwares' && <FirmwareFiles id={Number(id)} version={String(v.version ?? '')} />}
           {!isNew && res === 'products' && (
             <VariantsPanel id={Number(id)} basePrice={Number(v.price) || 0}
-              onSynced={(row) => { setV((p) => ({ ...p, ...row })); setSaved((s) => (s ? snap({ ...JSON.parse(s), ...row }) : s)) }} />
+              onSynced={(row) => { setV((p) => ({ ...p, ...row })); setSaved((s) => (s ? snap({ ...JSON.parse(s), ...row }) : s)); setMediaRev((n) => n + 1) }} />
           )}
-          {!isNew && res === 'products' && (
-            <div id="anh">
-              <ProductImages
-                onPick={(url, as) =>
-                  setV((p) => as === 'main' ? { ...p, image: url } : { ...p, gallery: [String(p.gallery ?? '').trim(), url].filter(Boolean).join('\n') })}
-              />
-            </div>
-          )}
+          {!isNew && res === 'products' && <MediaPanel key={mediaRev} id={Number(id)} />}
         </div>
 
         <aside className="edit-side" aria-label="Tuỳ chọn nhanh">

@@ -1,0 +1,75 @@
+/* Bong bóng trợ lý AI (components/ChatBubble.tsx) */
+.site {
+  .cb-fab { position: fixed; right: 20px; bottom: 20px; z-index: 60; width: 56px; height: 56px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+    color: #fff; background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); box-shadow: var(--shadow-lg); transition: transform .18s, box-shadow .18s; }
+  .cb-fab:hover { transform: translateY(-2px) scale(1.03); }
+  .cb-fab:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 3px; border-radius: 50%; }
+  .cb-fab .i { width: 26px; height: 26px; }
+  .cb-fab-tip { position: absolute; right: calc(100% + 10px); top: 50%; transform: translate(6px, -50%); white-space: nowrap; pointer-events: none; opacity: 0;
+    padding: 6px 12px; border-radius: 999px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: .85rem; font-weight: 600;
+    transition: opacity .15s, transform .15s; }
+  .cb-fab:hover .cb-fab-tip { opacity: 1; transform: translate(0, -50%); }
+
+  .cb-panel { position: fixed; right: 20px; bottom: 88px; z-index: 61; width: min(390px, calc(100vw - 40px)); height: min(620px, calc(100dvh - 120px));
+    display: flex; flex-direction: column; overflow: hidden; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-xl);
+    box-shadow: var(--shadow-lg); transform-origin: bottom right; animation: cb-in .18s ease-out; }
+  @keyframes cb-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+
+  .cb-head { display: flex; align-items: center; gap: 10px; padding: 12px 10px 12px 14px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--brand-a) 12%, var(--surface)), color-mix(in srgb, var(--brand-b) 10%, var(--surface))); }
+  .cb-ava { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); }
+  .cb-title { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+  .cb-title b { font-size: .98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cb-title small { color: var(--text-3); font-size: .76rem; }
+  .cb-ico { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
+  .cb-ico:hover { background: var(--surface-2); color: var(--text); }
+
+  .cb-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .cb-msg { max-width: 88%; padding: 9px 13px; font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+  .cb-msg.bot { align-self: flex-start; background: var(--surface-2); border-radius: 16px 16px 16px 5px; }
+  .cb-msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-radius: 16px 16px 5px 16px; white-space: pre-wrap; }
+  .cb-msg.err { background: var(--bad-soft); color: var(--text); }
+  .cb-msg p { margin: 0 0 .55em; }
+  .cb-msg p:last-child, .cb-msg ul:last-child, .cb-msg ol:last-child { margin-bottom: 0; }
+  .cb-msg ul, .cb-msg ol { margin: 0 0 .55em; padding-left: 1.25em; }
+  .cb-msg li + li { margin-top: 3px; }
+  .cb-msg .cb-h { font-weight: 700; }
+  .cb-msg a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+  .cb-msg code { font-family: var(--mono); font-size: .86em; padding: 1px 5px; border-radius: 5px; background: var(--surface-3); }
+  .cb-sugg { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 2px; }
+  .cb-sugg button { border: 1px solid var(--accent-line); background: transparent; color: var(--link); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .84rem; line-height: 1.35; text-align: left; cursor: pointer; }
+  .cb-sugg button:hover { background: var(--accent-soft); }
+  .cb-retry { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .84rem; cursor: pointer; }
+  .cb-retry:hover { color: var(--text); border-color: var(--accent-line); }
+  .cb-dots { display: inline-flex; gap: 4px; padding: 6px 2px; }
+  .cb-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); animation: cb-dot 1s infinite ease-in-out; }
+  .cb-dots i:nth-child(2) { animation-delay: .15s; }
+  .cb-dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes cb-dot { 0%, 80%, 100% { opacity: .3; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
+
+  .cb-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 10px 12px 12px; border-top: 1px solid var(--border); background: var(--surface); }
+  .cb-form textarea { flex: 1; min-width: 0; resize: none; max-height: 120px; padding: 9px 12px; border: 1px solid var(--border-2); border-radius: 14px; background: var(--bg);
+    color: var(--text); font: inherit; font-size: .95rem; line-height: 1.45; }
+  .cb-form textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .cb-send { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+  .cb-send:disabled { opacity: .45; cursor: default; }
+  .cb-send.stop { background: var(--surface-3); color: var(--text); }
+
+  @media (max-width: 560px) {
+    .cb-fab { right: 14px; bottom: 14px; width: 52px; height: 52px; }
+    .cb-fab-tip { display: none; }
+    .cb-panel { inset: 0; width: auto; height: 100dvh; border-radius: 0; border: 0; animation: none; }
+    .cb-form textarea { font-size: 16px; } /* iOS không phóng to khi gõ */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cb-panel, .cb-fab, .cb-fab-tip { animation: none; transition: none; }
+    .cb-dots i { animation: none; opacity: .6; }
+  }
+  @media print { .cb-fab, .cb-panel { display: none; } }
+}
+
+/* điện thoại: khung chat phủ kín màn hình → ẩn nút tròn, khoá cuộn trang phía sau */
+@media (max-width: 560px) {
+  html.cb-open .cb-fab { display: none; }
+  html.cb-open, html.cb-open body { overflow: hidden; }
+}

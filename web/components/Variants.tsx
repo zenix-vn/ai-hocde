@@ -1,15 +1,16 @@
 'use client'
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Row } from '@/lib/api'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { AddToCart } from './Cart'
 import { ProductImage } from './ProductCard'
+import { thumbOf } from '@/lib/img'
 import { Icon } from './Icon'
 
 export interface Variant { id: number; opt1: string; opt2: string; name: string; sku: string; price: number; compare_price: number; stock?: number; in_stock: boolean; image: string }
 
-interface Ctx { variants: Variant[]; groups: { name: string; values: string[] }[]; sel: string[]; choose: (g: number, val: string) => void; picked: Variant | null }
+interface Ctx { variants: Variant[]; groups: { name: string; values: string[] }[]; sel: string[]; choose: (g: number, val: string) => void; pickId: (id: number) => void; picked: Variant | null }
 const VCtx = createContext<Ctx | null>(null)
 
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))]
@@ -24,15 +25,64 @@ export function VariantScope({ p, variants, children }: { p: Row; variants: Vari
   const [sel, setSel] = useState<string[]>(() => groups.map((g) => (g.values.length === 1 ? g.values[0] : '')))
   const picked = variants.find((v) => v.opt1 === sel[0] && (groups.length < 2 || v.opt2 === sel[1])) ?? null
   const choose = (g: number, val: string) => setSel((s) => s.map((x, i) => (i === g ? (x === val ? '' : val) : x)))
-  return <VCtx.Provider value={{ variants, groups, sel, choose, picked }}>{children}</VCtx.Provider>
+  const pickId = (id: number) => {
+    const v = variants.find((x) => x.id === id)
+    setSel(groups.map((_, i) => (v ? (i === 0 ? v.opt1 : v.opt2) : '')))
+  }
+  return <VCtx.Provider value={{ variants, groups, sel, choose, pickId, picked }}>{children}</VCtx.Provider>
 }
 
-const useV = () => useContext(VCtx)
+/** Phân loại đang chọn ở trang sản phẩm (null nếu sản phẩm không có phân loại / ngoài VariantScope). */
+export const useV = () => useContext(VCtx)
 
-/** Ảnh chính: đổi theo ảnh của phân loại đang chọn (nếu có). */
-export function VariantImage({ p }: { p: Row }) {
+/**
+ * Ảnh sản phẩm: ảnh lớn + dải ảnh nhỏ (ảnh chính, thư viện, ảnh các phân loại). Bấm ảnh nhỏ để xem;
+ * chọn phân loại có ảnh riêng thì ảnh lớn đổi theo.
+ */
+export function ProductGallery({ p, images }: { p: Row; images: string[] }) {
   const c = useV()
-  return <ProductImage p={c?.picked?.image ? { ...p, image: c.picked.image } : p} size="lg" />
+  const all = useMemo(() => [...new Set([...images, ...(c?.variants ?? []).map((v) => v.image)].filter(Boolean))], [images, c?.variants])
+  const [cur, setCur] = useState(all[0] ?? '')
+  const pickedImg = c?.picked?.image
+  useEffect(() => { if (pickedImg) setCur(pickedImg) }, [pickedImg])
+  if (!all.length) return <ProductImage p={p} size="lg" />
+  return (
+    <div className="pgal">
+      <a href={cur} target="_blank" rel="noopener" className="pgal-main" aria-label="Xem ảnh lớn">
+        <ProductImage p={{ ...p, image: cur }} size="lg" />
+      </a>
+      {all.length > 1 && (
+        <div className="pgal-thumbs" role="list">
+          {all.map((u, i) => (
+            <button key={u} type="button" role="listitem" className={u === cur ? 'on' : ''} aria-label={`Ảnh ${i + 1}`} aria-pressed={u === cur}
+              onClick={() => { setCur(u); const v = c?.variants.find((x) => x.image === u); if (v && c && c.picked?.image !== u) c.pickId(v.id) }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumbOf(u)} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Chọn phân loại gọn (một ô chọn) cho các dòng mua kèm / mua chéo. Phân loại hết hàng không chọn được.
+ * `value` = id phân loại hoặc 0.
+ */
+export interface VLite { id: number; name: string; price: number; in_stock: boolean; image?: string }
+export function VariantSelect({ list, value, onChange, label = 'phân loại' }: { list: VLite[]; value: number; onChange: (id: number) => void; label?: string }) {
+  const one = new Set(list.map((v) => v.price)).size === 1
+  return (
+    <select className="vsel" value={value || ''} aria-label={`Chọn ${label}`} onChange={(e) => onChange(Number(e.target.value) || 0)}>
+      <option value="">Chọn {label}…</option>
+      {list.map((v) => (
+        <option key={v.id} value={v.id} disabled={!v.in_stock}>
+          {v.name}{one ? '' : ` — ${formatVnd(v.price)}`}{v.in_stock ? '' : ' (hết hàng)'}
+        </option>
+      ))}
+    </select>
+  )
 }
 
 /** Giá + tồn + bộ chọn phân loại + nút thêm vào giỏ. `children` (mô tả ngắn) nằm giữa tồn kho và bộ chọn. */

@@ -36,6 +36,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: '/admin/menu', label: 'Menu', icon: 'menu' },
   ] },
   { group: 'Hệ thống', items: [
+    { href: '/admin/tro-ly-ai', label: 'Trợ lý AI', icon: 'bot' },
     { href: '/admin/settings', label: 'Cài đặt', icon: 'gear' },
     { href: '/admin/password', label: 'Mật khẩu', icon: 'key' },
   ] },

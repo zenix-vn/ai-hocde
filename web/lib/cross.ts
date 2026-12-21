@@ -91,15 +91,17 @@ async function build(): Promise<Graph> {
   const list = shop?.products ?? []
   // Danh sách sản phẩm của API không kèm ô thông số → lấy chi tiết từng sản phẩm (song song, tối đa 8 cùng lúc).
   const specs = new Map<number, string>()
+  const vlists = new Map<number, Row[]>()
   for (let i = 0; i < list.length; i += 8) {
     await Promise.all(list.slice(i, i + 8).map(async (p) => {
-      const d = await api<{ product: Row }>(`/api/shop/products/${encodeURIComponent(p.slug)}`).catch(() => null)
+      const d = await api<{ product: Row; variants?: Row[] }>(`/api/shop/products/${encodeURIComponent(p.slug)}`).catch(() => null)
+      if (d?.variants?.length) vlists.set(p.id, d.variants)
       // Phụ kiện mua kèm (ô admin) tính như dòng "# Liên quan:" → gợi ý "Thường mua kèm" trong giỏ hàng.
       const add = String(d?.product?.addons ?? '').trim()
       specs.set(p.id, String(d?.product?.specs ?? '') + (add ? `\n# Mua kèm: ${add}` : ''))
     }))
   }
-  const products: Row[] = list.map((p) => ({ ...p, role: roleOf(p) }))
+  const products: Row[] = list.map((p) => ({ ...p, role: roleOf(p), variants: vlists.get(p.id) ?? [] }))
   const boardById = new Map(boards.map((b) => [Number(b.id), b]))
   const fwById = new Map(firmwares.map((f) => [Number(f.id), f]))
   const bySlug = { p: new Map(products.map((p) => [String(p.slug).toLowerCase(), p])), b: new Map(boards.map((b) => [String(b.slug).toLowerCase(), b])), f: new Map(firmwares.map((f) => [String(f.slug).toLowerCase(), f])) }
@@ -207,5 +209,8 @@ export function bundle(picks: Pick[], self: Row | null, max = 3): Pick[] {
 export const slim = (p: Row) => ({
   id: Number(p.id), slug: p.slug, name: p.name, icon: p.icon, image: p.image, price: Number(p.price), compare_price: Number(p.compare_price ?? 0),
   in_stock: Number(p.in_stock), digital: Number(p.firmware_id) > 0, role: p.role as Role, reason: p.reason ?? '', variants: Number(p.variant_count ?? 0),
+  /** Phân loại rút gọn để chọn ngay trong dòng gợi ý (không phải rời trang). */
+  vlist: ((p.variants ?? []) as Row[]).map(vlite),
 })
+export const vlite = (v: Row) => ({ id: Number(v.id), name: String(v.name), price: Number(v.price), in_stock: !!v.in_stock, image: String(v.image ?? '') })
 export type Slim = ReturnType<typeof slim>

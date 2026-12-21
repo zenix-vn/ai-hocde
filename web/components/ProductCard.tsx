@@ -4,12 +4,13 @@ import { formatVnd, priceLabel } from '@/lib/text'
 import { AddToCart } from './Cart'
 import { Icon } from './Icon'
 import { resolveIcon } from '@/lib/icons'
+import { thumbOf } from '@/lib/img'
 
 /** Ảnh sản phẩm; chưa có ảnh thì vẽ ô màu theo danh mục + icon trên nền chấm kiểu bo mạch. */
 export function ProductImage({ p, size }: { p: Row; size?: 'lg' }) {
   return p.image
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img className={`pimg${size ? ' lg' : ''}`} src={p.image} alt={p.name} loading="lazy" />
+    ? <img className={`pimg${size ? ' lg' : ''}`} src={size ? p.image : thumbOf(p.image)} alt={p.name} loading="lazy" />
     : (
       <div className={`pimg ph tone-${Number(p.category_id ?? 0) % 4}${size ? ' lg' : ''}`} aria-hidden="true">
         <span className="ph-ico"><Icon name={resolveIcon(p.icon) || 'box'} /></span>

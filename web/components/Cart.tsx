@@ -127,8 +127,14 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: {
       </div>
     )
   }
+  const blocked = (pick && !v) || !!addons?.pending
+  // Thêm sản phẩm (kèm các món đang tick ở khối "Mua kèm", mỗi món 1 cái).
+  const put = () => {
+    if (addons?.picked.length) { addMany([{ id, qty, v }, ...addons.picked]); addons.clear() } else add(id, qty, v)
+  }
+  const n = (addons?.picked.length ?? 0) + 1
   return (
-    <div className="add-row">
+    <div className={`add-row${big ? ' buy' : ''}`}>
       {big && (
         <div className="qty" role="group" aria-label="Số lượng">
           <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Giảm"><Icon name="minus" /></button>
@@ -137,27 +143,27 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: {
           <button type="button" onClick={() => setQty(Math.min(99, qty + 1))} aria-label="Tăng"><Icon name="plus" /></button>
         </div>
       )}
-      <button type="button" className="btn btn-primary btn-block" disabled={pick && !v} onClick={() => {
-          // Kèm các món đang tick ở khối "Mua kèm" (mỗi món 1 cái).
-          if (addons?.picked.length) { addMany([{ id, qty, v }, ...addons.picked]); setDone(true); addons.clear() } else { add(id, qty, v); setDone(true) }
-        }}>
-        {pick && !v ? 'Chọn phân loại' : done ? <><Icon name="check" /> Đã thêm vào giỏ</> : <><Icon name="cart" /> {addons?.picked.length ? `Thêm ${addons.picked.length + 1} món vào giỏ` : 'Thêm vào giỏ'}</>}
+      <button type="button" className={`btn ${big ? 'btn-ghost btn-add' : 'btn-primary'} btn-block`} disabled={blocked} onClick={() => { put(); setDone(true) }}>
+        {pick && !v ? 'Chọn phân loại' : addons?.pending ? 'Chọn phân loại cho món mua kèm' : done ? <><Icon name="check" /> Đã thêm vào giỏ</> : <><Icon name="cart" /> {n > 1 ? `Thêm ${n} món vào giỏ` : 'Thêm vào giỏ'}</>}
       </button>
+      {/* Mua ngay: thêm vào giỏ rồi chuyển thẳng tới trang thanh toán. */}
+      {big && <button type="button" className="btn btn-primary btn-block btn-buy" disabled={blocked} onClick={() => { put(); router.push('/thanh-toan') }}>Mua ngay</button>}
     </div>
   )
 }
 
 /** Nút nhỏ "+ Thêm" trong danh sách gợi ý (trang mạch, giỏ hàng). */
-export function AddMini({ id, digital, disabled, label = 'Thêm', variants, href }: { id: number; digital?: boolean; disabled?: boolean; label?: string; variants?: number; href?: string }) {
+export function AddMini({ id, digital, disabled, label = 'Thêm', variants, href, v, need }: { id: number; digital?: boolean; disabled?: boolean; label?: string; variants?: number; href?: string; v?: number; need?: boolean }) {
   const { add, items } = useCart()
-  const inCart = items.some((i) => i.id === id)
+  const inCart = items.some((i) => i.id === id && (i.v || 0) === (v || 0))
   const [flash, setFlash] = useState(false)
   useEffect(() => { if (flash) { const t = setTimeout(() => setFlash(false), 1800); return () => clearTimeout(t) } }, [flash])
   if (disabled) return <span className="add-mini off">Tạm hết</span>
   if (variants && href) return <Link className="add-mini" href={href} aria-label="Chọn phân loại">Chọn loại</Link>
+  if (need) return <span className="add-mini off" title="Chọn phân loại trước">Chọn loại</span>
   if (inCart && (digital || !flash)) return <Link className="add-mini in" href="/gio-hang" aria-label="Đã trong giỏ — xem giỏ"><Icon name="check" /> Trong giỏ</Link>
   return (
-    <button type="button" className={`add-mini${flash ? ' in' : ''}`} onClick={() => { add(id, 1); setFlash(true) }} aria-label={`${label} vào giỏ`}>
+    <button type="button" className={`add-mini${flash ? ' in' : ''}`} onClick={() => { add(id, 1, v); setFlash(true) }} aria-label={`${label} vào giỏ`}>
       <Icon name={flash ? 'check' : 'plus'} /> {flash ? 'Đã thêm' : label}
     </button>
   )

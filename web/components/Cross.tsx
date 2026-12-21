@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import type { Row } from '@/lib/api'
-import { formatVnd, priceLabel } from '@/lib/text'
+import { formatVnd } from '@/lib/text'
 import { resolveIcon, splitLabel } from '@/lib/icons'
 import { Icon } from './Icon'
-import { AddMini } from './Cart'
+import { CrossRow, type Item } from './CrossRow'
 import ProductCard from './ProductCard'
 
 // Không import lib/cross (server-only) để component dùng được cả trong giỏ hàng (client).
@@ -19,29 +19,8 @@ export const ROLE_UI: Record<Role, { many: string; icon: string }> = {
   other: { many: 'Sản phẩm khác', icon: 'box' },
 }
 
-export interface Item { id: number; slug: string; name: string; icon: string; image: string; price: number; compare_price?: number; in_stock: number; digital: boolean; role: string; reason: string; variants?: number }
+export type { Item } from './CrossRow'
 export interface Group { role: string; items: Item[] }
-
-/** Một dòng gợi ý gọn: ảnh/icon · tên + lý do · giá · nút thêm. */
-export function CrossRow({ p }: { p: Item }) {
-  return (
-    <div className="xrow">
-      <Link href={`/san-pham/${p.slug}`} className="xrow-img" tabIndex={-1} aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {p.image ? <img src={p.image} alt="" loading="lazy" /> : <Icon name={resolveIcon(p.icon) || ROLE_UI[p.role as Role]?.icon || 'box'} />}
-      </Link>
-      <div className="xrow-main">
-        <Link href={`/san-pham/${p.slug}`}><b>{p.name}</b></Link>
-        <small>{p.reason}</small>
-      </div>
-      <div className="xrow-price">
-        <b className={p.price <= 0 ? 'free' : ''}>{p.variants ? 'Từ ' : ''}{priceLabel(p.price)}</b>
-        {(p.compare_price ?? 0) > p.price && <s>{formatVnd(p.compare_price!)}</s>}
-      </div>
-      <AddMini id={p.id} digital={p.digital} disabled={!p.in_stock} variants={p.variants} href={`/san-pham/${p.slug}`} />
-    </div>
-  )
-}
 
 /**
  * Khung "phần cứng cho firmware này" — đặt ngay dưới nút nạp ở trang mạch/firmware,
@@ -58,7 +37,7 @@ export function CrossPanel({ groups, title, lead, id }: { groups: Group[]; title
       {groups.map((g) => (
         <div key={g.role} className="xgroup">
           <p className="dl-h"><Icon name={ROLE_UI[g.role as Role]?.icon || 'box'} /> {ROLE_UI[g.role as Role]?.many ?? 'Sản phẩm'}</p>
-          {g.items.map((p) => <CrossRow key={p.id} p={p} />)}
+          {g.items.map((p) => <CrossRow key={p.id} p={p} fallbackIcon={ROLE_UI[p.role as Role]?.icon} />)}
         </div>
       ))}
     </section>

@@ -5,6 +5,7 @@ import { call } from '@/lib/client-api'
 import { Flash } from './Shell'
 import { useUi } from './ui'
 import Link from 'next/link'
+import { thumbOf } from '@/lib/img'
 
 interface FwFile { name: string; size: number; sha256: string; url: string }
 type Msg = { kind: 'ok' | 'warn'; text: string } | null
@@ -76,52 +77,6 @@ export function FirmwareFiles({ id, version }: { id: number; version: string }) 
       <div className="upload-row">
         <p className="muted">Tạo <code>manifest.json</code> từ ô “File rời” (địa chỉ + URL) và chip của mạch, rồi gắn vào firmware để có nút “Kết nối &amp; Nạp ngay”.</p>
         <button type="button" className="btn btn-ghost" onClick={manifest}>🧩 Tạo manifest từ “File rời”</button>
-      </div>
-    </div>
-  )
-}
-
-export function ProductImages({ onPick }: { onPick: (url: string, as: 'main' | 'gallery') => void }) {
-  const [images, setImages] = useState<string[]>([])
-  const [msg, setMsg] = useState<Msg>(null)
-  const input = useRef<HTMLInputElement>(null)
-  const load = useCallback(() => {
-    call<{ images: string[] }>('/api/admin/uploads', { admin: true }).then((d) => setImages(d.images)).catch(() => {})
-  }, [])
-  useEffect(load, [load])
-
-  async function upload(e: React.FormEvent) {
-    e.preventDefault()
-    const f = input.current?.files?.[0]
-    if (!f) return
-    const fd = new FormData()
-    fd.set('file', f)
-    try {
-      const r = await call<{ url: string }>('/api/admin/uploads', { method: 'POST', body: fd, admin: true })
-      setMsg({ kind: 'ok', text: `Đã tải lên ${r.url} — bấm “Ảnh chính” hoặc “Ảnh phụ” bên dưới rồi nhớ bấm Lưu.` })
-      if (input.current) input.current.value = ''
-      load()
-    } catch (ex) {
-      setMsg({ kind: 'warn', text: (ex as Error).message })
-    }
-  }
-  return (
-    <div className="card adm-form" style={{ marginTop: 18 }}>
-      <h3>Ảnh</h3>
-      {msg && <Flash kind={msg.kind}>{msg.text}</Flash>}
-      <form onSubmit={upload} className="upload-row">
-        <label>Chọn ảnh (jpg, png, webp, gif — tối đa 5 MB)<input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" required /></label>
-        <button className="btn btn-ghost">⬆ Tải lên</button>
-      </form>
-      <div className="thumbs">
-        {images.map((u) => (
-          <div key={u} style={{ width: 130 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={u} alt="" style={{ width: 130, height: 130 }} />
-            <button type="button" className="linkbtn" onClick={() => onPick(u, 'main')}>Ảnh chính</button>{' · '}
-            <button type="button" className="linkbtn" onClick={() => onPick(u, 'gallery')}>Ảnh phụ</button>
-          </div>
-        ))}
       </div>
     </div>
   )
@@ -263,7 +218,7 @@ export function VariantsPanel({ id, basePrice, onSynced }: { id: number; basePri
       <h3>Phân loại (biến thể)</h3>
       <p className="muted">
         Ví dụ: nhóm 1 “Màu sắc” = Đen, Trắng · nhóm 2 “Màn hình” = 2.4&quot;, 3.5&quot;. Khi có phân loại, khách phải chọn trước khi thêm vào giỏ;
-        giá, giá gốc và tồn kho lấy theo từng phân loại{track ? '' : ' (sản phẩm đang tắt theo dõi tồn kho nên luôn còn hàng)'}.
+        giá, giá gốc và tồn kho lấy theo từng phân loại; ảnh riêng từng phân loại đặt ở khung “Ảnh sản phẩm”{track ? '' : ' (sản phẩm đang tắt theo dõi tồn kho nên luôn còn hàng)'}.
       </p>
       <div className="var-groups">
         <label>Tên nhóm 1<input type="text" value={n1} onChange={(e) => setN1(e.target.value)} placeholder="Màu sắc" maxLength={40} /></label>
@@ -278,7 +233,7 @@ export function VariantsPanel({ id, basePrice, onSynced }: { id: number; basePri
       {rows.length > 0 && (
         <div className="tbl-wrap">
           <table className="adm-table var-table"><thead><tr>
-            <th>{n1 || 'Nhóm 1'}</th>{n2.trim() && <th>{n2}</th>}<th>Giá (đ)</th><th>Giá gốc</th><th>Tồn</th><th>SKU</th><th>Ảnh (URL)</th><th>Hiện</th>
+            <th>{n1 || 'Nhóm 1'}</th>{n2.trim() && <th>{n2}</th>}<th>Giá (đ)</th><th>Giá gốc</th><th>Tồn</th><th>SKU</th><th>Ảnh</th><th>Hiện</th>
           </tr></thead><tbody>
             {rows.map((r, i) => (
               <tr key={r.id ?? `n${i}`} className={r.visible ? '' : 'off'}>
@@ -289,7 +244,10 @@ export function VariantsPanel({ id, basePrice, onSynced }: { id: number; basePri
                 <td><input type="number" min={0} value={r.stock} onChange={(e) => set(i, 'stock', e.target.value)} aria-label="Tồn kho" disabled={!track} />
                   {!!r.sold && <small className="muted">đã bán {r.sold}</small>}</td>
                 <td><input type="text" value={r.sku} onChange={(e) => set(i, 'sku', e.target.value)} aria-label="SKU" /></td>
-                <td><input type="text" value={r.image} onChange={(e) => set(i, 'image', e.target.value)} placeholder="/uploads/…" aria-label="Ảnh" /></td>
+                <td className="var-img">{r.image
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <a href="#anh" title="Đổi ở khung Ảnh sản phẩm"><img src={thumbOf(r.image)} alt="" /></a>
+                  : <a href="#anh" className="muted small">{r.id ? 'Thêm' : '—'}</a>}</td>
                 <td><input type="checkbox" checked={!!r.visible} onChange={(e) => set(i, 'visible', e.target.checked ? 1 : 0)} aria-label="Hiện" />{' '}
                   <button type="button" className="linkbtn danger" aria-label="Xoá dòng"
                   onClick={async () => (!r.id || await confirm({ title: 'Xoá phân loại này?', text: 'Đơn cũ vẫn giữ tên phân loại. Muốn tạm ngừng bán thì chỉ cần bỏ “Hiện”.', ok: 'Xoá', danger: true })) && setRows(rows.filter((_, j) => j !== i))}>✕</button></td>

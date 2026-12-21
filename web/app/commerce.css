@@ -187,10 +187,13 @@
   .addons h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 16px; font-size: 1rem; border-bottom: 1px solid var(--border); }
   .addons h2 .i { color: var(--accent); width: 18px; height: 18px; vertical-align: 0; }
   .addons ul { list-style: none; margin: 0; padding: 0; }
-  .addons li { display: flex; align-items: center; border-top: 1px solid var(--border); transition: background-color .15s; }
+  .addons li { border-top: 1px solid var(--border); transition: background-color .15s; }
+  .addons .ad-top { display: flex; align-items: center; }
+  .addons .ad-var { padding: 0 16px 10px 46px; }
+  .addons .ad-var.need .vsel { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn-soft); }
   .addons li:first-child { border-top: 0; }
   .addons li.on { background: var(--accent-soft); }
-  .addons li > label, .addons .ad-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 16px; margin: 0; cursor: pointer; font-weight: 400; }
+  .addons .ad-top > label, .addons .ad-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 16px; margin: 0; cursor: pointer; font-weight: 400; }
   .addons .ad-row { cursor: default; }
   .addons input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
   .addons .ad-gap { width: 18px; flex: none; }
@@ -208,4 +211,32 @@
   .addons .ad-more .i { width: 16px; height: 16px; vertical-align: 0; }
   .addons .ad-sum { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface-2); font-size: .86rem; color: var(--text-2); }
   .addons .ad-sum b { color: var(--text); }
+
+  /* ───────── chọn phân loại gọn (mua kèm, mua chéo) ───────── */
+  .vsel {
+    width: 100%; max-width: 340px; margin: 4px 0 0; padding: 6px 30px 6px 10px; min-height: 34px; border-radius: var(--r-sm);
+    border: 1px solid var(--border-2); background-color: var(--surface); color: var(--text); font: 500 .86rem/1.2 var(--font);
+  }
+  .vsel:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .xrow-main .vsel { display: block; }
+  .bundle-list .bl-var { padding: 0 0 6px 30px; }
+
+  /* ───────── ảnh sản phẩm: ảnh lớn + dải ảnh nhỏ ───────── */
+  .pgal-main { display: block; }
+  .pgal-thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .pgal-thumbs button {
+    flex: none; width: 68px; height: 68px; padding: 0; border-radius: var(--r-sm); overflow: hidden; cursor: pointer;
+    border: 2px solid transparent; background: var(--surface-2); opacity: .75; transition: opacity .15s, border-color .15s;
+  }
+  .pgal-thumbs button:hover { opacity: 1; }
+  .pgal-thumbs button.on { border-color: var(--accent); opacity: 1; }
+  .pgal-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; background: #fff; }
+
+  /* ───────── nút mua ở trang sản phẩm: số lượng · Thêm vào giỏ · Mua ngay ───────── */
+  .add-row.buy { flex-wrap: wrap; }
+  .add-row.buy .btn-block { flex: 1 1 150px; width: auto; }
+  .add-row.buy .btn-add { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .add-row.buy .btn-add:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .add-row.buy .btn-buy { font-weight: 800; }
+  @media (max-width: 480px) { .add-row.buy .qty { flex: 1 0 100%; justify-content: center; } }
 }
