@@ -35,6 +35,11 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: '/admin/pages', label: 'Trang & hướng dẫn', icon: 'page' },
     { href: '/admin/menu', label: 'Menu', icon: 'menu' },
   ] },
+  { group: 'Kiến thức', items: [
+    { href: '/admin/articles', label: 'Bài kiến thức', icon: 'page' },
+    { href: '/admin/parts', label: 'Thư viện linh kiện', icon: 'chip' },
+    { href: '/admin/builds', label: 'Công thức build', icon: 'box' },
+  ] },
   { group: 'Hệ thống', items: [
     { href: '/admin/tro-ly-ai', label: 'Trợ lý AI', icon: 'bot' },
     { href: '/admin/settings', label: 'Cài đặt', icon: 'gear' },

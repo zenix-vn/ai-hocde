@@ -10,6 +10,7 @@ export interface Field {
   rows?: number
   options?: { value: string; label: string }[]
   nullable?: boolean
+  pick?: string // chữ trên ô chọn của kiểu 'products', vd "linh kiện"
 }
 export type Values = Record<string, unknown>
 
@@ -72,7 +73,7 @@ function ProductPicker({ f, value, onChange, form, help }: { f: Field; value: st
         </ol>
       )}
       <select form={form} value="" aria-label={`Thêm vào “${f.label}”`} onChange={(e) => e.target.value && set([...picked, e.target.value])}>
-        <option value="">+ Thêm sản phẩm…</option>
+        <option value="">+ Thêm {f.pick ?? 'sản phẩm'}…</option>
         {rest.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
       {help}

@@ -1,6 +1,7 @@
 import '../site.css'
 import '../commerce.css'
 import '../chat.css'
+import '../kb.css'
 import { api, getSite, type Row } from '@/lib/api'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'

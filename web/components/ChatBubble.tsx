@@ -184,6 +184,16 @@ export default function ChatBubble({ name, greeting, suggest, humanUrl, humanLab
     if (!seen) { setSeen(true); try { localStorage.setItem(SEEN, '1') } catch { /* */ } }
     track('ai_chat_open', { page_path: pathname, from })
   }, [seen, pathname])
+  // nút "Hỏi trợ lý AI" ở các trang khác: window.dispatchEvent(new CustomEvent('aihd-chat', { detail: { q } }))
+  useEffect(() => {
+    const on = (e: Event) => {
+      const q = String((e as CustomEvent<{ q?: string }>).detail?.q ?? '').slice(0, 1000)
+      openChat('page')
+      if (q) setInput(q)
+    }
+    window.addEventListener('aihd-chat', on)
+    return () => window.removeEventListener('aihd-chat', on)
+  }, [openChat])
   // bấm link trong câu trả lời: trên điện thoại (khung chat phủ kín màn hình) thì đóng lại để xem trang
   const onNav = useCallback(() => { if (window.matchMedia('(max-width: 560px)').matches) setOpen(false) }, [])
   const onHuman = (where: string) => () => track('ai_chat_handoff', { page_path: pathname, where })

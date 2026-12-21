@@ -522,3 +522,14 @@
 .spx-track{display:flex;gap:8px;margin-top:6px}
 .spx-track input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;letter-spacing:.03em}
 .spx-link{font-size:.88rem}
+
+/* AI soạn nháp (bài kiến thức / linh kiện / công thức build) */
+.kb-draft{margin-bottom:16px;padding:0!important;overflow:hidden;border-color:color-mix(in srgb,var(--a-brand) 40%,var(--a-line))!important}
+.kb-draft-h{display:flex;align-items:center;gap:10px;width:100%;padding:14px 18px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.kb-draft-h svg{width:20px;height:20px;flex:none;color:var(--a-brand)}
+.kb-draft-h .muted{font-size:.84rem}
+.kb-draft-h .sp{flex:1}
+.kb-draft-b{display:grid;gap:12px;padding:0 18px 16px}
+@media (max-width:700px){.kb-draft-h .muted{display:none}}
+.adm .kb-draft-b .form-actions{position:static;margin:0;padding:0;background:none;flex-wrap:wrap}
+.kb-draft-b > .help{display:block;margin-top:2px;line-height:1.5}

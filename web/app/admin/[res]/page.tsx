@@ -44,13 +44,14 @@ export default function List() {
   const cell = useCallback((r: Row, col: string) => {
     const v = r[col]
     if (col === 'visible') return v ? <span className="badge on">Hiện</span> : <span className="badge">Ẩn</span>
-    if (col === 'price') return formatVnd(Number(v))
-    if (col === 'kind') return v === 'boards' ? 'Tự liệt kê mạch' : 'Liên kết'
+    if (col === 'price' || col === 'price_hint') return Number(v) > 0 ? formatVnd(Number(v)) : '—'
+    if (col === 'solder' || col === 'featured') return v ? 'Có' : '—'
+    if (col === 'kind' && res === 'menu') return v === 'boards' ? 'Tự liệt kê mạch' : 'Liên kết'
     if (col === 'label' && r.parent_id) return `↳ ${v}`
     if (labels[col]) return labels[col][String(v ?? '')] ?? '—'
     if (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v)) return <span style={{ whiteSpace: 'nowrap' }}>{v}</span>
     return String(v ?? '')
-  }, [labels])
+  }, [labels, res])
 
   const shown = useMemo(() => {
     if (!rows) return []

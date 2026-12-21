@@ -7,6 +7,7 @@ import { YouTube } from '@/components/Client'
 import { Icon } from '@/components/Icon'
 import HeroArt from '@/components/HeroArt'
 import ProductCard from '@/components/ProductCard'
+import { ArticleCard, BuildCard } from '@/components/Kb'
 import '../home.css'
 
 const STEPS = [
@@ -24,11 +25,13 @@ const PERKS = [
 ]
 
 export default async function Home() {
-  const [site, home, shop, cats] = await Promise.all([
+  const [site, home, shop, cats, kbB, kbA] = await Promise.all([
     getSite(),
     api<{ boards: Row[]; latest: Row[]; featured: Row[] }>('/api/home'),
     api<{ products: Row[] }>('/api/shop/products').catch(() => null),
     api<{ categories: Row[] }>('/api/shop/categories').catch(() => null),
+    api<{ builds: Row[] }>('/api/builds').catch(() => null),
+    api<{ articles: Row[] }>('/api/kb/articles').catch(() => null),
   ])
   const s = site?.settings ?? {}
   const { boards = [], latest = [] } = home ?? {}
@@ -42,7 +45,11 @@ export default async function Home() {
   const shopOn = s.shop_enabled !== '0'
   const showShop = shopOn && (products.length > 0 || categories.length > 0)
   // Nền xen kẽ trơn / .alt theo thứ tự các khối thực sự hiện ra.
-  const order = [showShop && 'shop', 'boards', 'steps', videos.length > 0 && 'video', faq.length > 0 && 'faq'].filter(Boolean)
+  // Kênh kiến thức: chỉ hiện khi đã có công thức / bài viết được bật.
+  const builds = (kbB?.builds ?? []).slice(0, 3)
+  const articles = (kbA?.articles ?? []).slice(0, builds.length ? 4 : 6)
+  const showKb = builds.length > 0 || articles.length > 0
+  const order = [showShop && 'shop', 'boards', showKb && 'kb', 'steps', videos.length > 0 && 'video', faq.length > 0 && 'faq'].filter(Boolean)
   const bg = (k: string) => (order.indexOf(k) % 2 ? 'alt' : undefined)
   const faqLd = faq.length ? {
     '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -151,6 +158,22 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {showKb && (
+        <section id="tu-hoc" className={bg('kb')}>
+          <div className="wrap">
+            <div className="sec-row">
+              <div className="sec-head"><span className="eyebrow-t">Học &amp; tự làm</span><h2>Mới bắt đầu với ESP32?</h2><p>Chọn thứ bạn muốn làm, nhận công thức đủ linh kiện và từng bước — hoặc đọc kiến thức nền dễ hiểu. Có trợ lý AI trả lời bằng tiếng Việt.</p></div>
+              <div className="kb-home-go">
+                {builds.length > 0 && <Link href="/tu-build" className="btn btn-primary"><Icon name="cube" /> Tự build sản phẩm</Link>}
+                {articles.length > 0 && <Link href="/kien-thuc" className="btn btn-ghost"><Icon name="book" /> Kiến thức</Link>}
+              </div>
+            </div>
+            {builds.length > 0 && <div className="grid g3">{builds.map((b) => <BuildCard key={b.slug} b={b} />)}</div>}
+            {articles.length > 0 && <div className={`grid ${builds.length ? 'g4' : 'g3'} kb-home-arts`}>{articles.map((a) => <ArticleCard key={a.slug} a={a} />)}</div>}
+          </div>
+        </section>
+      )}
 
       <section id="nap-firmware" className={bg('steps')}>
         <div className="wrap">

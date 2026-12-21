@@ -1,0 +1,119 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
+import { api, getSite, type Row } from '@/lib/api'
+import { resolveIcon, rich } from '@/lib/icons'
+import { Icon } from '@/components/Icon'
+import Crumb from '@/components/Crumb'
+import ProductCard from '@/components/ProductCard'
+import { ArticleCard, BuildCard, CAT_ICON, PreviewBar, priceHint } from '@/components/Kb'
+import { AskAI } from '@/components/KbClient'
+
+type Data = { article: Row; parts: Row[]; products: Row[]; related: Row[]; builds: Row[] }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ xem?: string }> }
+
+const load = async ({ params, searchParams }: Props) => {
+  const [{ slug }, { xem = '' }] = await Promise.all([params, searchParams])
+  return api<Data>(`/api/kb/articles/${encodeURIComponent(slug)}${xem ? `?xem=${encodeURIComponent(xem)}` : ''}`)
+}
+
+export async function generateMetadata(p: Props): Promise<Metadata> {
+  const d = await load(p)
+  if (!d) return {}
+  const a = d.article
+  return {
+    title: a.title, description: a.summary || undefined, alternates: { canonical: `/kien-thuc/${a.slug}` },
+    robots: Number(a.visible) ? undefined : { index: false, follow: false },
+    openGraph: { type: 'article', title: a.title, description: a.summary || undefined, images: a.cover ? [a.cover] : undefined },
+  }
+}
+
+export default async function Article(p: Props) {
+  const [d, site] = await Promise.all([load(p), getSite()])
+  if (!d) notFound()
+  const { article: a, parts, products, related, builds } = d
+  const chatOn = site?.settings.chat_on === '1'
+  const toc = (a.toc ?? []) as { id: string; text: string }[]
+  const updated = String(a.updated_at || '').slice(0, 10).split('-').reverse().join('/')
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.summary, inLanguage: 'vi',
+    dateModified: a.updated_at || undefined, datePublished: a.created_at || undefined, url: `https://ai.hocde.vn/kien-thuc/${a.slug}`,
+    publisher: { '@type': 'Organization', name: 'AI Học Dễ', url: 'https://ai.hocde.vn' },
+  }
+  return (
+    <main id="main" className="kb-page">
+      {Number(a.visible) ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} /> : null}
+      <PreviewBar hidden={!Number(a.visible)} />
+      <div className="page-head">
+        <div className="wrap">
+          <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Kiến thức', href: '/kien-thuc' }, { label: a.category_name || 'Bài viết', href: a.category ? `/kien-thuc?cat=${a.category}` : undefined }, { label: a.title }]} />
+          <div className="page-title">
+            <span className="ico"><Icon name={resolveIcon(a.icon) || CAT_ICON[a.category] || 'book'} /></span>
+            <h1>{a.title}</h1>
+          </div>
+          {a.summary && <p className="lead">{a.summary}</p>}
+          <div className="meta kb-meta">
+            <span>{a.level_name}</span><span>{a.minutes} phút đọc</span>{updated && <span>Cập nhật {updated}</span>}
+          </div>
+          {toc.length > 1 && <nav className="toc" aria-label="Mục lục">{toc.map((t) => <a key={t.id} href={`#${t.id}`}>{t.text}</a>)}</nav>}
+        </div>
+      </div>
+
+      <section className="tight">
+        <div className="wrap kb-layout">
+          <article className="prose kb-prose" dangerouslySetInnerHTML={{ __html: rich(a.body) }} />
+          <aside className="kb-aside">
+            {parts.length > 0 && (
+              <div className="card kb-box">
+                <h2>Linh kiện trong bài</h2>
+                {parts.map((x) => (
+                  <Link key={x.slug} href={`/linh-kien/${x.slug}`} className="mini">
+                    <span className="dd-ico"><Icon name={resolveIcon(x.icon) || 'chip'} /></span>
+                    <span><b>{x.name}</b><small>{x.kind_name}{priceHint(x) ? ` · ${priceHint(x)}` : ''}</small></span>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {chatOn && (
+              <div className="card kb-box kb-ask">
+                <h2>Còn thắc mắc?</h2>
+                <p>Trợ lý AI đã đọc bài này — hỏi tiếp bằng tiếng Việt, kể cả câu rất cơ bản.</p>
+                <AskAI q={`Về bài "${a.title}": `} label="Hỏi trợ lý AI về bài này" className="btn btn-primary btn-block" />
+              </div>
+            )}
+            <div className="card kb-box">
+              <h2>Mới bắt đầu?</h2>
+              <p>Chọn mục tiêu, nhận công thức làm sản phẩm đầu tiên — đủ linh kiện và từng bước.</p>
+              <Link href="/tu-build" className="btn btn-ghost btn-block"><Icon name="cube" /> Tự build sản phẩm</Link>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {products.length > 0 && (
+        <section className="tight">
+          <div className="wrap">
+            <div className="sec-head"><h2>Sản phẩm liên quan tại shop</h2></div>
+            <div className="grid g4">{products.map((x) => <ProductCard key={x.id} p={x} />)}</div>
+          </div>
+        </section>
+      )}
+      {builds.length > 0 && (
+        <section className="tight">
+          <div className="wrap">
+            <div className="sec-head"><h2>Thực hành với công thức build</h2></div>
+            <div className="grid g3">{builds.map((b) => <BuildCard key={b.slug} b={b} />)}</div>
+          </div>
+        </section>
+      )}
+      {related.length > 0 && (
+        <section className="tight">
+          <div className="wrap">
+            <div className="sec-head"><h2>Đọc tiếp</h2></div>
+            <div className="grid g4">{related.map((r) => <ArticleCard key={r.slug} a={r} />)}</div>
+          </div>
+        </section>
+      )}
+    </main>
+  )
+}

@@ -9,6 +9,7 @@ import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 import { FieldInput, type Field, type Values } from '@/components/admin/Form'
 import { FirmwareFiles, SalePanel, VariantsPanel } from '@/components/admin/Extras'
 import { MediaPanel } from '@/components/admin/Media'
+import { KbDraft } from '@/components/admin/KbDraft'
 
 interface Schema { key: string; title: string; one: string; fields: Field[]; view_url: string }
 
@@ -20,6 +21,9 @@ const QUICK: Record<string, string[]> = {
   categories: ['visible', 'position'],
   pages: ['visible'],
   menu: ['visible', 'new_tab', 'kind', 'parent_id', 'position'],
+  articles: ['visible', 'featured', 'category', 'level', 'icon', 'position'],
+  parts: ['visible', 'kind', 'price_hint', 'icon', 'position'],
+  builds: ['visible', 'featured', 'goal', 'level', 'solder', 'minutes', 'firmware', 'position'],
 }
 
 /** Khối phụ bên dưới form chính (để nhảy nhanh tới). */
@@ -134,6 +138,9 @@ export default function Edit() {
 
       <div className="edit-layout">
         <div className="edit-main">
+          {['articles', 'parts', 'builds'].includes(res) && (
+            <KbDraft res={res} fields={schema.fields} values={v} isNew={isNew} onApply={(patch) => setV((p) => ({ ...p, ...patch }))} />
+          )}
           <form ref={form} id="edit-form" className="card adm-form cols" onSubmit={save}>
             <h3 id="noi-dung" className="full">Nội dung</h3>
             {main.map((f) => <FieldInput key={f.name} f={f} value={v[f.name]} onChange={set(f.name)} />)}
