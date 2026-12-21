@@ -10,6 +10,7 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import VnAddress, { type VnAddr } from '@/components/VnAddress'
 import { call } from '@/lib/client-api'
+import { rememberOrderPhone } from '@/lib/order-phone'
 import { gaItems, track } from '@/lib/ga'
 import { formatVnd, priceLabel } from '@/lib/text'
 
@@ -78,7 +79,8 @@ export default function Checkout() {
       track('purchase', { transaction_id: r.code, currency: 'VND', value: total, shipping: data?.shipping_fee ?? 0, coupon: data?.coupon?.code, payment_type: method, items: gaItems(lines) })
       try { localStorage.setItem(SHIP_KEY, JSON.stringify(pick(f))) } catch {}
       cart.clear()
-      router.push(`/don-hang/${r.code}?phone=${encodeURIComponent(f.phone)}&new=1`)
+      rememberOrderPhone(r.code, f.phone)
+      router.push(`/don-hang/${r.code}?new=1`)
     } catch (ex) {
       setError((ex as Error).message); setBusy(false)
       window.scrollTo({ top: 0, behavior: 'smooth' })

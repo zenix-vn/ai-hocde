@@ -7,6 +7,7 @@ import { call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
 import { STATUS_LABEL } from '@/lib/status'
 import { Icon } from './Icon'
+import { rememberOrderPhone, splitOrderLink } from '@/lib/order-phone'
 
 type User = { email: string; name: string; picture: string }
 type Me = { user: User | null; google: boolean; devices: boolean }
@@ -421,7 +422,7 @@ function Orders() {
         )}
         <div className="ord-list">
           {list?.map((o) => (
-            <Link className="card ord" key={o.code} href={o.link}>
+            <OrderLink className="card ord" key={o.code} order={o}>
               <div className="ord-top">
                 <b className="mono">{o.code}</b>
                 <span className={`chip st-${o.status}`}>{STATUS_LABEL[o.status] ?? o.status}</span>
@@ -434,7 +435,7 @@ function Orders() {
                 <b>{o.total ? formatVnd(o.total) : 'Miễn phí'}</b>
                 <Icon name="chevron-right" />
               </div>
-            </Link>
+            </OrderLink>
           ))}
         </div>
       </div>
@@ -444,7 +445,7 @@ function Orders() {
             <h3><Icon name="download" /> Firmware đã nhận</h3>
             <ul className="fw-got">
               {fw.flatMap((o) => o.items.filter((it) => it.firmware_id).map((it, i) => (
-                <li key={`${o.code}-${i}`}><Link href={o.link}>{it.name}</Link></li>
+                <li key={`${o.code}-${i}`}><OrderLink order={o}>{it.name}</OrderLink></li>
               )))}
             </ul>
           </div>
@@ -469,4 +470,10 @@ function Orders() {
       </aside>
     </div>
   )
+}
+
+/** Link tới trang đơn hàng, không để số điện thoại trên URL. */
+function OrderLink({ order, className, children }: { order: { code: string; link: string }; className?: string; children: React.ReactNode }) {
+  const { href, phone } = splitOrderLink(order.link)
+  return <Link className={className} href={href} onClick={() => rememberOrderPhone(order.code, phone)}>{children}</Link>
 }
