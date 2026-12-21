@@ -7,7 +7,11 @@ import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
 import { loadGraph } from '@/lib/cross'
 
-export const metadata = { title: 'Cửa hàng — kit, mạch ESP32, linh kiện, vỏ in 3D, firmware', alternates: { canonical: '/cua-hang' } }
+export const metadata = {
+  title: 'Cửa hàng — kit, mạch ESP32, linh kiện, vỏ in 3D, firmware',
+  description: 'Mua kit ESP32 kèm màn hình, vỏ hộp in 3D và linh kiện cho đồ chơi AI, đồng hồ để bàn, màn HUD dẫn đường. Có hướng dẫn nạp firmware tiếng Việt.',
+  alternates: { canonical: '/cua-hang' },
+}
 
 type SP = Promise<{ c?: string; q?: string; sort?: string; mach?: string; loai?: string }>
 
