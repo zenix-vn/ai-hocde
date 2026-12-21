@@ -5,13 +5,14 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import { KbNav } from '@/components/Kb'
 import { BuildFinder } from '@/components/KbClient'
+import { seoTitle } from '@/lib/seller'
 
 type Meta = { goals: { value: string; label: string; n: number }[]; ai_on: boolean; build_title: string; build_lead: string; n_articles: number }
 
 export async function generateMetadata(): Promise<Metadata> {
   const m = await api<Meta>('/api/kb/meta')
   return {
-    title: m?.build_title || 'Tự build sản phẩm ESP32 cho người mới — chọn mục tiêu, có AI gợi ý',
+    title: seoTitle(m?.build_title || 'Tự build sản phẩm ESP32 cho người mới'),
     description: m?.build_lead || 'Chưa biết bắt đầu từ đâu? Chọn thứ bạn muốn làm, trình độ và ngân sách — nhận công thức đủ linh kiện, sơ đồ nối và từng bước, hoặc để AI gợi ý theo ý tưởng riêng.',
     alternates: { canonical: '/tu-build' },
   }

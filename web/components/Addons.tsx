@@ -66,7 +66,7 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
           const body = <>
             <span className="ad-img">{img
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={thumbOf(img)} alt="" loading="lazy" />
+              ? <img src={thumbOf(img)} alt={String(a.name)} loading="lazy" />
               : <Icon name={resolveIcon(a.icon) || 'box'} />}</span>
             <span className="ad-main"><b>{a.name}</b>{a.summary && <small>{a.summary}</small>}</span>
             <span className="ad-price">

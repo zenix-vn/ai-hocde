@@ -15,6 +15,7 @@ import HashToFw from '@/components/HashToFw'
 import { CrossPanel, RelatedGroups } from '@/components/Cross'
 import { byRole, loadGraph, slim, suggest } from '@/lib/cross'
 import '../../../board.css'
+import { seoTitle } from '@/lib/seller'
 
 type Data = { board: Row; firmwares: Row[]; products: Row[] }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ fw?: string }> }
@@ -26,8 +27,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { fw } = await searchParams
   const f = d.firmwares.find((x) => x.slug === fw)
   return f
-    ? { title: `${splitLabel(f.name).text} cho ${name}`, description: plain(f.summary).slice(0, 160) || d.board.summary, alternates: { canonical: `/mach/${d.board.slug}` } }
-    : { title: `${name} — firmware`, description: d.board.summary, alternates: { canonical: `/mach/${d.board.slug}` } }
+    ? { title: seoTitle(`${splitLabel(f.name).text} cho ${name}`), description: plain(f.summary).slice(0, 160) || d.board.summary, alternates: { canonical: `/mach/${d.board.slug}` } }
+    : { title: seoTitle(String(name), ' — firmware'), description: d.board.summary, alternates: { canonical: `/mach/${d.board.slug}` } }
 }
 
 export default async function Board({ params, searchParams }: Props) {

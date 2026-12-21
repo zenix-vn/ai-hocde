@@ -6,8 +6,10 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
 import { loadGraph } from '@/lib/cross'
+import { sellerOf } from '@/lib/seller'
+import { SellerStrip } from '@/components/Seller'
 
-export const metadata = { title: 'Cửa hàng — kit, mạch ESP32, linh kiện, vỏ in 3D, firmware', alternates: { canonical: '/cua-hang' } }
+export const metadata = { title: 'Cửa hàng mạch ESP32, kit, linh kiện, firmware', alternates: { canonical: '/cua-hang' } }
 
 type SP = Promise<{ c?: string; q?: string; sort?: string; mach?: string; loai?: string }>
 
@@ -44,6 +46,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Cửa hàng' }]} />
           <h1>{s.shop_title || 'Cửa hàng'} <span>AI Học Dễ</span></h1>
           <p className="lead">{s.shop_lead}</p>
+          <SellerStrip x={sellerOf(s)} />
           <div className="toc">
             <Link href={href({ c: '' })} className={!c ? 'on' : ''}><Icon name="layers" /> Tất cả</Link>
             {(cats?.categories ?? []).map((k) => (

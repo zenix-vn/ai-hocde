@@ -8,6 +8,7 @@ import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard, KIND_ICON, PartCard, PreviewBar, priceHint, rowsOf } from '@/components/Kb'
 import { AskAI } from '@/components/KbClient'
+import { seoTitle } from '@/lib/seller'
 
 type Data = { part: Row; products: Row[]; articles: Row[]; builds: Row[]; similar: Row[] }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ xem?: string }> }
@@ -22,7 +23,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
   if (!d) return {}
   const x = d.part
   return {
-    title: `${x.name} — thông số, sơ đồ chân, cách dùng`, description: x.summary || undefined, alternates: { canonical: `/linh-kien/${x.slug}` },
+    title: seoTitle(String(x.name), ': thông số, sơ đồ chân'), description: x.summary || undefined, alternates: { canonical: `/linh-kien/${x.slug}` },
     robots: Number(x.visible) ? undefined : { index: false, follow: false },
   }
 }

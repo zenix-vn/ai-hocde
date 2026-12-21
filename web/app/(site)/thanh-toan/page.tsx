@@ -8,6 +8,8 @@ import { CouponBox, DiscountRow } from '@/components/Coupon'
 import { lineKey } from '@/components/Cart'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
+import { SellerMini } from '@/components/Seller'
+import { useSeller } from '@/components/SellerContext'
 import VnAddress, { type VnAddr } from '@/components/VnAddress'
 import { call } from '@/lib/client-api'
 import { gaItems, track } from '@/lib/ga'
@@ -23,6 +25,7 @@ function pick(v: Record<string, unknown>) {
 
 export default function Checkout() {
   const router = useRouter()
+  const seller = useSeller()
   const [f, setF] = useState({ name: '', phone: '', email: '', address: '', province: '', ward: '', province_code: 0, ward_code: 0, note: '' })
   const [bad, setBad] = useState<'province' | 'ward' | ''>('')
   // nhớ thông tin nhận hàng của lần đặt trước (chỉ trên máy này)
@@ -91,7 +94,7 @@ export default function Checkout() {
   return (
     <main id="main">
       <div className="page-head"><div className="wrap">
-        <Crumb items={[{ label: 'Giỏ hàng', href: '/gio-hang' }, { label: free && digital ? 'Nhận firmware' : 'Đặt hàng' }]} />
+        <Crumb ld={false} items={[{ label: 'Giỏ hàng', href: '/gio-hang' }, { label: free && digital ? 'Nhận firmware' : 'Đặt hàng' }]} />
         <h1>{free && digital ? <>Nhận <span>firmware</span></> : <>Đặt <span>hàng</span></>}</h1>
       </div></div>
       <section className="tight"><div className="wrap">
@@ -131,6 +134,7 @@ export default function Checkout() {
             <CouponBox data={data!} />
             <button className="btn btn-primary btn-block btn-lg" disabled={busy || blocked || noBank}>{busy ? 'Đang gửi…' : free && digital ? 'Nhận firmware' : 'Đặt hàng'}</button>
             <Link className="btn btn-ghost btn-block" href="/gio-hang"><Icon name="arrow-left" /> Sửa giỏ hàng</Link>
+            <SellerMini x={seller} digital={digital} />
           </aside>
         </form>
       </div></section>

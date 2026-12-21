@@ -3,12 +3,13 @@ import type { Metadata } from 'next'
 import { api, type Row } from '@/lib/api'
 import { FlasherScript } from '@/components/Client'
 import { cms } from '@/lib/icons'
+import { seoTitle } from '@/lib/seller'
 
 const GROUP = 'huong-dan'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await api<Row>(`/api/pages?slug=${GROUP}/${(await params).slug}`)
-  return p ? { title: p.title, description: p.description || undefined } : {}
+  return p ? { title: seoTitle(String(p.title)), description: p.description || undefined } : {}
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

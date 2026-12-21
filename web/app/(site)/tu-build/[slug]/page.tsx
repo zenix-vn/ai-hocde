@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import { ArticleCard, BuildCard, GOAL_ICON, LEVEL_SHORT, PreviewBar } from '@/components/Kb'
 import { AskAI, BuildItems } from '@/components/KbClient'
+import { seoTitle } from '@/lib/seller'
 
 type Data = { build: Row; articles: Row[]; others: Row[] }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ xem?: string }> }
@@ -21,7 +22,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
   if (!d) return {}
   const b = d.build
   return {
-    title: `${b.title} — tự làm từng bước`, description: b.summary || undefined, alternates: { canonical: `/tu-build/${b.slug}` },
+    title: seoTitle(String(b.title), ' — tự làm từng bước'), description: b.summary || undefined, alternates: { canonical: `/tu-build/${b.slug}` },
     robots: Number(b.visible) ? undefined : { index: false, follow: false },
   }
 }

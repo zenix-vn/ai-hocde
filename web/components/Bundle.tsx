@@ -14,7 +14,7 @@ export interface BItem { id: number; slug: string; name: string; icon: string; i
 function Thumb({ p, img }: { p: BItem; img?: string }) {
   const src = img || p.image
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img src={thumbOf(src)} alt="" loading="lazy" /> : <Icon name={resolveIcon(p.icon) || 'box'} />
+  return src ? <img src={thumbOf(src)} alt={p.name} loading="lazy" /> : <Icon name={resolveIcon(p.icon) || 'box'} />
 }
 
 /** Chỉ một phân loại còn hàng → chọn sẵn. */

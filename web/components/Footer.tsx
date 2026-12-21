@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { Icon, LogoMark } from './Icon'
 import { deemoji, rich } from '@/lib/icons'
+import type { Seller } from '@/lib/seller'
+import { FooterContact } from './Seller'
 
-export default function Footer({ siteName, footerHtml, shopOn, tagline, categories = [] }: { siteName: string; footerHtml: string; shopOn: boolean; tagline?: string; categories?: { slug: string; name: string }[] }) {
+export default function Footer({ siteName, footerHtml, shopOn, tagline, categories = [], seller }: { siteName: string; footerHtml: string; shopOn: boolean; tagline?: string; categories?: { slug: string; name: string }[]; seller?: Seller }) {
   return (
     <footer className="site-foot">
       <div className="wrap">
@@ -40,6 +42,7 @@ export default function Footer({ siteName, footerHtml, shopOn, tagline, categori
               <li><a href="https://hocde.vn" target="_blank" rel="noopener">hocde.vn <Icon name="external" /></a></li>
             </ul>
           </div>
+          {seller && <FooterContact x={seller} />}
         </div>
         <div className="foot-bottom">
           <span>© {new Date().getFullYear()} {siteName}</span>

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { api, getSite, type Row } from '@/lib/api'
-import { dateVN, lines } from '@/lib/text'
+import { dateVN, formatVnd, lines } from '@/lib/text'
 import { resolveIcon, rich, splitLabel } from '@/lib/icons'
 import { Badges, SerialBox } from '@/components/Fw'
 import { YouTube } from '@/components/Client'
@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon'
 import HeroArt from '@/components/HeroArt'
 import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard } from '@/components/Kb'
+import { sellerOf } from '@/lib/seller'
 import '../home.css'
 
 const STEPS = [
@@ -17,12 +18,19 @@ const STEPS = [
   { icon: 'book', t: 'Làm theo hướng dẫn', d: 'Mỗi firmware có hướng dẫn riêng: cài Wi-Fi, ghép Bluetooth, dùng nút bấm.' },
 ]
 
-const PERKS = [
-  { icon: 'truck', t: 'Giao hàng tận nơi', d: 'Thanh toán khi nhận hàng (COD)' },
-  { icon: 'qr', t: 'Chuyển khoản VietQR', d: 'Quét mã là đúng số tiền, đúng nội dung' },
-  { icon: 'download', t: 'Firmware tải ngay', d: 'Bản miễn phí có link tải liền' },
-  { icon: 'book', t: 'Hướng dẫn tiếng Việt', d: 'Từng bước, có video minh hoạ' },
-]
+type Perk = { icon: string; t: string; d: string; href?: string }
+// Dải cam kết dưới hero: bảo hành/đổi trả, giao hàng, hotline lấy từ cài đặt "Người bán & chính sách".
+function perksOf(s: Record<string, string>): Perk[] {
+  const x = sellerOf(s)
+  const out: Perk[] = []
+  if (x.warrantyMonths || x.returnDays) out.push({ icon: 'shield', t: [x.warrantyMonths && `Bảo hành ${x.warrantyMonths} tháng`, !x.warrantyMonths && x.returnDays && 'Đổi trả'].filter(Boolean).join(''),
+    d: x.returnDays ? `Đổi mới trong ${x.returnDays} ngày nếu lỗi NSX` : 'Xem chính sách bảo hành', href: x.policyUrl || undefined })
+  out.push({ icon: 'truck', t: 'Giao toàn quốc · COD', d: x.shipFee && x.freeOver ? `Miễn phí giao từ ${formatVnd(x.freeOver)}` : x.shipFee ? 'Trả tiền khi nhận hoặc VietQR' : 'Miễn phí giao hàng' })
+  if (x.phone) out.push({ icon: 'phone', t: `Zalo ${x.phone}`, d: x.hours ? `Hỗ trợ kỹ thuật ${x.hours.replace(/ tất cả các ngày$/, ' mỗi ngày')}` : 'Hỗ trợ kỹ thuật, tư vấn chọn mạch', href: `tel:${x.tel}` })
+  out.push({ icon: 'download', t: 'Firmware tải ngay', d: 'Nạp trên trình duyệt, hướng dẫn tiếng Việt' })
+  if (out.length < 4) out.push({ icon: 'book', t: 'Hướng dẫn tiếng Việt', d: 'Từng bước, có video minh hoạ' })
+  return out.slice(0, 4)
+}
 
 export default async function Home() {
   const [site, home, shop, cats, kbB, kbA] = await Promise.all([
@@ -98,9 +106,12 @@ export default async function Home() {
       {showShop && (
         <div className="perks" aria-label="Mua hàng tại AI Học Dễ">
           <div className="wrap perks-row">
-            {PERKS.map((x) => (
-              <div key={x.t} className="perk"><span className="perk-ico"><Icon name={x.icon} /></span><span><b>{x.t}</b><small>{x.d}</small></span></div>
-            ))}
+            {perksOf(s).map((x) => {
+              const inner = <><span className="perk-ico"><Icon name={x.icon} /></span><span><b>{x.t}</b><small>{x.d}</small></span></>
+              return x.href?.startsWith('/') ? <Link key={x.t} className="perk" href={x.href}>{inner}</Link>
+                : x.href ? <a key={x.t} className="perk" href={x.href}>{inner}</a>
+                : <div key={x.t} className="perk">{inner}</div>
+            })}
           </div>
         </div>
       )}

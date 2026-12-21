@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { usePriced } from '@/components/usePriced'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
+import { SellerMini } from '@/components/Seller'
+import { useSeller } from '@/components/SellerContext'
 import CartCross from '@/components/CartCross'
 import { CouponBox, DiscountRow } from '@/components/Coupon'
 import { lineKey } from '@/components/Cart'
@@ -13,13 +15,14 @@ import { thumbOf } from '@/lib/img'
 
 export default function CartPage() {
   const { cart, data, err } = usePriced()
+  const seller = useSeller()
   if (!cart.ready || (!data && !err)) return <main id="main"><div className="page-head"><div className="wrap"><h1>Giỏ <span>hàng</span></h1><p className="muted">Đang tải…</p></div></div></main>
   const lines = data?.lines ?? []
   const blocked = lines.some((l) => l.problem)
   return (
     <main id="main">
       <div className="page-head"><div className="wrap">
-        <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Giỏ hàng' }]} />
+        <Crumb ld={false} items={[{ label: 'Trang chủ', href: '/' }, { label: 'Giỏ hàng' }]} />
         <h1>Giỏ <span>hàng</span></h1>
       </div></div>
       <section className="tight"><div className="wrap">
@@ -63,6 +66,7 @@ export default function CartPage() {
               {blocked
                 ? <button className="btn btn-primary btn-block" disabled>Điều chỉnh số lượng để tiếp tục</button>
                 : <Link className="btn btn-primary btn-block btn-lg" href="/thanh-toan">{data!.total === 0 && data!.all_digital ? 'Nhận firmware miễn phí' : 'Tiến hành đặt hàng'}</Link>}
+              <SellerMini x={seller} digital={data!.all_digital} />
             </aside>
           </div>
         )}

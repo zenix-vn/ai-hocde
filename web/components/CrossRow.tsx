@@ -22,7 +22,7 @@ export function CrossRow({ p, fallbackIcon = 'box' }: { p: Item; fallbackIcon?: 
     <div className="xrow">
       <Link href={`/san-pham/${p.slug}`} className="xrow-img" tabIndex={-1} aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {img ? <img src={thumbOf(img)} alt="" loading="lazy" /> : <Icon name={resolveIcon(p.icon) || fallbackIcon} />}
+        {img ? <img src={thumbOf(img)} alt={p.name} loading="lazy" /> : <Icon name={resolveIcon(p.icon) || fallbackIcon} />}
       </Link>
       <div className="xrow-main">
         <Link href={`/san-pham/${p.slug}`}><b>{p.name}</b></Link>

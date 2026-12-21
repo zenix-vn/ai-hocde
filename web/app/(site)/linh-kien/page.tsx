@@ -9,7 +9,7 @@ type Meta = { kinds: Row[]; n_parts: number }
 type SP = Promise<{ kind?: string; q?: string }>
 
 export const metadata: Metadata = {
-  title: 'Thư viện linh kiện ESP32 — thông số, sơ đồ chân, giá tham khảo',
+  title: 'Thư viện linh kiện ESP32: thông số, sơ đồ chân',
   description: 'Mạch ESP32, màn hình, cảm biến, loa, micro, pin, LED… kèm thông số, cách nối với ESP32, giá tham khảo và lưu ý cho người mới.',
   alternates: { canonical: '/linh-kien' },
 }

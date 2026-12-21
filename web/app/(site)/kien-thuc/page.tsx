@@ -4,6 +4,7 @@ import { api, type Row } from '@/lib/api'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import { ArticleCard, CAT_ICON, KbNav } from '@/components/Kb'
+import { seoTitle } from '@/lib/seller'
 
 type Meta = { categories: Row[]; levels: Row[]; n_articles: number; n_parts: number; n_builds: number; kb_title: string; kb_lead: string }
 type SP = Promise<{ cat?: string; level?: string; q?: string }>
@@ -11,7 +12,7 @@ type SP = Promise<{ cat?: string; level?: string; q?: string }>
 export async function generateMetadata(): Promise<Metadata> {
   const m = await api<Meta>('/api/kb/meta')
   return {
-    title: m?.kb_title || 'Kiến thức ESP32, thiết bị & linh kiện cho người mới',
+    title: seoTitle(m?.kb_title || 'Kiến thức ESP32, linh kiện cho người mới'),
     description: m?.kb_lead || 'Bài viết dễ hiểu về mạch ESP32, màn hình, cảm biến, âm thanh, nguồn điện và kỹ năng hàn mạch — có sơ đồ nối dây và ví dụ thực tế.',
     alternates: { canonical: '/kien-thuc' },
   }

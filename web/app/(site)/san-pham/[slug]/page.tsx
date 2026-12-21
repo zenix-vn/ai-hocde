@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { api, type Row } from '@/lib/api'
+import { api, getSite, type Row } from '@/lib/api'
+import { abs, returnPolicyLd, sellerLd, sellerOf, seoTitle } from '@/lib/seller'
+import { SellerBox } from '@/components/Seller'
 import { lines } from '@/lib/text'
 import { rich } from '@/lib/icons'
 import { Icon } from '@/components/Icon'
@@ -22,12 +24,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
   if (!d) return {}
   const p = d.product
-  return { title: p.name, description: p.summary || undefined, openGraph: { type: 'website', locale: 'vi_VN', siteName: 'AI Học Dễ', title: p.name, description: p.summary || undefined, images: [p.image || OG_DEFAULT] }, alternates: { canonical: `/san-pham/${p.slug}` } }
+  return { title: seoTitle(String(p.name)), description: p.summary || undefined, openGraph: { type: 'website', locale: 'vi_VN', siteName: 'AI Học Dễ', title: p.name, description: p.summary || undefined, images: [{ url: abs(p.image || OG_DEFAULT), alt: String(p.name) }] }, twitter: { card: 'summary_large_image', images: [abs(p.image || OG_DEFAULT)] }, alternates: { canonical: `/san-pham/${p.slug}` } }
 }
 
 export default async function Product({ params }: { params: Promise<{ slug: string }> }) {
-  const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
+  const [d, site] = await Promise.all([api<Data>(`/api/shop/products/${(await params).slug}`), getSite()])
   if (!d) notFound()
+  const seller = sellerOf(site?.settings)
   const { product: p, related } = d
   const variants = d.variants ?? []
   const hasVar = variants.length > 0
@@ -49,12 +52,21 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const freeFw = fws.filter((f) => !(Number(f.gated) && Number(f.sale_price) > 0))
   const specs = lines(p.specs, 2)
   const gallery = String(p.gallery || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
+  const images = [p.image, ...gallery].filter(Boolean).map((u) => abs(String(u)))
+  const url = abs(`/san-pham/${p.slug}`)
+  const avail = p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
+  // Người bán, đổi trả, phí giao — chỉ cho hàng vật lý (firmware là sản phẩm số).
+  const physical = digital ? {} : {
+    seller: sellerLd(seller), hasMerchantReturnPolicy: returnPolicyLd(seller),
+    shippingDetails: { '@type': 'OfferShippingDetails', shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'VN' },
+      shippingRate: { '@type': 'MonetaryAmount', currency: 'VND', value: seller.freeOver && Number(p.price) >= seller.freeOver ? 0 : seller.shipFee } },
+  }
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.sku || undefined, description: p.summary || undefined,
-    image: p.image ? [p.image] : undefined,
+    image: images.length ? images : undefined, url,
     offers: hasVar
-      ? { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: p.price, highPrice: p.price_max, offerCount: variants.length, availability: p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' }
-      : { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
+      ? { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: p.price, highPrice: p.price_max, offerCount: variants.length, availability: avail, url, ...physical }
+      : { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: avail, url, ...physical },
   }
   return (
     <main id="main">
@@ -93,6 +105,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
             </>}
             <AddonList addons={addons} tick={!digital} />
             </AddonScope>
+            <SellerBox x={seller} digital={digital} />
             {!digital && fws.length > 0 && (
               <a className="callout fw-hint" href="#firmware">
                 <b>{freeFw.length === fws.length ? `${fws.length} firmware miễn phí` : freeFw.length ? `${fws.length} firmware (${freeFw.length} miễn phí)` : `${fws.length} firmware`}</b> chạy được trên sản phẩm này — nạp ngay trên trình duyệt, không cần cài phần mềm. <span className="nowrap">Xem firmware <Icon name="arrow-right" /></span>

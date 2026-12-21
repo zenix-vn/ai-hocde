@@ -8,6 +8,8 @@ import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard, CAT_ICON, PreviewBar, priceHint } from '@/components/Kb'
 import { AskAI } from '@/components/KbClient'
+import { abs, seoTitle } from '@/lib/seller'
+import { ogUrl } from '@/lib/og-url'
 
 type Data = { article: Row; parts: Row[]; products: Row[]; related: Row[]; builds: Row[] }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ xem?: string }> }
@@ -21,10 +23,13 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
   const d = await load(p)
   if (!d) return {}
   const a = d.article
+  const og = a.cover ? { url: abs(String(a.cover)), alt: String(a.title) } : { url: abs(ogUrl(String(a.slug))), width: 1200, height: 630, alt: String(a.title) }
   return {
-    title: a.title, description: a.summary || undefined, alternates: { canonical: `/kien-thuc/${a.slug}` },
+    title: seoTitle(String(a.title)), description: a.summary || undefined, alternates: { canonical: `/kien-thuc/${a.slug}` },
     robots: Number(a.visible) ? undefined : { index: false, follow: false },
-    openGraph: { type: 'article', title: a.title, description: a.summary || undefined, images: a.cover ? [a.cover] : undefined },
+    // Không có ảnh bìa → ảnh tự vẽ có tiêu đề bài (app/og/kien-thuc/[slug]) thay ảnh mặc định của site.
+    openGraph: { type: 'article', locale: 'vi_VN', siteName: 'AI Học Dễ', title: a.title, description: a.summary || undefined, images: [og] },
+    twitter: { card: 'summary_large_image', title: a.title, description: a.summary || undefined, images: [og.url] },
   }
 }
 
@@ -38,6 +43,7 @@ export default async function Article(p: Props) {
   const ld = {
     '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.summary, inLanguage: 'vi',
     dateModified: a.updated_at || undefined, datePublished: a.created_at || undefined, url: `https://ai.hocde.vn/kien-thuc/${a.slug}`,
+    image: abs(String(a.cover || ogUrl(String(a.slug)))),
     publisher: { '@type': 'Organization', name: 'AI Học Dễ', url: 'https://ai.hocde.vn' },
   }
   return (

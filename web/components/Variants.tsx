@@ -54,10 +54,10 @@ export function ProductGallery({ p, images }: { p: Row; images: string[] }) {
       {all.length > 1 && (
         <div className="pgal-thumbs" role="list">
           {all.map((u, i) => (
-            <button key={u} type="button" role="listitem" className={u === cur ? 'on' : ''} aria-label={`Ảnh ${i + 1}`} aria-pressed={u === cur}
+            <button key={u} type="button" role="listitem" className={u === cur ? 'on' : ''} aria-label={`Xem ảnh ${i + 1}`} aria-pressed={u === cur}
               onClick={() => { setCur(u); const v = c?.variants.find((x) => x.image === u); if (v && c && c.picked?.image !== u) c.pickId(v.id) }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={thumbOf(u)} alt="" loading="lazy" />
+              <img src={thumbOf(u)} alt={`${p.name} — ảnh ${i + 1}`} loading="lazy" />
             </button>
           ))}
         </div>
