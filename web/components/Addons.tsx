@@ -12,7 +12,7 @@ import { Icon } from './Icon'
 interface Ctx { sel: Record<number, boolean>; toggle: (id: number) => void }
 const Sel = createContext<Ctx | null>(null)
 
-/** Bọc cột mua hàng: giữ danh sách phụ kiện đang tick cho cả khối "Mua kèm" và nút "Thêm vào giỏ". */
+/** Bọc cột mua hàng: giữ danh sách món mua kèm đang tick cho cả khối "Mua kèm" và nút "Thêm vào giỏ". */
 export function AddonScope({ addons, children }: { addons: Row[]; children: ReactNode }) {
   const [sel, setSel] = useState<Record<number, boolean>>({})
   const value = useMemo(() => ({
@@ -27,9 +27,9 @@ export function AddonScope({ addons, children }: { addons: Row[]; children: Reac
 }
 
 /**
- * "Mua kèm": phụ kiện admin chọn cho sản phẩm (vỏ hộp, chân đế, cáp…), nằm ngay dưới nút mua.
+ * "Mua kèm": món admin chọn cho sản phẩm (phụ kiện, vỏ hộp, phần mềm, firmware, sản phẩm khác…), nằm ngay dưới nút mua.
  * `tick`: tick chọn rồi thêm cùng sản phẩm chính; không tick (sản phẩm chính là firmware) thì mỗi dòng có nút thêm riêng.
- * Phụ kiện có phân loại không tick được — dẫn sang trang của nó để chọn loại.
+ * Món có phân loại không tick được — dẫn sang trang của nó để chọn loại.
  */
 export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boolean }) {
   const c = useContext(Sel)
@@ -38,7 +38,7 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
   const n = addons.filter((a) => c?.sel[Number(a.id)]).length
   return (
     <div className="addons" role="group" aria-labelledby="addons-h">
-      <h2 id="addons-h"><Icon name="layers" /> Mua kèm phụ kiện</h2>
+      <h2 id="addons-h"><Icon name="layers" /> Mua kèm</h2>
       <ul>
         {addons.map((a) => {
           const id = Number(a.id), href = `/san-pham/${a.slug}`
@@ -52,7 +52,7 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
             <span className="ad-img">{thumb}</span>
             <span className="ad-main"><b>{a.name}</b>{a.summary && <small>{a.summary}</small>}</span>
             <span className="ad-price">
-              <b>{vars && Number(a.price_max) > Number(a.price) ? 'Từ ' : '+'}{priceLabel(Number(a.price))}</b>
+              <b>{vars && Number(a.price_max) > Number(a.price) ? 'Từ ' : Number(a.price) > 0 ? '+' : ''}{priceLabel(Number(a.price))}</b>
               {Number(a.compare_price) > Number(a.price) && <s>{formatVnd(Number(a.compare_price))}</s>}
             </span>
           </>
@@ -77,7 +77,7 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
           )
         })}
       </ul>
-      {tick && n > 0 && <p className="ad-sum">Đã chọn {n} phụ kiện · <b>+{formatVnd(sum)}</b> — thêm cùng khi bấm “Thêm vào giỏ”.</p>}
+      {tick && n > 0 && <p className="ad-sum">Đã chọn {n} món mua kèm{sum > 0 && <> · <b>+{formatVnd(sum)}</b></>} — thêm cùng khi bấm “Thêm vào giỏ”.</p>}
     </div>
   )
 }

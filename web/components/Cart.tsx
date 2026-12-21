@@ -138,7 +138,7 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: {
         </div>
       )}
       <button type="button" className="btn btn-primary btn-block" disabled={pick && !v} onClick={() => {
-          // Kèm phụ kiện đang tick ở khối "Mua kèm" (mỗi món 1 cái).
+          // Kèm các món đang tick ở khối "Mua kèm" (mỗi món 1 cái).
           if (addons?.picked.length) { addMany([{ id, qty, v }, ...addons.picked]); setDone(true); addons.clear() } else { add(id, qty, v); setDone(true) }
         }}>
         {pick && !v ? 'Chọn phân loại' : done ? <><Icon name="check" /> Đã thêm vào giỏ</> : <><Icon name="cart" /> {addons?.picked.length ? `Thêm ${addons.picked.length + 1} món vào giỏ` : 'Thêm vào giỏ'}</>}
