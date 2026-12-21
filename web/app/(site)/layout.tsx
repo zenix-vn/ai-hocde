@@ -2,11 +2,13 @@ import '../site.css'
 import '../commerce.css'
 import '../chat.css'
 import '../kb.css'
+import '../promo.css'
 import { api, getSite, type Row } from '@/lib/api'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { CartProvider } from '@/components/Cart'
 import { SellerProvider } from '@/components/SellerContext'
+import { GiftBox, PromoPopup } from '@/components/Promo'
 import ChatBubble from '@/components/ChatBubble'
 import Script from 'next/script'
 import { sellerOf, orgContact } from '@/lib/seller'
@@ -37,6 +39,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Header siteName={name} menu={site?.menu ?? []} shopOn={shopOn} categories={categories} />
         {children}
         <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} tagline={s.site_tagline} categories={categories} seller={seller} />
+        {shopOn && site?.promo?.gift && <GiftBox conf={site.promo.gift} />}
+        {site?.promo?.popup && <PromoPopup p={site.promo.popup} />}
         {chatOn && <ChatBubble name={s.chat_name || 'Trợ lý AI'} greeting={s.chat_greeting ?? ''}
           suggest={(s.chat_suggest ?? '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5)}
           humanUrl={/^https:\/\//.test(s.chat_human_url ?? '') ? s.chat_human_url : ''} humanLabel={s.chat_human_label || 'Chat với nhân viên'} teaser={s.chat_teaser ?? ''} />}

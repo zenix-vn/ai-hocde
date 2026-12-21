@@ -10,6 +10,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export interface CartItem { id: number; qty: number; v?: number }
 const KEY = 'aihd_cart_v1'
 const COUPON_KEY = 'aihd_coupon_v1'
+const GIFT_KEY = 'aihd_gift_v1'
+/** Lượt quà đã mở (bốc ở server). Token gửi kèm giỏ/thanh toán; thông tin còn lại để hiển thị. */
+export interface GiftClaim {
+  token: string; name: string; kind: 'item' | 'percent' | 'fixed' | 'ship'; desc: string; description: string; image: string
+  min_subtotal: number; expires_at: string; status: 'open' | 'used' | 'void' | 'expired'
+}
+const cleanGift = (raw: unknown): GiftClaim | null => {
+  const g = raw as GiftClaim | null
+  return g && typeof g.token === 'string' && /^[A-Za-z0-9]{10,64}$/.test(g.token) && typeof g.name === 'string' ? g : null
+}
 /** Khoá một dòng giỏ: cùng sản phẩm nhưng khác phân loại là hai dòng. */
 export const lineKey = (id: number, v?: number) => `${id}:${v || 0}`
 const same = (i: CartItem, id: number, v?: number) => i.id === id && (i.v || 0) === (v || 0)
@@ -21,6 +31,9 @@ interface Ctx {
   /** Mã giảm giá khách đã nhập (giữ qua giỏ → thanh toán). Server luôn kiểm tra lại. */
   coupon: string
   setCoupon: (code: string) => void
+  /** Quà ngẫu nhiên đang giữ (null = chưa có / đã dùng). */
+  gift: GiftClaim | null
+  setGift: (g: GiftClaim | null) => void
   add: (id: number, qty?: number, v?: number) => void
   /** Thêm nhiều món một lần (gói mua kèm). Món số chỉ 1 bản. */
   addMany: (list: { id: number; qty?: number; digital?: boolean; v?: number }[]) => void
@@ -37,15 +50,18 @@ const clean = (raw: unknown): CartItem[] => Array.isArray(raw)
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [coupon, setCouponState] = useState('')
+  const [gift, setGiftState] = useState<GiftClaim | null>(null)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     try { setItems(clean(JSON.parse(localStorage.getItem(KEY) ?? '[]'))) } catch { /* giỏ hỏng → bỏ */ }
     setCouponState(localStorage.getItem(COUPON_KEY) ?? '')
+    try { setGiftState(cleanGift(JSON.parse(localStorage.getItem(GIFT_KEY) ?? 'null'))) } catch { /* bỏ */ }
     setReady(true)
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEY) try { setItems(clean(JSON.parse(e.newValue ?? '[]'))) } catch { /* bỏ */ }
       if (e.key === COUPON_KEY) setCouponState(e.newValue ?? '')
+      if (e.key === GIFT_KEY) try { setGiftState(cleanGift(JSON.parse(e.newValue ?? 'null'))) } catch { /* bỏ */ }
     }
     window.addEventListener('storage', onStorage) // đồng bộ nhiều tab
     return () => window.removeEventListener('storage', onStorage)
@@ -61,6 +77,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (c) localStorage.setItem(COUPON_KEY, c); else localStorage.removeItem(COUPON_KEY)
   }, [])
 
+  const setGift = useCallback((g: GiftClaim | null) => {
+    setGiftState(g)
+    if (g) localStorage.setItem(GIFT_KEY, JSON.stringify(g)); else localStorage.removeItem(GIFT_KEY)
+  }, [])
+
   const value = useMemo<Ctx>(() => {
     const put = (list: CartItem[], id: number, qty: number, v?: number, digital?: boolean) => {
       const cur = list.find((i) => same(i, id, v))
@@ -69,7 +90,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return cur ? list.map((i) => (same(i, id, v) ? { ...row, qty: q(i.qty + qty) } : i)) : [...list, row]
     }
     return {
-      items, ready, coupon, setCoupon,
+      items, ready, coupon, setCoupon, gift, setGift,
       count: items.reduce((n, i) => n + i.qty, 0),
       add: (id, qty = 1, v) => {
         track('add_to_cart', { currency: 'VND', items: [{ item_id: String(id), quantity: qty, item_variant: v ? String(v) : undefined }] })
@@ -85,7 +106,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       remove: (id, v) => commit(items.filter((i) => !same(i, id, v))),
       clear: () => { commit([]); setCoupon('') },
     }
-  }, [items, ready, coupon, setCoupon, commit])
+  }, [items, ready, coupon, setCoupon, gift, setGift, commit])
 
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>
 }

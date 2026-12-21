@@ -38,6 +38,22 @@ export function CouponBox({ data }: { data: Priced }) {
   )
 }
 
+/** Dòng "Quà tặng" trong bảng tổng: quà đang giữ đã gắn vào đơn, hoặc lý do chưa dùng được. Quà hết hạn/đã dùng → tự bỏ. */
+export function GiftRow({ data }: { data: Priced }) {
+  const { gift, setGift } = useCart()
+  const g = data.gift
+  const stale = !!(g && gift && g.token === gift.token && g.status !== 'open')
+  useEffect(() => { if (stale) setGift(null) }, [stale, setGift])
+  if (!g || !gift || g.token !== gift.token || stale) return null
+  if (g.problem) return (
+    <div className="gift-line off"><Icon name="gift" /><span><b>Quà: {g.name}</b><small>{g.problem}</small></span></div>
+  )
+  return (
+    <div className="row gift-line"><span><Icon name="gift" /> Quà tặng: <b>{g.name}</b>{g.kind === 'item' && <small>Gửi kèm trong hộp hàng</small>}</span>
+      <b>{g.discount ? `−${formatVnd(g.discount)}` : '0 đ'}</b></div>
+  )
+}
+
 /** Dòng "Giảm giá" trong bảng tổng. */
 export function DiscountRow({ data }: { data: Pick<Priced, 'discount' | 'coupon'> }) {
   if (!data.discount) return null

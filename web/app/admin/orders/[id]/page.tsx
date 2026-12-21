@@ -68,6 +68,7 @@ export default function OrderDetail() {
             ))}
             <tr><td colSpan={4}>Vận chuyển</td><td style={{ textAlign: 'right' }}>{formatVnd(Number(o.shipping_fee))}</td></tr>
             {Number(o.discount) > 0 && <tr><td colSpan={4}>Giảm giá — mã <b>{o.coupon_code}</b></td><td style={{ textAlign: 'right' }}>−{formatVnd(Number(o.discount))}</td></tr>}
+            {!!o.gift_name && <tr className="gift-row"><td colSpan={4}>Quà tặng ngẫu nhiên: <b>{o.gift_name}</b>{Number(o.gift_discount) > 0 ? '' : ' (quà hiện vật — nhớ gửi kèm)'}</td><td style={{ textAlign: 'right' }}>{Number(o.gift_discount) > 0 ? `−${formatVnd(Number(o.gift_discount))}` : '0 đ'}</td></tr>}
             <tr><td colSpan={4}><b>Tổng</b></td><td style={{ textAlign: 'right' }}><b>{formatVnd(Number(o.total))}</b></td></tr>
           </tbody></table></div>
           <h3 style={{ marginTop: 20 }}>Khách hàng</h3>

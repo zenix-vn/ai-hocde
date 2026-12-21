@@ -1,9 +1,12 @@
 'use client'
 
+import { useRef, useState } from 'react'
+import { call } from '@/lib/client-api'
+
 export interface Field {
   name: string
   label: string
-  type: 'text' | 'textarea' | 'html' | 'number' | 'date' | 'checkbox' | 'select' | 'products'
+  type: 'text' | 'textarea' | 'html' | 'number' | 'date' | 'checkbox' | 'select' | 'products' | 'image'
   help?: string
   required?: boolean
   pattern?: string
@@ -26,6 +29,7 @@ export function FieldInput({ f, value, onChange, form }: { f: Field; value: unkn
       </label>
     )
   if (f.type === 'products') return <ProductPicker f={f} value={String(v)} onChange={onChange} form={form} help={help} />
+  if (f.type === 'image') return <ImageField f={f} value={String(v)} onChange={onChange} form={form} help={help} />
   if (f.type === 'select')
     return (
       <label>{f.label}
@@ -76,6 +80,38 @@ function ProductPicker({ f, value, onChange, form, help }: { f: Field; value: st
         <option value="">+ Thêm {f.pick ?? 'sản phẩm'}…</option>
         {rest.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
+      {help}
+    </div>
+  )
+}
+
+/** Ô ảnh: dán đường dẫn hoặc tải ảnh lên (/api/admin/uploads → /uploads/…), có xem trước. */
+function ImageField({ f, value, onChange, form, help }: { f: Field; value: string; onChange: (v: unknown) => void; form?: string; help: React.ReactNode }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  async function up(file: File | undefined) {
+    if (!file) return
+    const fd = new FormData()
+    fd.set('file', file)
+    setBusy(true); setErr('')
+    try { onChange((await call<{ url: string }>('/api/admin/uploads', { method: 'POST', body: fd, admin: true })).url) }
+    catch (e) { setErr((e as Error).message) }
+    finally { setBusy(false); if (input.current) input.current.value = '' }
+  }
+  return (
+    <div className="img-field">
+      <label>{f.label}
+        <input form={form} type="text" value={value} placeholder="/uploads/… hoặc https://…" onChange={(e) => onChange(e.target.value)} />
+      </label>
+      <div className="img-field-row">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {value && <img src={value} alt="" />}
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Đang tải…' : value ? 'Đổi ảnh' : 'Tải ảnh lên'}</button>
+        {value && <button type="button" className="linkbtn danger" onClick={() => onChange('')}>Bỏ ảnh</button>}
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => up(e.target.files?.[0])} />
+      </div>
+      {err && <small className="err">{err}</small>}
       {help}
     </div>
   )

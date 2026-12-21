@@ -28,6 +28,8 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },
     { href: '/admin/categories', label: 'Danh mục', icon: 'tag' },
     { href: '/admin/coupons', label: 'Mã giảm giá', icon: 'money' },
+    { href: '/admin/gifts', label: 'Quà tặng', icon: 'gift' },
+    { href: '/admin/popups', label: 'Popup khuyến mãi', icon: 'popup' },
   ] },
   { group: 'Nội dung', items: [
     { href: '/admin/boards', label: 'Mạch', icon: 'chip' },

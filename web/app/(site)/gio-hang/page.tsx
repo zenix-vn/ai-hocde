@@ -7,7 +7,7 @@ import Crumb from '@/components/Crumb'
 import { SellerMini } from '@/components/Seller'
 import { useSeller } from '@/components/SellerContext'
 import CartCross from '@/components/CartCross'
-import { CouponBox, DiscountRow } from '@/components/Coupon'
+import { CouponBox, DiscountRow, GiftRow } from '@/components/Coupon'
 import { lineKey } from '@/components/Cart'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { resolveIcon } from '@/lib/icons'
@@ -61,6 +61,7 @@ export default function CartPage() {
                 <p className="muted small">Mua thêm {formatVnd(data!.free_ship_over - data!.subtotal)} để được miễn phí vận chuyển.</p>
               )}
               <DiscountRow data={data!} />
+              <GiftRow data={data!} />
               <div className="row total"><span>Tổng cộng</span><b>{formatVnd(data!.total)}</b></div>
               <CouponBox data={data!} />
               {blocked

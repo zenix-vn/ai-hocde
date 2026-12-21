@@ -78,6 +78,7 @@ export const ICONS: Record<string, string> = {
   cart: `<path d="M3 4h2.5l2.2 11h10.2l2-8H6.2"/><circle cx="9.5" cy="19.2" r="1.4"/><circle cx="16.8" cy="19.2" r="1.4"/>`,
   cube: `<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>${dot(8, 14.6)}`,
   tag: `<path d="M3.5 12.2V4.5a1 1 0 011-1h7.7l8.3 8.3a1.5 1.5 0 010 2.1l-6.6 6.6a1.5 1.5 0 01-2.1 0L3.5 12.2z"/>${dot(8, 8, 1.2)}`,
+  gift: `<path d="M4 11h16v9a1 1 0 01-1 1H5a1 1 0 01-1-1v-9zM3 7.5h18V11H3zM12 7.5V21"/><path d="M12 7.5H8.6a2.3 2.3 0 110-4.6c2.4 0 3.4 4.6 3.4 4.6zM12 7.5h3.4a2.3 2.3 0 100-4.6c-2.4 0-3.4 4.6-3.4 4.6z"/>`,
   box: `<path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2L12 3z"/><path d="M4 7.2l8 4.3 8-4.3M12 11.5V21"/>`,
   truck: `<path d="M3 6.5h11v10H3zM14 9.5h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>`,
   qr: `<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18.5 14v.01M14 19v.01M17 19h3.5v1.5M20.5 17v.01"/>`,

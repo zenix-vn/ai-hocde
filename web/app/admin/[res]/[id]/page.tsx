@@ -24,6 +24,8 @@ const QUICK: Record<string, string[]> = {
   articles: ['visible', 'featured', 'category', 'level', 'icon', 'position'],
   parts: ['visible', 'kind', 'price_hint', 'icon', 'position'],
   builds: ['visible', 'featured', 'goal', 'level', 'solder', 'minutes', 'firmware', 'position'],
+  gifts: ['visible', 'kind', 'weight', 'quantity', 'valid_hours', 'position'],
+  popups: ['visible', 'pages', 'starts_at', 'ends_at', 'delay', 'every_days', 'position'],
 }
 
 /** Khối phụ bên dưới form chính (để nhảy nhanh tới). */

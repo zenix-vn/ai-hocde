@@ -45,6 +45,10 @@ export default function List() {
     const v = r[col]
     if (col === 'visible') return v ? <span className="badge on">Hiện</span> : <span className="badge">Ẩn</span>
     if (col === 'price' || col === 'price_hint') return Number(v) > 0 ? formatVnd(Number(v)) : '—'
+    // eslint-disable-next-line @next/next/no-img-element
+    if (col === 'image') return v ? <img className="adm-thumb" src={String(v)} alt="" /> : null
+    if (col === 'value' && res === 'gifts') return r.kind === 'percent' ? `${v}%` : r.kind === 'item' ? '—' : r.kind === 'ship' && !Number(v) ? 'Miễn phí' : formatVnd(Number(v))
+    if (col === 'quantity' && res === 'gifts') return Number(v) > 0 ? String(v) : 'Không giới hạn'
     if (col === 'solder' || col === 'featured') return v ? 'Có' : '—'
     if (col === 'kind' && res === 'menu') return v === 'boards' ? 'Tự liệt kê mạch' : 'Liên kết'
     if (col === 'label' && r.parent_id) return `↳ ${v}`

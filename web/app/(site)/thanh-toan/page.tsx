@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { usePriced } from '@/components/usePriced'
-import { CouponBox, DiscountRow } from '@/components/Coupon'
+import { CouponBox, DiscountRow, GiftRow } from '@/components/Coupon'
 import { lineKey } from '@/components/Cart'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
@@ -77,7 +77,10 @@ export default function Checkout() {
     }
     setBusy(true); setError('')
     try {
-      const r = await call<{ code: string }>('/api/shop/checkout', { method: 'POST', json: { ...f, payment_method: method, items: cart.items, coupon: data?.coupon?.code ?? '' } })
+      // Quà đang giữ: chỉ gửi khi dùng được cho đơn này (chưa dùng được thì giữ lại cho lần sau).
+      const giftTok = data?.gift && !data.gift.problem && data.gift.token === cart.gift?.token ? data.gift.token : ''
+      const r = await call<{ code: string }>('/api/shop/checkout', { method: 'POST', json: { ...f, payment_method: method, items: cart.items, coupon: data?.coupon?.code ?? '', gift: giftTok } })
+      if (giftTok) cart.setGift(null)
       track('purchase', { transaction_id: r.code, currency: 'VND', value: total, shipping: data?.shipping_fee ?? 0, coupon: data?.coupon?.code, payment_type: method, items: gaItems(lines) })
       try { localStorage.setItem(SHIP_KEY, JSON.stringify(pick(f))) } catch {}
       cart.clear()
@@ -130,6 +133,7 @@ export default function Checkout() {
             <div className="row"><span>Tạm tính</span><b>{formatVnd(data!.subtotal)}</b></div>
             {!digital && <div className="row"><span>Vận chuyển</span><b>{data!.shipping_fee ? formatVnd(data!.shipping_fee) : 'Miễn phí'}</b></div>}
             <DiscountRow data={data!} />
+            <GiftRow data={data!} />
             <div className="row total"><span>Tổng cộng</span><b>{priceLabel(data!.total)}</b></div>
             <CouponBox data={data!} />
             <button className="btn btn-primary btn-block btn-lg" disabled={busy || blocked || noBank}>{busy ? 'Đang gửi…' : free && digital ? 'Nhận firmware' : 'Đặt hàng'}</button>

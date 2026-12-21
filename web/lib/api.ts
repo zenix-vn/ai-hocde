@@ -16,6 +16,8 @@ export interface MenuItem extends Row {
 export interface Site {
   settings: Record<string, string>
   menu: MenuItem[]
+  /** Hộp quà + popup khuyến mãi đang chạy (null = tắt). */
+  promo?: { gift: import('@/components/Promo').GiftConf | null; popup: import('@/components/Promo').PopupConf | null }
 }
 
 /** GET JSON từ API; 404 → null, lỗi khác → throw (Next hiển thị trang lỗi). */
