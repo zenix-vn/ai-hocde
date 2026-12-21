@@ -3,17 +3,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { call } from '@/lib/client-api'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
+import ChatHistory from '@/components/admin/ChatHistory'
 
 interface Stat { n: number; cost: number }
 interface Cfg {
   enabled: string; model: string; name: string; greeting: string; suggest: string; prompt: string
-  max_tokens: string; ip_daily: string; budget_day: string; usd_vnd: string
+  max_tokens: string; ip_daily: string; budget_day: string; usd_vnd: string; human_url: string; human_label: string; teaser: string
   key_set: boolean; key_hint?: string; ready: boolean; prompt_tokens: number; prompt_chars: number
   stats: { today: Stat; d7: Stat; d30: Stat; errors7: number }
 }
 interface Model { id: string; name: string; in: number; out: number; ctx: number; free: boolean; created: number }
-interface Log { id: number; sid: string; ip: string; path: string; question: string; answer: string; model: string
-  tokens_in: number; tokens_out: number; cost: number; error: string; ms: number; created_at: string }
 interface KeyInfo { label?: string; usage?: number; usage_daily?: number; usage_monthly?: number; limit?: number | null; limit_remaining?: number | null; is_free_tier?: boolean }
 
 const OUT_TOKENS = 350 // ước lượng độ dài một câu trả lời
@@ -23,7 +22,6 @@ const usd = (n: number) => (n === 0 ? '$0' : n < 0.01 ? `$${n.toFixed(4)}` : `$$
 const vnd = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} đ`
 const per1m = (n: number) => (n === 0 ? 'Miễn phí' : `$${n < 1 ? n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') : n.toFixed(2)}`)
 const ctxK = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n % 1e6 ? 1 : 0)}M` : `${Math.round(n / 1000)}K`)
-const when = (s: string) => { const d = new Date(s); return isNaN(+d) ? s : d.toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }
 
 export default function ChatAdmin() {
   const { toast, confirm } = useUi()
@@ -41,17 +39,17 @@ export default function ChatAdmin() {
   const [test, setTest] = useState('Kit nào phù hợp cho người mới bắt đầu?')
   const [testRes, setTestRes] = useState<{ answer: string; tokens_in: number; tokens_out: number; cost: number; ms: number; model: string } | null>(null)
   const [testing, setTesting] = useState(false)
-  const [logs, setLogs] = useState<Log[] | null>(null)
+  const [histRev, setHistRev] = useState(0)
   const [ctxText, setCtxText] = useState<string | null>(null)
 
   const load = () => call<Cfg>('/api/admin/chat', { admin: true }).then(setC).catch((e) => setErr(e.message))
-  const loadLogs = () => call<{ rows: Log[] }>('/api/admin/chat/logs', { admin: true }).then((r) => setLogs(r.rows)).catch(() => setLogs([]))
+  const loadLogs = () => setHistRev((x) => x + 1)
   const loadModels = (refresh = false) => {
     setMErr('')
     call<{ models: Model[] }>(`/api/admin/chat/models${refresh ? '?refresh=1' : ''}`, { admin: true })
       .then((r) => setModels(r.models)).catch((e) => setMErr(e.message))
   }
-  useEffect(() => { load(); loadLogs(); loadModels() }, [])
+  useEffect(() => { load(); loadModels() }, [])
 
   const rate = Number(c?.usd_vnd) || 26000
   const inTok = (c?.prompt_tokens ?? 3000) + HISTORY_TOKENS
@@ -76,7 +74,8 @@ export default function ChatAdmin() {
     try {
       const body: Record<string, unknown> = {
         enabled: c.enabled, model: c.model, name: c.name, greeting: c.greeting, suggest: c.suggest, prompt: c.prompt,
-        max_tokens: c.max_tokens, ip_daily: c.ip_daily, budget_day: c.budget_day, usd_vnd: c.usd_vnd, ...extra,
+        max_tokens: c.max_tokens, ip_daily: c.ip_daily, budget_day: c.budget_day, usd_vnd: c.usd_vnd,
+        human_url: c.human_url, human_label: c.human_label, teaser: c.teaser, ...extra,
       }
       if (key.trim()) body.key = key.trim()
       const r = await call<{ warn?: string }>('/api/admin/chat', { method: 'PUT', json: body, admin: true })
@@ -99,10 +98,6 @@ export default function ChatAdmin() {
       setTestRes(await call('/api/admin/chat/test', { method: 'POST', json: { question: test }, admin: true }))
       loadLogs(); load()
     } catch (e) { toast('warn', (e as Error).message) } finally { setTesting(false) }
-  }
-  async function clearLogs() {
-    if (!(await confirm({ title: 'Xoá toàn bộ lịch sử hỏi đáp?', text: 'Thống kê chi phí cũng được tính lại từ đầu.', ok: 'Xoá', danger: true }))) return
-    await call('/api/admin/chat/logs', { method: 'DELETE', admin: true }); loadLogs(); load()
   }
   const status = c.ready ? <span className="badge on">Đang hiện trên site</span>
     : c.enabled === '1' ? <span className="badge new">Bật nhưng thiếu {!c.key_set ? 'API key' : 'model'}</span>
@@ -204,6 +199,13 @@ export default function ChatAdmin() {
           <label>Lời chào<textarea rows={2} value={c.greeting} onChange={(e) => set('greeting', e.target.value)} /></label>
         </div>
         <label>Câu hỏi gợi ý (mỗi dòng một câu, hiện dưới lời chào)<textarea rows={3} value={c.suggest} onChange={(e) => set('suggest', e.target.value)} /></label>
+        <label>Thẻ chào hiện cạnh bong bóng (sau 5 giây, mỗi phiên một lần; để trống = không hiện)<textarea rows={2} value={c.teaser} onChange={(e) => set('teaser', e.target.value)} /></label>
+        <div className="adm-form-grid">
+          <label>Link hỗ trợ trực tiếp (nhân viên)
+            <input type="text" placeholder="https://m.me/Zin100Authentic" value={c.human_url} onChange={(e) => set('human_url', e.target.value)} />
+            <small className="hint">Link Messenger của fanpage: <code>https://m.me/&lt;tên-trang&gt;</code> (mở thẳng khung chat). Khách đòi gặp nhân viên hoặc AI không giải quyết được → hiện nút này. Để trống = tắt.</small></label>
+          <label>Chữ trên nút<input type="text" value={c.human_label} onChange={(e) => set('human_label', e.target.value)} /></label>
+        </div>
         <label>Hướng dẫn thêm cho AI (tuỳ chọn)
           <textarea rows={5} placeholder={'VD: Giờ làm việc 8h–21h. Giao hàng nội thành Hà Nội trong ngày. Khi khách hỏi bảo hành thì trả lời: …'} value={c.prompt} onChange={(e) => set('prompt', e.target.value)} />
           <small className="hint">AI đã tự biết sản phẩm, giá, tồn kho, phân loại, mạch, firmware, hỏi đáp và các trang hướng dẫn (cập nhật mỗi phút). Ở đây chỉ cần thêm điều chưa có trên site.</small>
@@ -229,30 +231,7 @@ export default function ChatAdmin() {
         )}
       </div>
 
-      <div className="card adm-form">
-        <div className="adm-card-h"><h3>Khách đã hỏi gì</h3>
-          <span className="ai-row"><button type="button" className="btn btn-sm" onClick={loadLogs}><Icon n="refresh" />Tải lại</button>
-            {logs && logs.length > 0 && <button type="button" className="btn btn-sm btn-danger" onClick={clearLogs}><Icon n="trash" />Xoá lịch sử</button>}</span></div>
-        {!logs && <Skeleton rows={3} />}
-        {logs && logs.length === 0 && <p className="hint">Chưa có câu hỏi nào.</p>}
-        {logs && logs.length > 0 && (
-          <ul className="ai-logs">
-            {logs.map((l) => (
-              <li key={l.id} className={l.error ? 'err' : ''}>
-                <details>
-                  <summary>
-                    <span className="ai-q">{l.question}</span>
-                    <span className="ai-meta">{when(l.created_at)}{l.path && <> · {l.path}</>} · {l.error ? <span className="badge err">lỗi</span> : usd(l.cost)}</span>
-                  </summary>
-                  {l.answer && <div className="ai-answer">{l.answer}</div>}
-                  {l.error && <p className="hint warn">{l.error}</p>}
-                  <small className="hint">{l.model} · {l.tokens_in} → {l.tokens_out} token · {(l.ms / 1000).toFixed(1)} giây · khách #{l.ip}{l.sid && <> · phiên {l.sid.slice(0, 8)}</>}</small>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <ChatHistory key={histRev} rate={rate} onChanged={load} />
 
       {ctxText !== null && (
         <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Dữ liệu AI đang dùng" onClick={(e) => { if (e.target === e.currentTarget) setCtxText(null) }}>

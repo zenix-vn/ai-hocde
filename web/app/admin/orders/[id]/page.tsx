@@ -8,6 +8,7 @@ import { formatVnd } from '@/lib/text'
 import { STATUS_LABEL } from '@/lib/status'
 import { Flash } from '@/components/admin/Shell'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
+import { SpxPanel } from '@/components/admin/Spx'
 
 type O = Record<string, string | number>
 interface Item { id: number; name: string; sku: string; price: number; qty: number; firmware_id: number | null }
@@ -17,12 +18,13 @@ export default function OrderDetail() {
   const [o, setO] = useState<O | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [note, setNote] = useState('')
+  const [trackUrl, setTrackUrl] = useState('')
   const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null)
   const { toast, confirm } = useUi()
 
   const load = useCallback(() => {
-    call<{ order: O; items: Item[] }>(`/api/admin/orders/${id}`, { admin: true })
-      .then((d) => { setO(d.order); setItems(d.items); setNote(String(d.order.admin_note ?? '')) })
+    call<{ order: O; items: Item[]; tracking_url: string }>(`/api/admin/orders/${id}`, { admin: true })
+      .then((d) => { setO(d.order); setItems(d.items); setNote(String(d.order.admin_note ?? '')); setTrackUrl(d.tracking_url ?? '') })
       .catch((e) => setMsg({ kind: 'warn', text: e.message }))
   }, [id])
   useEffect(load, [load])
@@ -38,6 +40,7 @@ export default function OrderDetail() {
   if (!o) return msg ? <Flash kind="warn">{msg.text}</Flash> : <Skeleton />
   const cancelled = o.status === 'cancelled'
   const digital = items.some((i) => i.firmware_id)
+  const physical = items.some((i) => !i.firmware_id)
   const paid = o.payment_status === 'paid'
   return (
     <>
@@ -70,7 +73,7 @@ export default function OrderDetail() {
           <h3 style={{ marginTop: 20 }}>Khách hàng</h3>
           <p>
             {o.customer_name} · <a href={`tel:${o.phone}`}>{o.phone}</a>{o.email ? ` · ${o.email}` : ''}<br />
-            {o.address ? <>{o.address}{o.province ? `, ${o.province}` : ''}</> : <span className="muted">Không có địa chỉ (đơn sản phẩm số)</span>}
+            {o.address ? <>{[o.address, o.ward, o.province].filter(Boolean).join(', ')}</> : <span className="muted">Không có địa chỉ (đơn sản phẩm số)</span>}
           </p>
           {o.note && <p className="muted">Ghi chú của khách: {o.note}</p>}
         </div>
@@ -93,6 +96,10 @@ export default function OrderDetail() {
             : <button className={`btn btn-sm ${digital ? 'btn-primary' : 'btn-ghost'}`} onClick={() => patch({ payment_status: 'paid' }, digital ? 'Đã kích hoạt link tải cho khách.' : 'Đã cập nhật thanh toán.')}>
               {digital ? '✓ Xác nhận đã nhận tiền & kích hoạt tải' : 'Đánh dấu đã thu tiền'}
             </button>)}
+          {physical && !cancelled && (
+            <SpxPanel key={`${o.spx_tracking}|${o.updated_at}`} id={id} trackUrl={trackUrl} onChange={load}
+              o={{ code: o.code, status: String(o.status), spx_exported_at: String(o.spx_exported_at ?? ''), spx_created_at: String(o.spx_created_at ?? ''), spx_tracking: String(o.spx_tracking ?? '') }} />
+          )}
           <label>Ghi chú nội bộ<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <button className="btn btn-primary btn-sm" onClick={() => patch({ admin_note: note }, 'Đã lưu ghi chú.')}>Lưu ghi chú</button>
         </aside>

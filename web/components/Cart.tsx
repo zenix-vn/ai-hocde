@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Icon } from './Icon'
 import { useAddons } from './addonCtx'
+import { track } from '@/lib/ga'
 import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
@@ -70,8 +71,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return {
       items, ready, coupon, setCoupon,
       count: items.reduce((n, i) => n + i.qty, 0),
-      add: (id, qty = 1, v) => commit(put(items, id, qty, v)),
+      add: (id, qty = 1, v) => {
+        track('add_to_cart', { currency: 'VND', items: [{ item_id: String(id), quantity: qty, item_variant: v ? String(v) : undefined }] })
+        commit(put(items, id, qty, v))
+      },
       addMany: (list) => {
+        track('add_to_cart', { currency: 'VND', items: list.map((l) => ({ item_id: String(l.id), quantity: l.qty ?? 1, item_variant: l.v ? String(l.v) : undefined })) })
         let next = items
         for (const { id, qty = 1, digital, v } of list) next = put(next, id, qty, v, digital)
         commit(next)

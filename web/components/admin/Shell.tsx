@@ -22,7 +22,7 @@ const ERRORS: Record<string, string> = {
 
 type Item = { href: string; label: string; icon: string; badge?: boolean }
 const NAV: { group: string; items: Item[] }[] = [
-  { group: '', items: [{ href: '/admin', label: 'Tổng quan', icon: 'home' }] },
+  { group: '', items: [{ href: '/admin', label: 'Tổng quan', icon: 'home' }, { href: '/admin/thong-ke', label: 'Thống kê truy cập', icon: 'chart' }] },
   { group: 'Bán hàng', items: [
     { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: true },
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },

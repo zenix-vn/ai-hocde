@@ -11,7 +11,7 @@ import Crumb from '@/components/Crumb'
 import { bankName, vietqrUrl } from '@/lib/vietqr'
 import { STATUS_LABEL } from '@/lib/status'
 
-interface Order { code: string; status: string; customer_name: string; phone: string; address: string; province: string; note: string; payment_method: string; payment_status: string; subtotal: number; shipping_fee: number; discount?: number; coupon_code?: string; total: number; created_at: string }
+interface Order { code: string; status: string; customer_name: string; phone: string; address: string; ward?: string; province: string; note: string; payment_method: string; payment_status: string; subtotal: number; shipping_fee: number; discount?: number; coupon_code?: string; total: number; created_at: string; spx_tracking?: string }
 interface Pay { method: 'cod' | 'bank' | 'free'; bank_bin?: string; account_no?: string; account_name?: string; amount?: number; note?: string; paid?: boolean }
 
 export default function OrderPage() {
@@ -19,7 +19,7 @@ export default function OrderPage() {
   const sp = useSearchParams()
   const phone = sp.get('phone') ?? ''
   const isNew = sp.get('new') === '1'
-  const [data, setData] = useState<{ order: Order; items: { name: string; price: number; qty: number; firmware_id: number }[]; payment: Pay; digital: boolean; entitled: boolean; claimed: boolean; deliver?: Deliver[] } | null>(null)
+  const [data, setData] = useState<{ order: Order; items: { name: string; price: number; qty: number; firmware_id: number }[]; payment: Pay; digital: boolean; entitled: boolean; claimed: boolean; deliver?: Deliver[]; tracking_url?: string } | null>(null)
   const [err, setErr] = useState('')
   const [claiming, setClaiming] = useState(false)
 
@@ -54,7 +54,10 @@ export default function OrderPage() {
           : <div className="callout"><b>Đặt hàng thành công!</b> {digital ? 'Hãy chuyển khoản theo mã QR bên dưới — link tải sẽ hiện ngay trên trang này khi cửa hàng xác nhận đã nhận tiền.' : 'Chúng tôi sẽ liên hệ xác nhận qua số điện thoại của bạn.'} Hãy lưu lại mã đơn bên dưới.</div>)}
         <h1>Đơn hàng <span>{o.code}</span></h1>
         <div className="chips"><span className="chip">{STATUS_LABEL[o.status] ?? o.status}</span>
-          <span className="chip">{o.payment_method === 'free' ? 'Miễn phí' : o.payment_method === 'bank' ? (o.payment_status === 'paid' ? 'Đã chuyển khoản' : 'Chờ chuyển khoản') : 'Thanh toán khi nhận hàng'}</span></div>
+          <span className="chip">{o.payment_method === 'free' ? 'Miễn phí' : o.payment_method === 'bank' ? (o.payment_status === 'paid' ? 'Đã chuyển khoản' : 'Chờ chuyển khoản') : 'Thanh toán khi nhận hàng'}</span>
+          {o.spx_tracking && o.status !== 'cancelled' && (data.tracking_url
+            ? <a className="chip" href={data.tracking_url} target="_blank" rel="noreferrer">SPX Express · mã vận đơn <b>{o.spx_tracking}</b> ↗</a>
+            : <span className="chip">SPX Express · mã vận đơn <b>{o.spx_tracking}</b></span>)}</div>
       </div></div>
       <section className="tight"><div className="wrap cart-grid">
         <div>
@@ -93,7 +96,7 @@ export default function OrderPage() {
         </div>
         <aside className="card sum-box">
           <h3>{o.address ? 'Giao đến' : 'Khách hàng'}</h3>
-          <p>{o.customer_name}<br />{o.phone}{o.address && <><br />{o.address}{o.province ? `, ${o.province}` : ''}</>}</p>
+          <p>{o.customer_name}<br />{o.phone}{o.address && <><br />{[o.address, o.ward, o.province].filter(Boolean).join(', ')}</>}</p>
           {o.note && <p className="muted small">Ghi chú: {o.note}</p>}
           <div className="row"><span>Tạm tính</span><b>{formatVnd(o.subtotal)}</b></div>
           {o.address && <div className="row"><span>Vận chuyển</span><b>{o.shipping_fee ? formatVnd(o.shipping_fee) : 'Miễn phí'}</b></div>}

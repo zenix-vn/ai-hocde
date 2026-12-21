@@ -120,7 +120,6 @@
   .hist::backdrop { background: rgba(5, 8, 15, .55); backdrop-filter: blur(2px); }
   .hist-in { position: fixed; right: 0; top: 0; bottom: 0; width: min(480px, 100%); background: var(--bg); border-left: 1px solid var(--border);
     display: flex; flex-direction: column; box-shadow: var(--shadow-lg); animation: hist-in .2s ease-out; }
-  @keyframes hist-in { from { transform: translateX(30px); opacity: 0; } }
   .hist-in header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
   .hist-in header small { color: var(--text-3); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
   .hist-in header h3 { margin: 0; }
@@ -148,3 +147,5 @@
   .ord-foot .i { width: 18px; height: 18px; color: var(--text-3); }
   .fw-got { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: .94rem; }
 }
+
+@keyframes hist-in { from { transform: translateX(30px); opacity: 0; } }

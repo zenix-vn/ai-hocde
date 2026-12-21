@@ -2,18 +2,36 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePriced } from '@/components/usePriced'
 import { CouponBox, DiscountRow } from '@/components/Coupon'
 import { lineKey } from '@/components/Cart'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
+import VnAddress, { type VnAddr } from '@/components/VnAddress'
 import { call } from '@/lib/client-api'
+import { gaItems, track } from '@/lib/ga'
 import { formatVnd, priceLabel } from '@/lib/text'
+
+const SHIP_KEY = 'aihd-ship'
+const SHIP_FIELDS = ['name', 'phone', 'email', 'address', 'province', 'ward', 'province_code', 'ward_code'] as const
+function pick(v: Record<string, unknown>) {
+  const o: Record<string, string | number> = {}
+  for (const k of SHIP_FIELDS) if (typeof v[k] === (k.endsWith('_code') ? 'number' : 'string')) o[k] = v[k] as string | number
+  return o
+}
 
 export default function Checkout() {
   const router = useRouter()
-  const [f, setF] = useState({ name: '', phone: '', email: '', address: '', province: '', note: '' })
+  const [f, setF] = useState({ name: '', phone: '', email: '', address: '', province: '', ward: '', province_code: 0, ward_code: 0, note: '' })
+  const [bad, setBad] = useState<'province' | 'ward' | ''>('')
+  // nhớ thông tin nhận hàng của lần đặt trước (chỉ trên máy này)
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(SHIP_KEY) || 'null')
+      if (v && typeof v === 'object') setF((o) => ({ ...o, ...pick(v) }))
+    } catch {}
+  }, [])
   // SĐT hợp lệ mới gửi kèm để server kiểm tra lượt dùng mã theo SĐT ngay khi xem trước.
   const ph = f.phone.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0')
   const { cart, data, err } = usePriced(/^0\d{9}$/.test(ph) ? ph : '')
@@ -38,13 +56,27 @@ export default function Checkout() {
   const free = total === 0                       // đơn 0đ: không thanh toán, có link tải ngay
   const method = free ? 'free' : digital ? 'bank' : pay
   const noBank = digital && !free && !bank       // bán firmware có phí mà chưa cấu hình ngân hàng
+  const begun = useRef(false)
+  useEffect(() => {
+    if (begun.current || !lines.length) return
+    begun.current = true
+    track('begin_checkout', { currency: 'VND', value: total, coupon: data?.coupon?.code, items: gaItems(lines) })
+  }, [lines, total, data])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (busy || blocked || noBank || cart.items.length === 0) return
+    if (!digital && (!f.province_code || !f.ward_code)) {
+      const which = !f.province_code ? 'province' : 'ward'
+      setBad(which); setError(which === 'province' ? 'Vui lòng chọn tỉnh / thành phố.' : 'Vui lòng chọn phường / xã.')
+      document.querySelectorAll<HTMLInputElement>('.vn-addr [role=combobox]')[which === 'province' ? 0 : 1]?.focus()
+      return
+    }
     setBusy(true); setError('')
     try {
       const r = await call<{ code: string }>('/api/shop/checkout', { method: 'POST', json: { ...f, payment_method: method, items: cart.items, coupon: data?.coupon?.code ?? '' } })
+      track('purchase', { transaction_id: r.code, currency: 'VND', value: total, shipping: data?.shipping_fee ?? 0, coupon: data?.coupon?.code, payment_type: method, items: gaItems(lines) })
+      try { localStorage.setItem(SHIP_KEY, JSON.stringify(pick(f))) } catch {}
       cart.clear()
       router.push(`/don-hang/${r.code}?phone=${encodeURIComponent(f.phone)}&new=1`)
     } catch (ex) {
@@ -71,8 +103,10 @@ export default function Checkout() {
             <label>Số điện thoại<input type="text" required inputMode="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} placeholder="09xxxxxxxx" maxLength={20} /></label>
             <label>Email (không bắt buộc){digital && <small className="help"> — tải lại bất cứ lúc nào bằng mã đơn + SĐT</small>}<input type="text" inputMode="email" autoComplete="email" value={f.email} onChange={set('email')} maxLength={120} /></label>
             {!digital && <>
-              <label>Địa chỉ (số nhà, đường, phường/xã, quận/huyện)<input type="text" required autoComplete="street-address" value={f.address} onChange={set('address')} maxLength={250} /></label>
-              <label>Tỉnh / thành phố<input type="text" autoComplete="address-level1" value={f.province} onChange={set('province')} maxLength={80} /></label>
+              <VnAddress invalid={bad} value={{ province_code: f.province_code, ward_code: f.ward_code, province: f.province, ward: f.ward }}
+                onChange={(v: VnAddr) => { setF((o) => ({ ...o, ...v })); if (bad && (bad === 'province' ? v.province_code : v.ward_code)) { setBad(''); setError('') } }} />
+              <label>Số nhà, tên đường (hoặc thôn, xóm, ấp)<input type="text" required autoComplete="address-line1" value={f.address} onChange={set('address')} placeholder="VD: 12 Nguyễn Trãi" maxLength={250} /></label>
+              <p className="addr-note">Địa chỉ theo đơn vị hành chính mới (2 cấp, từ 01/07/2025): không cần ghi quận/huyện.</p>
             </>}
             <label>Ghi chú<textarea rows={3} value={f.note} onChange={set('note')} maxLength={500} /></label>
             <h3>Thanh toán</h3>

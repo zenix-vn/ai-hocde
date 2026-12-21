@@ -48,6 +48,7 @@ export const ICONS: Record<string, string> = {
   close: `<path d="M6 6l12 12M18 6L6 18"/>`,
   chat: `<path d="M4.5 6.5a2.5 2.5 0 012.5-2.5h10a2.5 2.5 0 012.5 2.5v7a2.5 2.5 0 01-2.5 2.5H10l-4.2 3.6V16h-.3a1 1 0 01-1-1V6.5z"/>${dot(9, 10)}${dot(12, 10)}${dot(15, 10)}`,
   send: `<path d="M4.5 12L20 4.5 15.5 20l-3.2-6.3L4.5 12z"/><path d="M12.3 13.7L20 4.5"/>`,
+  messenger: `<path d="M12 3.5c-4.8 0-8.5 3.5-8.5 8 0 2.5 1.1 4.7 3 6.2v3l2.8-1.6c.9.3 1.8.4 2.7.4 4.8 0 8.5-3.5 8.5-8s-3.7-8-8.5-8z"/><path d="M7.8 13.6l2.9-3.1 2 1.9 3.5-3.1-2.9 3.1-2-1.9-3.5 3.1z" fill="currentColor"/>`,
   stop: `<rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/>`,
   plus: `<path d="M12 5v14M5 12h14"/>`,
   minus: `<path d="M5 12h14"/>`,

@@ -9,6 +9,7 @@ import Crumb from '@/components/Crumb'
 import ProductCard, { Price } from '@/components/ProductCard'
 import { AddToCart } from '@/components/Cart'
 import Bundle from '@/components/Bundle'
+import TrackView from '@/components/TrackView'
 import { AddonList, AddonScope } from '@/components/Addons'
 import { ProductGallery, VariantBuy, VariantScope, type Variant } from '@/components/Variants'
 import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
@@ -58,6 +59,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   return (
     <main id="main">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <TrackView event="view_item" params={{ currency: 'VND', value: Number(p.price), items: [{ item_id: String(p.id), item_name: String(p.name), item_category: p.category_name || undefined, price: Number(p.price) }] }} />
       <div className="page-head">
         <div className="wrap">
           <Crumb items={[

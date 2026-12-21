@@ -240,3 +240,24 @@
   .add-row.buy .btn-buy { font-weight: 800; }
   @media (max-width: 480px) { .add-row.buy .qty { flex: 1 0 100%; justify-content: center; } }
 }
+
+/* ───────── địa chỉ 2 cấp: Tỉnh/TP → Phường/xã (VnAddress) ───────── */
+.site {
+  .vn-addr { display: grid; gap: 18px; }
+  .vn-addr .err { margin: 0; }
+  .combo { display: grid; gap: 7px; position: relative; scroll-margin-top: 140px; }
+  .combo > label { display: block; font-weight: 600; font-size: .9rem; }
+  .combo .help { font-weight: 400; color: var(--text-3); }
+  .combo-box { position: relative; }
+  .combo-box input[type=text] { padding-right: 40px; font-weight: 600; }
+  .combo-box input:disabled { opacity: .6; cursor: not-allowed; }
+  .combo.invalid input[type=text] { border-color: var(--bad); }
+  .combo-chev { position: absolute; right: 13px; top: 50%; width: 18px; height: 18px; color: var(--text-3); pointer-events: none; vertical-align: 0; transform: translateY(-50%); transition: transform .15s; }
+  .combo.open .combo-chev { transform: translateY(-50%) rotate(180deg); }
+  .combo-list { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 6px 0 0; padding: 6px; list-style: none; max-height: min(320px, 50vh); overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--r); box-shadow: var(--shadow-lg); }
+  .combo-list li { padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: .93rem; color: var(--text-2); }
+  .combo-list li.act { background: var(--surface-2); color: var(--text); }
+  .combo-list li.sel { color: var(--accent); font-weight: 600; }
+  .combo-list li.combo-empty { cursor: default; color: var(--text-3); font-size: .86rem; }
+  .addr-note { margin: -8px 0 0; font-size: .82rem; color: var(--text-3); }
+}

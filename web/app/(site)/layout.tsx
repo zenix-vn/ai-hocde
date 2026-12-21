@@ -6,6 +6,7 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { CartProvider } from '@/components/Cart'
 import ChatBubble from '@/components/ChatBubble'
+import Script from 'next/script'
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [site, cats] = await Promise.all([getSite(), api<{ categories: Row[] }>('/api/shop/categories').catch(() => null)])
@@ -14,6 +15,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const name = s.site_name ?? 'AI Học Dễ'
   const shopOn = s.shop_enabled !== '0'
   const chatOn = s.chat_on === '1'
+  const gaId = /^G-[A-Z0-9]{4,20}$/.test(s.ga_id ?? '') ? s.ga_id : ''
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Organization', name, url: 'https://ai.hocde.vn', parentOrganization: { '@type': 'Organization', name: 'hocde.vn', url: 'https://hocde.vn' } },
     { '@context': 'https://schema.org', '@type': 'WebSite', name, url: 'https://ai.hocde.vn', inLanguage: 'vi',
@@ -22,13 +24,18 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <div className="site">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      {gaId && <>
+        <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+        <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gaId}');`}</Script>
+      </>}
       <a className="skip" href="#main">Bỏ qua, tới nội dung chính</a>
       <CartProvider>
         <Header siteName={name} menu={site?.menu ?? []} shopOn={shopOn} categories={categories} />
         {children}
         <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} tagline={s.site_tagline} categories={categories} />
         {chatOn && <ChatBubble name={s.chat_name || 'Trợ lý AI'} greeting={s.chat_greeting ?? ''}
-          suggest={(s.chat_suggest ?? '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5)} />}
+          suggest={(s.chat_suggest ?? '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5)}
+          humanUrl={/^https:\/\//.test(s.chat_human_url ?? '') ? s.chat_human_url : ''} humanLabel={s.chat_human_label || 'Chat với nhân viên'} teaser={s.chat_teaser ?? ''} />}
       </CartProvider>
     </div>
   )
