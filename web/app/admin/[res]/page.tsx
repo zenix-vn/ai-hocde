@@ -7,6 +7,7 @@ import { call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
 import { Flash } from '@/components/admin/Shell'
 import { Empty, Icon, Skeleton, useUi } from '@/components/admin/ui'
+import ProductList from '@/components/admin/ProductList'
 
 interface Schema { key: string; title: string; one: string; list: { name: string; label: string }[] }
 type Row = Record<string, unknown>
@@ -76,6 +77,7 @@ export default function List() {
         <Link className="btn btn-primary" href={`/admin/${res}/new`}><Icon n="plus" />Thêm {schema.one}</Link>
       </div>
       {err && <Flash kind="warn">{err}</Flash>}
+      {res === 'products' ? <ProductList rows={rows} labels={labels} onDelete={del} /> : <>
       {rows.length > 6 && (
         <div className="shop-bar">
           <input className="search" type="search" placeholder={`Tìm trong ${schema.title.toLowerCase()}…`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm kiếm" />
@@ -106,6 +108,7 @@ export default function List() {
           </tbody>
         </table>
       </div>
+      </>}
     </>
   )
 }

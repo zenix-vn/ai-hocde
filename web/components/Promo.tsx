@@ -18,7 +18,7 @@ import { formatVnd } from '@/lib/text'
  */
 
 export interface GiftConf { title: string; lead: string; delay: number; cooldown_days: number }
-export interface PopupConf { id: number; title: string; body: string; image: string; button_label: string; link: string; pages: string; delay: number; every_days: number; updated_at: string }
+export interface PopupConf { id: number; title: string; body: string; image: string; hide_text?: number; button_label: string; link: string; pages: string; delay: number; every_days: number; updated_at: string }
 
 const AT_KEY = 'aihd_gift_at'        // lần mở hộp gần nhất (ms)
 const SEEN_KEY = 'aihd_gift_seen'     // sessionStorage: số giây đã xem trang cửa hàng/sản phẩm trong phiên
@@ -211,16 +211,35 @@ export function PromoPopup({ p }: { p: PopupConf }) {
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={p.image} alt={p.title} className="promo-img" />
     : null
+  const button = p.button_label && link && (ext
+    ? <a className="btn btn-primary btn-lg" href={link} target="_blank" rel="noopener" onClick={go}>{p.button_label} <Icon name="arrow-right" /></a>
+    : <Link className="btn btn-primary btn-lg" href={link} onClick={go}>{p.button_label} <Icon name="arrow-right" /></Link>)
   if (!fits) return null
+  // Có ảnh: ảnh phủ kín popup làm nền, chữ + nút đặt đè lên (dải tối phía dưới để chữ luôn đọc được).
+  if (img) {
+    const words = !Number(p.hide_text) // ảnh đã có sẵn chữ → chỉ đè nút
+    const text = !!((words && (p.title || p.body)) || button)
+    return (
+      <Modal open={open} onClose={close} label={p.title} className="has-img">
+        <div className="promo-hero">
+          {link ? (ext ? <a className="promo-bg" href={link} target="_blank" rel="noopener" onClick={go} tabIndex={-1}>{img}</a> : <Link className="promo-bg" href={link} onClick={go} tabIndex={-1}>{img}</Link>) : img}
+          {text && (
+            <div className={`promo-over${words ? '' : ' only-btn'}`}>
+              {words && p.title && <h2>{p.title}</h2>}
+              {words && p.body && <p className="promo-text">{p.body}</p>}
+              {button}
+            </div>
+          )}
+        </div>
+      </Modal>
+    )
+  }
   return (
-    <Modal open={open} onClose={close} label={p.title} className={p.image ? 'has-img' : ''}>
-      {img && (link ? (ext ? <a href={link} target="_blank" rel="noopener" onClick={go}>{img}</a> : <Link href={link} onClick={go}>{img}</Link>) : img)}
+    <Modal open={open} onClose={close} label={p.title}>
       <div className="promo-body">
         <h2>{p.title}</h2>
         {p.body && <p className="promo-text">{p.body}</p>}
-        {p.button_label && link && (ext
-          ? <a className="btn btn-primary btn-lg" href={link} target="_blank" rel="noopener" onClick={go}>{p.button_label} <Icon name="arrow-right" /></a>
-          : <Link className="btn btn-primary btn-lg" href={link} onClick={go}>{p.button_label} <Icon name="arrow-right" /></Link>)}
+        {button}
       </div>
     </Modal>
   )
