@@ -7,6 +7,8 @@ const API = process.env.API_URL ?? 'http://127.0.0.1:8080'
 const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // Chờ Go tối đa 5 phút khi chuyển tiếp /api (mặc định 30 s): duyệt hàng Taobao tải nhiều ảnh, AI chậm…
+  experimental: { proxyTimeout: 300_000 },
   async rewrites() {
     return [
       { source: '/api/:path*', destination: `${API}/api/:path*` },

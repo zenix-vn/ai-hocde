@@ -26,6 +26,7 @@ const NAV: { group: string; items: Item[] }[] = [
   { group: 'Bán hàng', items: [
     { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: true },
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },
+    { href: '/admin/taobao', label: 'Nhập hàng Taobao', icon: 'cart' },
     { href: '/admin/categories', label: 'Danh mục', icon: 'tag' },
     { href: '/admin/coupons', label: 'Mã giảm giá', icon: 'money' },
     { href: '/admin/gifts', label: 'Quà tặng', icon: 'gift' },

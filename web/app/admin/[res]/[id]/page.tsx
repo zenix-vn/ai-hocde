@@ -47,6 +47,7 @@ export default function Edit() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [mediaRev, setMediaRev] = useState(0) // lưu phân loại xong → tải lại khung ảnh (danh sách phân loại)
+  const [tb, setTb] = useState<{ id: number; cost_cny: number; rate: number; url: string; shop: string } | null>(null) // nguồn Taobao (giá nhập)
   const form = useRef<HTMLFormElement>(null)
   const { toast } = useUi()
 
@@ -81,6 +82,12 @@ export default function Edit() {
         }
       })
       .catch((e) => setMsg({ kind: 'warn', text: e.message }))
+  }, [res, id, isNew])
+
+  useEffect(() => {
+    setTb(null)
+    if (res !== 'products' || isNew) return
+    call<{ draft: typeof tb }>(`/api/admin/taobao/by-product/${id}`, { admin: true }).then((r) => setTb(r.draft)).catch(() => {})
   }, [res, id, isNew])
 
   const dirty = !!schema && saved !== '' && snap(v) !== saved
@@ -137,6 +144,12 @@ export default function Edit() {
         {!isNew && title && <span className="sub">{title}</span>}
       </div>
       {msg && <Flash kind={msg.kind}>{msg.text}</Flash>}
+      {tb && (
+        <Flash kind="ok">
+          Nhập từ Taobao{tb.shop ? ` (${tb.shop})` : ''}: giá nhập <b>¥{tb.cost_cny.toLocaleString('vi-VN')}</b> ≈ {Math.round(tb.cost_cny * tb.rate).toLocaleString('vi-VN')} đ
+          {' · '}<a href={tb.url} target="_blank" rel="noopener noreferrer">Xem hàng gốc</a>{' · '}<Link href={`/admin/taobao/${tb.id}`}>Nháp #{tb.id}</Link>
+        </Flash>
+      )}
 
       <div className="edit-layout">
         <div className="edit-main">
