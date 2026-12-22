@@ -7,6 +7,7 @@ import { call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
 import { STATUS_LABEL } from '@/lib/status'
 import { Icon } from './Icon'
+import VnAddress, { type VnAddr } from './VnAddress'
 
 type User = { email: string; name: string; picture: string; unread?: number }
 type Me = { user: User | null; google: boolean; devices: boolean }
@@ -185,6 +186,33 @@ function GoogleMark() {
 
 /* ---------------- Thiết bị ---------------- */
 
+/** Giải thích "liên kết thiết bị" dùng khi nào — người mua linh kiện thường không biết phần này để làm gì. */
+function DevIntro({ compact }: { compact?: boolean }) {
+  const body = (
+    <>
+      <div className="dev-when">
+        <div><b><Icon name="check-circle" /> Cần liên kết khi</b>
+          <p>Bạn có <b>robot / trợ lý AI giọng nói</b> (mạch ESP32 có micro, loa) đã nạp firmware AI từ ai.hocde.vn — loại thiết bị trò chuyện qua máy chủ AI của chúng tôi.</p></div>
+        <div><b><Icon name="info" /> Không cần nếu</b>
+          <p>Bạn chỉ mua linh kiện, mạch, hoặc dùng firmware không có trợ lý AI (VD: HUD dẫn đường). Phần đơn hàng, thông báo vẫn dùng bình thường.</p></div>
+      </div>
+      <ol className="dev-steps">
+        <li><b>Bật thiết bị</b> sau khi nạp firmware, kết nối WiFi.</li>
+        <li>Thiết bị <b>hiện trên màn hình hoặc đọc to mã 6 số</b>.</li>
+        <li>Nhập mã vào ô <b>Thêm thiết bị</b> bên cạnh → thiết bị thuộc tài khoản này.</li>
+      </ol>
+      <p className="muted small">Liên kết xong bạn có thể: xem gói &amp; số lượt dùng còn lại, đổi tên và chế độ trò chuyện, xem lại lịch sử hội thoại (phụ huynh theo dõi bé hỏi gì), gỡ thiết bị khi tặng/bán lại.</p>
+    </>
+  )
+  if (compact) return <details className="card dev-intro"><summary><Icon name="help" /> Liên kết thiết bị dùng để làm gì?</summary>{body}</details>
+  return (
+    <div className="card dev-intro">
+      <h3><Icon name="robot" /> Chưa có thiết bị nào được liên kết</h3>
+      {body}
+    </div>
+  )
+}
+
 function Devices({ enabled }: { enabled: boolean }) {
   const [list, setList] = useState<Device[] | null>(null)
   const [err, setErr] = useState('')
@@ -207,19 +235,15 @@ function Devices({ enabled }: { enabled: boolean }) {
       <div className="dev-list">
         {err && <div className="callout warn" role="alert">{err}</div>}
         {!list && !err && <p className="muted">Đang tải thiết bị…</p>}
-        {list && list.length === 0 && (
-          <div className="card empty dev-empty">
-            <Icon name="robot" size={40} />
-            <p><b>Chưa có thiết bị nào.</b><br />Bật thiết bị đã nạp firmware có kết nối máy chủ, màn hình sẽ hiện <b>mã kích hoạt 6 số</b>. Nhập mã đó vào ô <b>Thêm thiết bị</b>.</p>
-          </div>
-        )}
+        {list && list.length === 0 && <DevIntro />}
+        {list && list.length > 0 && <DevIntro compact />}
         {list?.map((d) => <DeviceCard key={d.id} d={d} onChange={load} onHistory={() => setHist(d)} />)}
       </div>
       <aside className="dev-side">
         <Claim onDone={load} />
         <div className="card dev-help">
           <h3>Chưa có thiết bị?</h3>
-          <p className="muted">Chọn mạch và nạp firmware ngay trên trình duyệt, không cần cài phần mềm.</p>
+          <p className="muted">Chọn mạch và nạp firmware trợ lý AI ngay trên trình duyệt, không cần cài phần mềm. Nạp xong, bật lên là thấy mã 6 số để liên kết.</p>
           <Link className="btn btn-ghost btn-sm" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
         </div>
       </aside>
@@ -246,7 +270,7 @@ function Claim({ onDone }: { onDone: () => void }) {
   return (
     <form className="card claim" onSubmit={submit}>
       <h3><Icon name="plus" /> Thêm thiết bị</h3>
-      <p className="muted">Nhập <b>mã kích hoạt 6 số</b> đang hiện trên màn hình (hoặc thiết bị đọc to khi bật lên).</p>
+      <p className="muted">Nhập <b>mã 6 số</b> mà robot / trợ lý AI hiện trên màn hình hoặc đọc to khi bật lên. Chỉ dành cho thiết bị đã nạp firmware AI.</p>
       <label className="sr-only" htmlFor="claim-code">Mã kích hoạt</label>
       <input id="claim-code" className="otp" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="000000"
         value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
@@ -547,34 +571,40 @@ function Notices({ onSeen }: { onSeen: () => void }) {
 
 function Ship() {
   const [p, setP] = useState<Profile | null>(null)
-  const [f, setF] = useState({ ship_name: '', phone: '' })
+  const [f, setF] = useState({ ship_name: '', phone: '', address: '', province: '', ward: '', province_code: 0, ward_code: 0 })
+  const [bad, setBad] = useState<'province' | 'ward' | ''>('')
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    call<Profile>('/api/account/profile').then((r) => { setP(r); setF({ ship_name: r.ship_name || r.name || '', phone: r.phone || '' }) })
+    call<Profile>('/api/account/profile').then((r) => {
+      setP(r)
+      setF({ ship_name: r.ship_name || r.name || '', phone: r.phone || '', address: r.address || '', province: r.province || '', ward: r.ward || '', province_code: Number(r.province_code) || 0, ward_code: Number(r.ward_code) || 0 })
+    })
       .catch((e) => setErr((e as Error).message))
   }, [])
 
   async function save(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setMsg(null)
+    e.preventDefault(); setMsg(null)
+    // địa chỉ: để trống hết = không lưu; đã nhập thì phải đủ tỉnh + phường/xã + số nhà
+    const any = f.address.trim() || f.province_code || f.ward_code
+    if (any && (!f.province_code || !f.ward_code)) {
+      const which = !f.province_code ? 'province' : 'ward'
+      setBad(which); setMsg({ ok: false, text: which === 'province' ? 'Vui lòng chọn tỉnh / thành phố.' : 'Vui lòng chọn phường / xã.' })
+      return
+    }
+    setBusy(true)
     try {
       await call('/api/account/profile', { method: 'PUT', headers: W, json: f })
-      setMsg({ ok: true, text: 'Đã lưu. Lần đặt hàng sau sẽ tự điền.' })
+      setMsg({ ok: true, text: 'Đã lưu. Lần đặt hàng sau sẽ tự điền.' }); setBad('')
     } catch (er) { setMsg({ ok: false, text: (er as Error).message }) }
     setBusy(false)
   }
-  async function clearAddr() {
-    if (!confirm('Xoá địa chỉ đã lưu trong tài khoản?')) return
-    try {
-      await post('/api/account/profile/clear-address')
-      setP((o) => (o ? { ...o, address: '', ward: '', province: '', province_code: 0, ward_code: 0 } : o))
-    } catch (er) { setErr((er as Error).message) }
-  }
+  const clearAddr = () => { setF((o) => ({ ...o, address: '', province: '', ward: '', province_code: 0, ward_code: 0 })); setBad(''); setMsg(null) }
 
   if (err) return <div className="callout warn" role="alert">{err}</div>
   if (!p) return <p className="muted">Đang tải…</p>
-  const addr = [p.address, p.ward, p.province].filter(Boolean).join(', ')
+  const hasAddr = !!(f.address || f.province_code)
   return (
     <div className="acct-grid">
       <form className="card form" onSubmit={save}>
@@ -582,19 +612,21 @@ function Ship() {
         <label>Họ và tên<input type="text" autoComplete="name" value={f.ship_name} onChange={(e) => setF({ ...f, ship_name: e.target.value })} maxLength={80} /></label>
         <label>Số điện thoại<input type="text" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="09xxxxxxxx" maxLength={20} /></label>
         <label>Email<input type="text" value={p.email} readOnly disabled /></label>
-        <div className="ship-addr">
-          <span className="muted small">Địa chỉ nhận hàng</span>
-          {addr
-            ? <><p>{addr}</p><button type="button" className="linkbtn danger" onClick={clearAddr}><Icon name="trash" /> Xoá địa chỉ đã lưu</button></>
-            : <p className="muted">Chưa có — địa chỉ sẽ được lưu lại khi bạn đặt hàng lúc đang đăng nhập.</p>}
+        <div className="ship-head">
+          <h3>Địa chỉ nhận hàng</h3>
+          {hasAddr && <button type="button" className="linkbtn danger" onClick={clearAddr}><Icon name="trash" /> Xoá địa chỉ</button>}
         </div>
+        <VnAddress key={p.email} invalid={bad} value={{ province_code: f.province_code, ward_code: f.ward_code, province: f.province, ward: f.ward }}
+          onChange={(v: VnAddr) => { setF((o) => ({ ...o, ...v })); if (bad && (bad === 'province' ? v.province_code : v.ward_code)) { setBad(''); setMsg(null) } }} />
+        <label>Số nhà, tên đường (hoặc thôn, xóm, ấp)<input type="text" autoComplete="address-line1" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} placeholder="VD: 12 Nguyễn Trãi" maxLength={250} /></label>
+        <p className="addr-note">Địa chỉ theo đơn vị hành chính mới (2 cấp, từ 01/07/2025): không cần ghi quận/huyện.</p>
         <button className="btn btn-primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thông tin'}</button>
         {msg && <p className={`claim-msg ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</p>}
       </form>
       <aside className="dev-side">
         <div className="card dev-help">
           <h3><Icon name="info" /> Dùng để làm gì?</h3>
-          <p className="muted">Thông tin này tự điền vào trang đặt hàng. Địa chỉ được cập nhật theo đơn gần nhất bạn đặt khi đã đăng nhập.</p>
+          <p className="muted">Thông tin này tự điền vào trang đặt hàng. Khi bạn đặt hàng lúc đang đăng nhập, địa chỉ của đơn đó cũng được lưu lại ở đây.</p>
           <Link className="btn btn-ghost btn-sm" href="/cua-hang"><Icon name="cart" /> Vào cửa hàng</Link>
         </div>
       </aside>

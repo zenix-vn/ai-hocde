@@ -169,7 +169,25 @@
   .ntf-main p { margin: 0; color: var(--text-2); font-size: .94rem; }
   .ntf-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
 
-  .ship-addr { display: grid; gap: 4px; padding: 12px 14px; border: 1px dashed var(--border-2); border-radius: var(--r); }
-  .ship-addr p { margin: 0; }
-  .ship-addr .linkbtn { justify-self: start; display: inline-flex; gap: 6px; align-items: center; }
+  .ship-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+  .ship-head h3 { margin: 0; }
+  .ship-head .linkbtn { white-space: nowrap; flex: none; display: inline-flex; gap: 6px; align-items: center; }
+
+  /* Giải thích liên kết thiết bị */
+  .dev-intro { display: grid; gap: 14px; padding: 22px 24px; }
+  .dev-intro h3 { margin: 0; display: flex; align-items: center; gap: 8px; }
+  .dev-intro h3 .i { width: 22px; height: 22px; color: var(--accent); }
+  details.dev-intro { padding: 14px 18px; margin-bottom: 14px; }
+  details.dev-intro summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
+  details.dev-intro summary .i { width: 18px; height: 18px; color: var(--accent); }
+  details.dev-intro[open] summary { margin-bottom: 4px; }
+  .dev-when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dev-when > div { padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); }
+  .dev-when > div > b { display: flex; align-items: center; gap: 6px; }
+  .dev-when > div > b .i { width: 17px; height: 17px; color: var(--ok); }
+  .dev-when > div + div b .i { color: var(--text-3); }
+  .dev-when p { margin: 6px 0 0; color: var(--text-2); font-size: .92rem; }
+  .dev-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .dev-intro > p { margin: 0; }
+  @media (max-width: 640px) { .dev-when { grid-template-columns: 1fr; } }
 }
