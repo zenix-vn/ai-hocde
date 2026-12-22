@@ -74,6 +74,7 @@ export default function List() {
         <h1>{schema.title}</h1>
         <span className="badge" style={{ alignSelf: 'center' }}>{rows.length}</span>
         <span className="sp" />
+        {res === 'products' && <Link className="btn btn-ghost" href="/admin/shopee"><Icon n="ext" />Xuất Shopee</Link>}
         <Link className="btn btn-primary" href={`/admin/${res}/new`}><Icon n="plus" />Thêm {schema.one}</Link>
       </div>
       {err && <Flash kind="warn">{err}</Flash>}
