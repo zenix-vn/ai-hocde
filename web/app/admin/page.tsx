@@ -103,7 +103,7 @@ export default function Dashboard() {
         <h3 style={{ marginBottom: 12 }}>Việc thường làm</h3>
         <div className="adm-quick">
           <Link href="/admin/products/new"><span className="n">1</span><span><b>Đăng bán sản phẩm</b><small>Điền giá, tồn kho; tải ảnh sau khi lưu.</small></span></Link>
-          <Link href="/admin/settings"><span className="n">2</span><span><b>Nhận chuyển khoản</b><small>Cài đặt → Cửa hàng: BIN + số tài khoản để bật VietQR.</small></span></Link>
+          <Link href="/admin/settings#shop"><span className="n">2</span><span><b>Nhận chuyển khoản</b><small>Cài đặt → Cửa hàng: BIN + số tài khoản để bật VietQR.</small></span></Link>
           <Link href="/admin/firmwares/new"><span className="n">3</span><span><b>Thêm firmware mới</b><small>Tạo mạch (nếu mới) → firmware → tải tệp → tạo manifest.</small></span></Link>
         </div>
       </div>

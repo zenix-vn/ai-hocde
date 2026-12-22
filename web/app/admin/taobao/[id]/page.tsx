@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
-import { slugify, STATUS_LABEL, suggestPrice, thumb, type TbDraft, type TbImage, type TbVariant } from '@/lib/taobao'
+import { normDraft, slugify, STATUS_LABEL, suggestPrice, thumb, type TbDraft, type TbImage, type TbVariant } from '@/lib/taobao'
 import { Flash } from '@/components/admin/Shell'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 import type { Field } from '@/components/admin/Form'
@@ -31,7 +31,7 @@ export default function TaobaoDraft() {
   const form = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
-    call<TbDraft>(`/api/admin/taobao/drafts/${id}`, { admin: true }).then((x) => { setD(x); setSaved(snap(x)) }).catch((e) => setErr(e.message))
+    call<TbDraft>(`/api/admin/taobao/drafts/${id}`, { admin: true }).then((x) => { x = normDraft(x); setD(x); setSaved(snap(x)) }).catch((e) => setErr(e.message))
     call<{ rate: number; markup: number; extra_vnd: number }>('/api/admin/taobao/config', { admin: true }).then(setDefs).catch(() => {})
     call<Schema>('/api/admin/schema/products', { admin: true })
       .then((s) => setCats(s.fields.find((f) => f.name === 'category_id')?.options ?? []))
@@ -45,8 +45,8 @@ export default function TaobaoDraft() {
   const save = useCallback(async (quiet = false) => {
     if (!d) return null
     try {
-      const x = await call<TbDraft>(`/api/admin/taobao/drafts/${id}`, { method: 'PUT', json: d, admin: true })
-      setD(x); setSaved(snap(x))
+      let x = await call<TbDraft>(`/api/admin/taobao/drafts/${id}`, { method: 'PUT', json: d, admin: true })
+      x = normDraft(x); setD(x); setSaved(snap(x))
       if (!quiet) toast('ok', 'Đã lưu nháp.')
       return x
     } catch (e) { toast('warn', (e as Error).message); return null }
@@ -68,7 +68,7 @@ export default function TaobaoDraft() {
       let x: TbDraft
       try { x = await call<TbDraft>(`/api/admin/taobao/drafts/${id}`, { admin: true }) } catch { continue }
       if (x.status === 'translating') continue
-      setD(x); setSaved(snap(x)); setBusy('')
+      x = normDraft(x); setD(x); setSaved(snap(x)); setBusy('')
       if (x.status === 'error') toast('warn', `Dịch lỗi: ${x.error}`)
       else toast('ok', 'Đã dịch xong — xem lại rồi duyệt.')
       return
@@ -82,8 +82,8 @@ export default function TaobaoDraft() {
   async function translate() {
     if (dirty && !(await save(true))) return
     try {
-      const x = await call<TbDraft>(`/api/admin/taobao/drafts/${id}/translate`, { method: 'POST', admin: true })
-      setD(x); setSaved(snap(x))
+      let x = await call<TbDraft>(`/api/admin/taobao/drafts/${id}/translate`, { method: 'POST', admin: true })
+      x = normDraft(x); setD(x); setSaved(snap(x))
     } catch (e) { toast('warn', (e as Error).message) }
   }
 
@@ -159,10 +159,10 @@ export default function TaobaoDraft() {
         <div className="edit-main">
           <form ref={form} className="card adm-form cols" onSubmit={(e) => { e.preventDefault(); save() }}>
             <h3 className="full">Nội dung tiếng Việt</h3>
-            <label className="full">Tên sản phẩm<input required maxLength={200} value={d.name} onChange={(e) => set('name', e.target.value)} />
+            <label className="full">Tên sản phẩm<input type="text" required maxLength={200} value={d.name} onChange={(e) => set('name', e.target.value)} />
               <small className="help">Gốc: {d.cn.title}</small></label>
-            <label>Đường dẫn (slug)<input required pattern="[a-z0-9-]+" value={d.slug} onChange={(e) => set('slug', e.target.value)} onBlur={(e) => set('slug', slugify(e.target.value || d.name))} /></label>
-            <label>Biểu tượng<input maxLength={8} value={d.icon} onChange={(e) => set('icon', e.target.value)} /></label>
+            <label>Đường dẫn (slug)<input type="text" required pattern="[a-z0-9-]+" value={d.slug} onChange={(e) => set('slug', e.target.value)} onBlur={(e) => set('slug', slugify(e.target.value || d.name))} /></label>
+            <label>Biểu tượng<input type="text" maxLength={8} value={d.icon} onChange={(e) => set('icon', e.target.value)} /></label>
             <label className="full">Mô tả ngắn<textarea rows={2} value={d.summary} onChange={(e) => set('summary', e.target.value)} /></label>
             <label className="full">Mô tả chi tiết (HTML)<textarea rows={8} value={d.body} onChange={(e) => set('body', e.target.value)} /></label>
             <label className="full">Thông số — mỗi dòng: Nhãn | Giá trị<textarea rows={8} value={d.specs} onChange={(e) => set('specs', e.target.value)} /></label>
@@ -192,10 +192,10 @@ export default function TaobaoDraft() {
             <div className="card adm-form" style={{ marginTop: 18 }}>
               <h3>Phân loại <span className="muted">— chọn {pv.length}/{d.variants.length}</span></h3>
               <div className="tb-row3">
-                <label>Tên phân loại 1<input value={d.opt1_name} onChange={(e) => set('opt1_name', e.target.value)} /></label>
-                <label>Tên phân loại 2<input value={d.opt2_name} onChange={(e) => set('opt2_name', e.target.value)} /></label>
+                <label>Tên phân loại 1<input type="text" value={d.opt1_name} onChange={(e) => set('opt1_name', e.target.value)} /></label>
+                <label>Tên phân loại 2<input type="text" value={d.opt2_name} onChange={(e) => set('opt2_name', e.target.value)} /></label>
                 <div className="form-actions" style={{ alignSelf: 'end' }}>
-                  <button type="button" className="btn btn-sm" onClick={() => setD({ ...d, variants: d.variants.map((v) => ({ ...v, pick: !pv.length })) })}>{pv.length ? 'Bỏ chọn hết' : 'Chọn hết'}</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setD({ ...d, variants: d.variants.map((v) => ({ ...v, pick: !pv.length })) })}>{pv.length ? 'Bỏ chọn hết' : 'Chọn hết'}</button>
                 </div>
               </div>
               <div className="tbl-wrap">
@@ -207,8 +207,8 @@ export default function TaobaoDraft() {
                         <td><input type="checkbox" checked={v.pick} onChange={(e) => setVar(i, { pick: e.target.checked })} aria-label={`Chọn phân loại ${i + 1}`} /></td>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <td>{v.image && <img className="adm-thumb" src={thumb(v.image, 80)} alt="" referrerPolicy="no-referrer" loading="lazy" />}</td>
-                        <td><input value={v.opt1} onChange={(e) => setVar(i, { opt1: e.target.value })} title={v.opt1_cn} /></td>
-                        {d.variants.some((y) => y.opt2_cn) && <td><input value={v.opt2} onChange={(e) => setVar(i, { opt2: e.target.value })} title={v.opt2_cn} /></td>}
+                        <td><input type="text" value={v.opt1} onChange={(e) => setVar(i, { opt1: e.target.value })} title={v.opt1_cn} /></td>
+                        {d.variants.some((y) => y.opt2_cn) && <td><input type="text" value={v.opt2} onChange={(e) => setVar(i, { opt2: e.target.value })} title={v.opt2_cn} /></td>}
                         <td><input type="number" step="0.01" min={0} value={v.cost_cny} onChange={(e) => setVarCost(i, Number(e.target.value))} /></td>
                         <td><input type="number" step={1000} min={0} value={v.price} onChange={(e) => setVar(i, { price: Number(e.target.value) })} /></td>
                         <td><input type="number" step={1} value={v.stock} onChange={(e) => setVar(i, { stock: Number(e.target.value) })} style={{ width: 70 }} /></td>
@@ -242,7 +242,7 @@ export default function TaobaoDraft() {
             <small className="help">Sửa tỷ giá, lãi, phụ phí → giá bán{d.variants.length ? ' và giá từng phân loại' : ''} tự tính lại; sau đó vẫn sửa tay giá bán được.
               {defs && (defs.rate !== d.rate || defs.markup !== d.markup || defs.extra_vnd !== d.extra_vnd) && <>{' '}Mặc định: {defs.rate.toLocaleString('vi-VN')} đ/¥, lãi {defs.markup}% —{' '}
                 <button type="button" className="linkish" onClick={() => setRates({ rate: defs.rate, markup: defs.markup, extra_vnd: defs.extra_vnd })}>dùng mặc định</button></>}
-              {' '}<Link href="/admin/settings">Đổi mặc định</Link></small>
+              {' '}<Link href="/admin/settings#taobao">Đổi mặc định</Link></small>
             <label>Giá bán (đ)<input type="number" min={0} step={1000} value={d.price} onChange={(e) => set('price', Number(e.target.value))} />
               <small className="help">Vốn ≈ {formatVnd(d.cost_cny * d.rate)} · lãi ≈ {formatVnd(profit)}</small></label>
             <label>Giá gạch ngang (đ)<input type="number" min={0} step={1000} value={d.compare_price} onChange={(e) => set('compare_price', Number(e.target.value))} /></label>

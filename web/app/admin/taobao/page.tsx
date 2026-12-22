@@ -90,7 +90,7 @@ export default function TaobaoList() {
               <input readOnly value={conf.token} onFocus={(e) => e.target.select()} />
             </label>
             <div className="form-actions">
-              <button className="btn btn-sm" onClick={() => navigator.clipboard.writeText(conf.token).then(() => toast('ok', 'Đã chép mã.'))}>Chép mã</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => navigator.clipboard.writeText(conf.token).then(() => toast('ok', 'Đã chép mã.'))}>Chép mã</button>
               <button className="btn btn-sm btn-danger" onClick={async () => {
                 if (await confirm({ title: 'Tạo mã mới?', text: 'Extension đang dùng mã cũ sẽ phải kết nối lại.', ok: 'Tạo mã mới', danger: true })) saveConf({ new_token: true }, 'Đã tạo mã mới — kết nối lại extension.')
               }}>Tạo mã mới</button>
@@ -151,7 +151,7 @@ function ConfForm({ conf }: { conf: Conf }) {
       <h3>Giá & dịch</h3>
       <p>Mặc định cho nháp mới: tỷ giá <b>{conf.rate.toLocaleString('vi-VN')} đ/¥</b> · lãi <b>{conf.markup}%</b> · phụ phí <b>{formatVnd(conf.extra_vnd)}</b>/sp
         {' '}(ví dụ ¥10 → {formatVnd(sample)}).</p>
-      <p className="hint">Đổi ở <Link href="/admin/settings">Cài đặt → Nhập hàng Taobao</Link>. Ở từng nháp vẫn sửa riêng tỷ giá, lãi, giá bán được.</p>
+      <p className="hint">Đổi ở <Link href="/admin/settings#taobao">Cài đặt → Nhập hàng Taobao</Link>. Ở từng nháp vẫn sửa riêng tỷ giá, lãi, giá bán được.</p>
       <p>{conf.ai_ready
         ? <><span className="badge done">AI sẵn sàng</span> Dịch và viết mô tả bằng <code>{conf.ai_model}</code> (dùng chung key, model, ngân sách với <Link href="/admin/tro-ly-ai">Trợ lý AI</Link>).</>
         : <><span className="badge new">Chưa có AI</span> Đang dùng dịch máy Google (chỉ dịch tên, thông số, phân loại). Nhập key OpenRouter + chọn model ở <Link href="/admin/tro-ly-ai">Trợ lý AI</Link> để AI viết mô tả.</>}</p>

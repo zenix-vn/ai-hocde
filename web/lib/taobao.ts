@@ -83,3 +83,8 @@ export const STATUS_LABEL: Record<TbStatus, string> = { new: 'Chưa dịch', tra
 export function thumb(u: string, size = 160) {
   return /alicdn\.com/.test(u) && /\.(jpe?g|png)$/i.test(u) ? `${u}_${size}x${size}.jpg` : u
 }
+
+// Server cũ có thể trả null cho danh sách rỗng: đổi về [] trước khi dùng.
+export function normDraft(d: TbDraft): TbDraft {
+  return { ...d, images: d.images ?? [], desc_images: d.desc_images ?? [], variants: d.variants ?? [] }
+}
