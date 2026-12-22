@@ -41,6 +41,7 @@ export default function CartPage() {
                     <Link href={`/san-pham/${l.slug}`}><b>{l.name}</b></Link>
                     {l.variant && <div className="cl-var">Phân loại: {l.variant}</div>}
                     <div className="muted">{priceLabel(l.price)}{l.digital && ' · sản phẩm số'}</div>
+                    {(l.preorder || !!l.deposit) && <div className="cl-pre">{l.preorder && <span className="badge-pre">Đặt trước</span>}{!!l.deposit && <span className="muted small">Cọc {formatVnd(l.deposit)}/sp</span>}{l.preorder_note && <span className="muted small">{l.preorder_note}</span>}</div>}
                     {l.problem && <div className="err">{l.problem}</div>}
                   </div>
                   {l.digital ? <div className="muted small" style={{ minWidth: 70 }}>1 bản</div> : <div className="qty" role="group" aria-label="Số lượng">
@@ -63,6 +64,7 @@ export default function CartPage() {
               <DiscountRow data={data!} />
               <GiftRow data={data!} />
               <div className="row total"><span>Tổng cộng</span><b>{formatVnd(data!.total)}</b></div>
+              {!!data!.deposit && <div className="row dep small"><span>Cần đặt cọc trước (nếu trả khi nhận hàng)</span><b>{formatVnd(data!.deposit)}</b></div>}
               <CouponBox data={data!} />
               {blocked
                 ? <button className="btn btn-primary btn-block" disabled>Điều chỉnh số lượng để tiếp tục</button>

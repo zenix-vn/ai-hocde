@@ -7,12 +7,14 @@ import { formatVnd } from '@/lib/text'
 import { STATUS_LABEL } from '@/lib/status'
 import { Flash } from '@/components/admin/Shell'
 import { Empty, Skeleton, useUi } from '@/components/admin/ui'
+import { SpxImportButton } from '@/components/admin/SpxImport'
 import { exportSpx, markSpx, SpxBadge, SpxReportBox, type SpxReport, type SpxStage } from '@/components/admin/Spx'
 
 interface O {
   id: number; code: string; status: string; customer_name: string; phone: string; province: string
   payment_method: string; payment_status: string; total: number; created_at: string; digital: number; physical: number; paid_claimed_at: string
-  spx_exported_at: string; spx_created_at: string; spx_tracking: string
+  deposit?: number; deposit_status?: string
+  spx_exported_at: string; spx_created_at: string; spx_tracking: string; spx_status?: string; spx_status_at?: string
 }
 
 const SPX_FILTERS: [string, string][] = [['', 'Tất cả'], ['todo', 'Cần tạo đơn SPX'], ['created', 'Đã tạo đơn, chưa giao xong']]
@@ -86,7 +88,8 @@ export default function Orders() {
 
   return (
     <>
-      <div className="adm-head"><h1>Đơn hàng</h1>{rows && <span className="badge" style={{ alignSelf: 'center' }}>{rows.length}</span>}</div>
+      <div className="adm-head"><h1>Đơn hàng</h1>{rows && <span className="badge" style={{ alignSelf: 'center' }}>{rows.length}</span>}
+        <span className="sp" /><SpxImportButton onDone={load} /></div>
       {err && <Flash kind="warn">{err}</Flash>}
       {report && <SpxReportBox r={report} onClose={() => setReport(null)} />}
       <div className="adm-seg" role="tablist" aria-label="Lọc theo trạng thái">
@@ -133,7 +136,8 @@ export default function Orders() {
                     {o.physical > 0 && <SpxBadge o={o} />}
                   </td>
                   <td>{o.customer_name}<br /><small className="muted">{o.phone}{o.province ? ` · ${o.province}` : ''}</small></td>
-                  <td>{o.payment_method === 'bank' ? 'Chuyển khoản' : o.payment_method === 'free' ? 'Miễn phí' : 'COD'}<br /><span className={`badge ${o.payment_status}`}>{o.payment_status === 'paid' ? 'đã thu' : 'chưa thu'}</span>{o.payment_status !== 'paid' && o.paid_claimed_at && o.status !== 'cancelled' ? <> <span className="badge new">KH báo đã chuyển</span></> : null}</td>
+                  <td>{o.payment_method === 'bank' ? 'Chuyển khoản' : o.payment_method === 'free' ? 'Miễn phí' : 'COD'}<br /><span className={`badge ${o.payment_status}`}>{o.payment_status === 'paid' ? 'đã thu' : 'chưa thu'}</span>{o.payment_status !== 'paid' && o.paid_claimed_at && o.status !== 'cancelled' ? <> <span className="badge new">KH báo đã chuyển</span></> : null}
+                    {!!o.deposit && o.status !== 'cancelled' && <><br /><span className={`badge ${o.deposit_status === 'paid' ? 'paid' : o.deposit_status === 'claimed' ? 'new' : ''}`} style={{ marginTop: 3 }} title={`Cọc ${formatVnd(o.deposit)}`}>{o.deposit_status === 'paid' ? 'đã nhận cọc' : o.deposit_status === 'claimed' ? 'KH báo đã cọc' : 'chờ cọc'}</span></>}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600 }}>{formatVnd(o.total)}</td>
                   <td><span className={`badge ${o.status}`}>{STATUS_LABEL[o.status] ?? o.status}</span></td>
                   <td className="muted">{new Date(o.created_at).toLocaleString('vi-VN')}</td>

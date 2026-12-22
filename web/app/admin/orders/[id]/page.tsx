@@ -29,7 +29,7 @@ export default function OrderDetail() {
   }, [id])
   useEffect(load, [load])
 
-  async function patch(body: Record<string, string>, ok: string) {
+  async function patch(body: Record<string, string | number>, ok: string) {
     try {
       setO(await call<O>(`/api/admin/orders/${id}`, { method: 'PATCH', json: body, admin: true }))
       toast('ok', ok)
@@ -55,6 +55,12 @@ export default function OrderDetail() {
         <Flash kind="warn">
           Đơn có <b>firmware</b>: khách chưa được tải. {o.paid_claimed_at ? <>Khách đã bấm <b>“Tôi đã chuyển khoản”</b> lúc {new Date(String(o.paid_claimed_at)).toLocaleString('vi-VN')}. </> : null}
           Kiểm tra tài khoản ngân hàng (nội dung <code>AIHD {o.code}</code>, số tiền {formatVnd(Number(o.total))}) rồi bấm <b>Xác nhận đã nhận tiền &amp; kích hoạt tải</b>.
+        </Flash>
+      )}
+      {!cancelled && o.deposit_status === 'claimed' && (
+        <Flash kind="warn">
+          Khách báo <b>đã chuyển cọc {formatVnd(Number(o.deposit))}</b>{o.deposit_claimed_at ? <> lúc {new Date(String(o.deposit_claimed_at)).toLocaleString('vi-VN')}</> : null}.
+          Kiểm tra tài khoản ngân hàng (nội dung <code>COC {o.code}</code>) rồi bấm <b>Duyệt đã nhận cọc</b> ở khung bên phải — khách sẽ nhận thông báo.
         </Flash>
       )}
       {digital && !cancelled && paid && <Flash kind="ok">✓ Link tải về đã được kích hoạt. Khách tải ở trang đơn hàng (mã đơn + số điện thoại).</Flash>}
@@ -97,14 +103,63 @@ export default function OrderDetail() {
             : <button className={`btn btn-sm ${digital ? 'btn-primary' : 'btn-ghost'}`} onClick={() => patch({ payment_status: 'paid' }, digital ? 'Đã kích hoạt link tải cho khách.' : 'Đã cập nhật thanh toán.')}>
               {digital ? '✓ Xác nhận đã nhận tiền & kích hoạt tải' : 'Đánh dấu đã thu tiền'}
             </button>)}
+          {physical && !cancelled && o.payment_method === 'cod' && <DepositPanel o={o} patch={patch} />}
           {physical && !cancelled && (
             <SpxPanel key={`${o.spx_tracking}|${o.updated_at}`} id={id} trackUrl={trackUrl} onChange={load}
-              o={{ code: o.code, status: String(o.status), spx_exported_at: String(o.spx_exported_at ?? ''), spx_created_at: String(o.spx_created_at ?? ''), spx_tracking: String(o.spx_tracking ?? '') }} />
+              o={{ code: o.code, status: String(o.status), spx_exported_at: String(o.spx_exported_at ?? ''), spx_created_at: String(o.spx_created_at ?? ''), spx_tracking: String(o.spx_tracking ?? ''), spx_status: String(o.spx_status ?? ''), spx_status_at: String(o.spx_status_at ?? '') }} />
           )}
           <label>Ghi chú nội bộ<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <button className="btn btn-primary btn-sm" onClick={() => patch({ admin_note: note }, 'Đã lưu ghi chú.')}>Lưu ghi chú</button>
         </aside>
       </div>
     </>
+  )
+}
+
+/** Tiền cọc (hàng đặt trước / đơn COD cần cọc): duyệt đã nhận → báo khách; chưa nhận → báo khách kiểm tra lại; sửa số tiền khi chưa nhận. */
+function DepositPanel({ o, patch }: { o: O; patch: (b: Record<string, string | number>, ok: string) => Promise<void> }) {
+  const dep = Number(o.deposit) || 0
+  const st = String(o.deposit_status || '')
+  const [edit, setEdit] = useState(false)
+  const [amt, setAmt] = useState(String(dep || ''))
+  const { confirm } = useUi()
+  const label = st === 'paid' ? 'Đã nhận cọc' : st === 'claimed' ? 'Khách báo đã chuyển' : st === 'pending' ? 'Chờ khách chuyển' : 'Không cọc'
+  const tone = st === 'paid' ? 'paid' : st === 'claimed' ? 'new' : ''
+  async function save() {
+    const v = Math.round(Number(amt.replace(/\D/g, '')) || 0)
+    await patch({ deposit: v }, v ? `Đã đặt tiền cọc ${formatVnd(v)}.` : 'Đã bỏ yêu cầu cọc.')
+    setEdit(false)
+  }
+  return (
+    <div className="dep-panel">
+      <div className="dep-top">
+        <b>Tiền cọc</b>
+        <span className={`badge ${tone}`}>{label}</span>
+      </div>
+      {edit ? (
+        <div className="dep-edit">
+          <input type="text" inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="0" aria-label="Số tiền cọc" autoFocus />
+          <button className="btn btn-primary btn-sm" type="button" onClick={save}>Lưu</button>
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => { setEdit(false); setAmt(String(dep || '')) }}>Huỷ</button>
+        </div>
+      ) : (
+        <div className="dep-amt">
+          {dep > 0 ? <><b>{formatVnd(dep)}</b><span className="muted small">còn thu khi giao {formatVnd(Math.max(Number(o.total) - dep, 0))}</span></> : <span className="muted small">Đơn này không yêu cầu cọc.</span>}
+          {st !== 'paid' && <button className="linkbtn" type="button" onClick={() => setEdit(true)}>{dep > 0 ? 'Sửa' : 'Yêu cầu cọc'}</button>}
+        </div>
+      )}
+      {dep > 0 && st === 'paid' && o.deposit_paid_at && <p className="muted small">Duyệt lúc {new Date(String(o.deposit_paid_at)).toLocaleString('vi-VN')}. SPX thu hộ phần còn lại.</p>}
+      {dep > 0 && st !== 'paid' && !edit && (
+        <div className="chips">
+          <button className={`btn btn-sm ${st === 'claimed' ? 'btn-primary' : 'btn-ghost'}`} type="button"
+            onClick={async () => (await confirm({ title: `Đã nhận ${formatVnd(dep)} tiền cọc?`, text: `Kiểm tra giao dịch nội dung “COC ${o.code}”. Khách sẽ nhận thông báo; đơn “Mới” chuyển sang “Đã xác nhận”.`, ok: 'Duyệt đã nhận cọc' }))
+              && patch({ deposit_status: 'paid' }, 'Đã duyệt cọc và báo cho khách.')}>
+            ✓ Duyệt đã nhận cọc
+          </button>
+          {st === 'claimed' && <button className="btn btn-ghost btn-sm" type="button" onClick={() => patch({ deposit_status: 'pending' }, 'Đã báo khách: chưa nhận được cọc.')}>Chưa nhận được</button>}
+        </div>
+      )}
+      {dep > 0 && st === 'paid' && <button className="linkbtn" type="button" onClick={() => patch({ deposit_status: 'pending' }, 'Đã chuyển về “chờ chuyển cọc”.')}>Huỷ duyệt</button>}
+    </div>
   )
 }

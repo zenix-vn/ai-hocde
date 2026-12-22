@@ -29,11 +29,27 @@ export default function Checkout() {
   const [f, setF] = useState({ name: '', phone: '', email: '', address: '', province: '', ward: '', province_code: 0, ward_code: 0, note: '' })
   const [bad, setBad] = useState<'province' | 'ward' | ''>('')
   // nhớ thông tin nhận hàng của lần đặt trước (chỉ trên máy này)
+  // Đã đăng nhập Google: lấy thông tin giao hàng đã lưu trong tài khoản (ưu tiên hơn bản nhớ trên máy).
+  const [user, setUser] = useState<{ email: string; name: string } | null | undefined>(undefined)
+  const [google, setGoogle] = useState(false)
   useEffect(() => {
     try {
       const v = JSON.parse(localStorage.getItem(SHIP_KEY) || 'null')
       if (v && typeof v === 'object') setF((o) => ({ ...o, ...pick(v) }))
     } catch {}
+    call<{ user: { email: string; name: string } | null; google: boolean }>('/api/account/me').then(async (m) => {
+      setUser(m.user); setGoogle(m.google)
+      if (!m.user) return
+      const p = await call<Record<string, string | number>>('/api/account/profile').catch(() => null)
+      if (!p) return
+      setF((o) => ({
+        ...o,
+        name: String(p.ship_name || o.name || p.name || ''), phone: String(p.phone || o.phone || ''), email: o.email || String(p.email || ''),
+        ...(Number(p.province_code) && Number(p.ward_code)
+          ? { address: String(p.address), province: String(p.province), ward: String(p.ward), province_code: Number(p.province_code), ward_code: Number(p.ward_code) }
+          : {}),
+      }))
+    }).catch(() => setUser(null))
   }, [])
   // SĐT hợp lệ mới gửi kèm để server kiểm tra lượt dùng mã theo SĐT ngay khi xem trước.
   const ph = f.phone.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0')
@@ -59,6 +75,11 @@ export default function Checkout() {
   const free = total === 0                       // đơn 0đ: không thanh toán, có link tải ngay
   const method = free ? 'free' : digital ? 'bank' : pay
   const noBank = digital && !free && !bank       // bán firmware có phí mà chưa cấu hình ngân hàng
+  // Hàng cần đặt cọc: chỉ khi trả khi nhận hàng; chuyển khoản toàn bộ thì không cần cọc riêng.
+  const needDep = data?.deposit ?? 0
+  const dep = method === 'cod' ? needDep : 0
+  const noDepBank = dep > 0 && !bank
+  const preorder = lines.some((l) => l.preorder)
   const begun = useRef(false)
   useEffect(() => {
     if (begun.current || !lines.length) return
@@ -68,7 +89,7 @@ export default function Checkout() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (busy || blocked || noBank || cart.items.length === 0) return
+    if (busy || blocked || noBank || noDepBank || cart.items.length === 0) return
     if (!digital && (!f.province_code || !f.ward_code)) {
       const which = !f.province_code ? 'province' : 'ward'
       setBad(which); setError(which === 'province' ? 'Vui lòng chọn tỉnh / thành phố.' : 'Vui lòng chọn phường / xã.')
@@ -120,8 +141,24 @@ export default function Checkout() {
             {!free && digital && (bank
               ? <div className="callout">Thanh toán bằng <b>chuyển khoản</b>: sau khi đặt, bạn sẽ thấy <b>mã QR</b> và nội dung chuyển khoản tạo sẵn theo đơn. Link tải được mở sau khi cửa hàng xác nhận đã nhận tiền.</div>
               : <div className="callout warn">Cửa hàng chưa bật chuyển khoản nên chưa bán được firmware có phí. Vui lòng liên hệ cửa hàng.</div>)}
-            {!free && !digital && <label className="radio-card"><input type="radio" name="pay" checked={pay === 'cod'} onChange={() => setPay('cod')} /> Thanh toán khi nhận hàng (COD)</label>}
-            {!free && !digital && bank && <label className="radio-card"><input type="radio" name="pay" checked={pay === 'bank'} onChange={() => setPay('bank')} /> Chuyển khoản ngân hàng (quét mã VietQR ở bước sau)</label>}
+            {!free && !digital && <label className="radio-card"><input type="radio" name="pay" checked={pay === 'cod'} onChange={() => setPay('cod')} /> {needDep > 0 ? <>Đặt cọc {formatVnd(needDep)}, còn lại trả khi nhận hàng</> : 'Thanh toán khi nhận hàng (COD)'}</label>}
+            {!free && !digital && bank && <label className="radio-card"><input type="radio" name="pay" checked={pay === 'bank'} onChange={() => setPay('bank')} /> {needDep > 0 ? 'Chuyển khoản toàn bộ (không cần cọc riêng)' : 'Chuyển khoản ngân hàng (quét mã VietQR ở bước sau)'}</label>}
+            {dep > 0 && (noDepBank
+              ? <div className="callout warn">Đơn có hàng cần đặt cọc nhưng cửa hàng chưa bật chuyển khoản. Vui lòng liên hệ cửa hàng để đặt.</div>
+              : <div className="callout dep-box">
+                <b>Đơn có {preorder ? 'hàng đặt trước' : 'sản phẩm'} cần đặt cọc {formatVnd(dep)}.</b>
+                <ol className="dep-steps">
+                  <li>Bấm <b>Đặt hàng</b> — trang đơn hiện mã VietQR với số tiền và nội dung <code>COC mã-đơn</code>.</li>
+                  <li>Chuyển khoản rồi bấm <b>Tôi đã chuyển cọc</b>.</li>
+                  <li>Cửa hàng xác nhận và báo vào trang cá nhân của bạn. Còn lại <b>{formatVnd(Math.max(total - dep, 0))}</b> trả khi nhận hàng.</li>
+                </ol>
+              </div>)}
+            {(needDep > 0 || preorder) && user === null && google && (
+              <div className="callout acct-nudge">
+                <span><b>Đăng nhập Google</b> để nhận thông báo khi cửa hàng xác nhận cọc và hàng về, xem lại đơn bất cứ lúc nào.</span>
+                <a className="btn btn-ghost btn-sm" href="/api/account/login?next=/thanh-toan"><Icon name="user" /> Đăng nhập</a>
+              </div>)}
+            {user && (needDep > 0 || preorder) && <p className="muted small"><Icon name="check-circle" /> Đơn sẽ lưu vào tài khoản <b>{user.email}</b> — thông báo hiện ở <Link href="/tai-khoan#thong-bao">trang cá nhân</Link>.</p>}
             {policy && <p className="muted small">{policy}</p>}
             {contact && <p className="muted small">{contact}</p>}
           </div>
@@ -135,8 +172,12 @@ export default function Checkout() {
             <DiscountRow data={data!} />
             <GiftRow data={data!} />
             <div className="row total"><span>Tổng cộng</span><b>{priceLabel(data!.total)}</b></div>
+            {dep > 0 && <>
+              <div className="row dep"><span>Đặt cọc trước</span><b>{formatVnd(dep)}</b></div>
+              <div className="row small"><span>Trả khi nhận hàng</span><b>{formatVnd(Math.max(total - dep, 0))}</b></div>
+            </>}
             <CouponBox data={data!} />
-            <button className="btn btn-primary btn-block btn-lg" disabled={busy || blocked || noBank}>{busy ? 'Đang gửi…' : free && digital ? 'Nhận firmware' : 'Đặt hàng'}</button>
+            <button className="btn btn-primary btn-block btn-lg" disabled={busy || blocked || noBank || noDepBank}>{busy ? 'Đang gửi…' : free && digital ? 'Nhận firmware' : 'Đặt hàng'}</button>
             <Link className="btn btn-ghost btn-block" href="/gio-hang"><Icon name="arrow-left" /> Sửa giỏ hàng</Link>
             <SellerMini x={seller} digital={digital} />
           </aside>

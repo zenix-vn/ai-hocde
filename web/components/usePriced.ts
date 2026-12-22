@@ -4,9 +4,13 @@ import { useEffect, useState } from 'react'
 import { lineKey, useCart, type GiftClaim } from './Cart'
 import { call } from '@/lib/client-api'
 
-export interface Line { id: number; v: number; slug: string; name: string; variant?: string; icon: string; image: string; price: number; qty: number; line_total: number; available?: number; problem?: string; digital?: boolean }
+export interface Line { id: number; v: number; slug: string; name: string; variant?: string; icon: string; image: string; price: number; qty: number; line_total: number; available?: number; problem?: string; digital?: boolean
+  /** Hàng đặt trước (không trừ kho) + ghi chú thời gian về hàng; deposit: tiền cọc / 1 sản phẩm. */
+  preorder?: boolean; preorder_note?: string; deposit?: number }
 export interface Priced {
   lines: Line[]; subtotal: number; shipping_fee: number; discount: number; total: number; free_ship_over: number; all_digital?: boolean
+  /** Tổng tiền cọc nếu trả khi nhận hàng (0 = không cần cọc); bank_on: cửa hàng đã bật chuyển khoản. */
+  deposit?: number; bank_on?: boolean
   coupons_on?: boolean; coupon?: { code: string; title: string; desc: string }; coupon_error?: string
   /** Quà đang giữ: discount (đã trừ vào total) hoặc problem (chưa dùng được, vì sao). */
   gift?: GiftClaim & { discount?: number; problem?: string }; gift_discount?: number

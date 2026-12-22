@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
-import { normDraft, slugify, STATUS_LABEL, suggestPrice, thumb, type TbDraft, type TbImage, type TbVariant } from '@/lib/taobao'
+import { normDraft, slugify, STATUS_LABEL, suggestPrice, thumb, type ImgMode, type TbDraft, type TbImage, type TbVariant } from '@/lib/taobao'
 import { Flash } from '@/components/admin/Shell'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 import type { Field } from '@/components/admin/Form'
@@ -14,6 +14,8 @@ interface Schema { fields: Field[] }
 
 const BADGE = { new: 'new', translating: 'shipping', ready: 'confirmed', approved: 'done', error: 'err' } as const
 const snap = (d: TbDraft | null) => (d ? JSON.stringify(d) : '')
+type ImgList = 'images' | 'desc_images'
+interface Conf { rate: number; markup: number; extra_vnd: number; image_ready?: boolean; image_model?: string }
 
 export default function TaobaoDraft() {
   const { id } = useParams<{ id: string }>()
@@ -27,12 +29,13 @@ export default function TaobaoDraft() {
   const [cats, setCats] = useState<{ value: string; label: string }[]>([])
   const [showCn, setShowCn] = useState(false)
   const [showDesc, setShowDesc] = useState(false)
-  const [defs, setDefs] = useState<{ rate: number; markup: number; extra_vnd: number } | null>(null)
+  const [defs, setDefs] = useState<Conf | null>(null)
+  const [imgBusy, setImgBusy] = useState<Record<string, ImgMode>>({})
   const form = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
     call<TbDraft>(`/api/admin/taobao/drafts/${id}`, { admin: true }).then((x) => { x = normDraft(x); setD(x); setSaved(snap(x)) }).catch((e) => setErr(e.message))
-    call<{ rate: number; markup: number; extra_vnd: number }>('/api/admin/taobao/config', { admin: true }).then(setDefs).catch(() => {})
+    call<Conf>('/api/admin/taobao/config', { admin: true }).then(setDefs).catch(() => {})
     call<Schema>('/api/admin/schema/products', { admin: true })
       .then((s) => setCats(s.fields.find((f) => f.name === 'category_id')?.options ?? []))
       .catch(() => {})
@@ -51,13 +54,50 @@ export default function TaobaoDraft() {
       return x
     } catch (e) { toast('warn', (e as Error).message); return null }
   }, [d, id, toast])
+  const saveRef = useRef(save)
+  saveRef.current = save
+  const imgN = Object.keys(imgBusy).length
+
+  /** Sửa chữ Trung trong ảnh bằng model xuất ảnh (2 ảnh song song); xong thì tự lưu nháp. */
+  async function editImages(list: ImgList, targets: TbImage[], mode: ImgMode) {
+    if (!targets.length) return
+    if (!defs?.image_ready) { toast('warn', 'Chưa chọn model sửa ảnh — vào Trợ lý AI → Model theo chức năng.'); return }
+    if (targets.length > 1 && !(await confirm({
+      title: mode === 'translate' ? `Dịch chữ trong ${targets.length} ảnh?` : `Xoá chữ Trung trong ${targets.length} ảnh?`,
+      text: `Mỗi ảnh mất khoảng 10–60 giây và tính phí theo model ${defs.image_model}. Ảnh gốc vẫn được giữ để hoàn tác.`,
+      ok: 'Bắt đầu',
+    }))) return
+    if (dirty && !(await save(true))) return
+    setImgBusy((p) => ({ ...p, ...Object.fromEntries(targets.map((t) => [t.url, mode])) }))
+    const queue = [...targets]
+    let ok = 0, cost = 0
+    const errs: string[] = []
+    const worker = async () => {
+      for (let im = queue.shift(); im; im = queue.shift()) {
+        const cur = im
+        try {
+          const r = await call<{ url: string; cost: number }>(`/api/admin/taobao/drafts/${id}/image`, { method: 'POST', json: { url: cur.orig || cur.url, mode }, admin: true })
+          ok++; cost += r.cost || 0
+          setD((p) => (p ? { ...p, [list]: p[list].map((x) => (x.url === cur.url ? { ...x, url: r.url, orig: cur.orig || cur.url } : x)) } : p))
+        } catch (e) { errs.push((e as Error).message) }
+        finally { setImgBusy((p) => { const n = { ...p }; delete n[cur.url]; return n }) }
+      }
+    }
+    await Promise.all([worker(), worker()])
+    if (ok) { await new Promise((r) => setTimeout(r, 60)); await saveRef.current(true) }
+    const c = cost ? ` · chi phí $${cost.toFixed(4)}` : ''
+    if (errs.length) toast('warn', `Đã sửa ${ok}/${targets.length} ảnh${c}. Lỗi: ${errs[0]}`)
+    else toast('ok', `Đã sửa ${ok} ảnh${c}. Ảnh gốc vẫn giữ — bấm “Gốc” để hoàn tác.`)
+  }
+  const restoreImg = (list: ImgList, im: TbImage) =>
+    d && im.orig && set(list, d[list].map((x) => (x.url === im.url ? { url: im.orig!, pick: x.pick } : x)))
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save() } }
-    const leave = (e: BeforeUnloadEvent) => { if (dirty || busy) e.preventDefault() }
+    const leave = (e: BeforeUnloadEvent) => { if (dirty || busy || imgN) e.preventDefault() }
     window.addEventListener('keydown', key); window.addEventListener('beforeunload', leave)
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('beforeunload', leave) }
-  }, [dirty, busy, save])
+  }, [dirty, busy, imgN, save])
 
   /** Dịch chạy nền ở server (model chậm có thể mất vài phút): hỏi lại mỗi 3 giây tới khi xong. */
   const poll = useCallback(async () => {
@@ -151,6 +191,7 @@ export default function TaobaoDraft() {
       {done && d.product_id && <Flash kind="ok">Nháp này đã được duyệt thành <Link href={`/admin/products/${d.product_id}`}><b>sản phẩm #{d.product_id}</b></Link>. Sửa tiếp ở trang sản phẩm.</Flash>}
       {d.status === 'error' && <Flash kind="warn">Dịch lỗi: {d.error} — bấm “Dịch lại bằng AI” hoặc tự sửa.</Flash>}
       {d.status === 'new' && <Flash kind="warn">Nháp chưa được dịch (tên, thông số vẫn là tiếng Trung). Bấm “Dịch bằng AI”.</Flash>}
+      {imgN > 0 && <div className="callout" role="status"><span className="adm-spin" style={{ width: 14, height: 14, display: 'inline-block', verticalAlign: -2, marginRight: 8 }} />AI đang sửa chữ trong {imgN} ảnh… cứ để trang này mở, xong sẽ tự lưu.</div>}
       {busy && <div className="callout" role="status"><span className="adm-spin" style={{ width: 14, height: 14, display: 'inline-block', verticalAlign: -2, marginRight: 8 }} />{busy}
 </div>}
       {log.length > 0 && <Flash kind="warn">Một số ảnh không tải được:<ul className="tb-log">{log.map((s, i) => <li key={i}>{s}</li>)}</ul></Flash>}
@@ -181,10 +222,16 @@ export default function TaobaoDraft() {
 
           <div className="card adm-form" style={{ marginTop: 18 }}>
             <h3>Ảnh <span className="muted">— đã chọn {picked}; ảnh đầu tiên được chọn là ảnh chính</span></h3>
-            <ImgGrid list={d.images} onChange={(l) => set('images', l)} onMove={moveImg} />
+            <AiBar list={d.images} conf={defs} busy={imgN > 0 || done} onRun={(t, m) => editImages('images', t, m)} />
+            <ImgGrid list={d.images} onChange={(l) => set('images', l)} onMove={moveImg} busy={imgBusy} ai={!!defs?.image_ready && !done}
+              onEdit={(im, m) => editImages('images', [im], m)} onRestore={(im) => restoreImg('images', im)} />
             {d.desc_images.length > 0 && <>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowDesc((s) => !s)}>{showDesc ? '−' : '+'} Ảnh trong phần mô tả ({d.desc_images.length}, thường có chữ Trung)</button>
-              {showDesc && <ImgGrid list={d.desc_images} onChange={(l) => set('desc_images', l)} />}
+              {showDesc && <>
+                <AiBar list={d.desc_images} conf={defs} busy={imgN > 0 || done} onRun={(t, m) => editImages('desc_images', t, m)} />
+                <ImgGrid list={d.desc_images} onChange={(l) => set('desc_images', l)} busy={imgBusy} ai={!!defs?.image_ready && !done}
+                  onEdit={(im, m) => editImages('desc_images', [im], m)} onRestore={(im) => restoreImg('desc_images', im)} />
+              </>}
             </>}
           </div>
 
@@ -268,28 +315,58 @@ export default function TaobaoDraft() {
   )
 }
 
-function ImgGrid({ list, onChange, onMove }: { list: TbImage[]; onChange: (l: TbImage[]) => void; onMove?: (i: number, to: number) => void }) {
+/* Thanh "sửa chữ trong ảnh" cho các ảnh đang chọn. */
+function AiBar({ list, conf, busy, onRun }: { list: TbImage[]; conf: Conf | null; busy: boolean; onRun: (t: TbImage[], m: ImgMode) => void }) {
+  const picked = list.filter((i) => i.pick)
+  if (!conf) return null
+  if (!conf.image_ready) return <p className="tb-aibar muted">Muốn dịch hoặc xoá chữ Trung trong ảnh: chọn <b>model sửa ảnh</b> ở <Link href="/admin/tro-ly-ai#models">Trợ lý AI → Model theo chức năng</Link>.</p>
+  return (
+    <div className="tb-aibar">
+      <span>Chữ Trung trong <b>{picked.length}</b> ảnh đã chọn:</span>
+      <button type="button" className="btn btn-ghost btn-sm" disabled={busy || !picked.length} onClick={() => onRun(picked, 'translate')}>文 → Việt · Dịch chữ</button>
+      <button type="button" className="btn btn-ghost btn-sm" disabled={busy || !picked.length} onClick={() => onRun(picked, 'remove')}><Icon n="x" />Xoá chữ</button>
+      <small className="muted">Model: {conf.image_model}</small>
+    </div>
+  )
+}
+
+function ImgGrid({ list, onChange, onMove, busy, ai, onEdit, onRestore }: {
+  list: TbImage[]; onChange: (l: TbImage[]) => void; onMove?: (i: number, to: number) => void
+  busy: Record<string, ImgMode>; ai: boolean; onEdit: (im: TbImage, m: ImgMode) => void; onRestore: (im: TbImage) => void
+}) {
   const first = list.findIndex((i) => i.pick)
   return (
     <div className="media-grid tb-imgs">
-      {list.map((im, i) => (
-        <figure key={im.url} className={`${i === first && onMove ? 'main' : ''}${im.pick ? '' : ' off'}`}>
-          <label>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumb(im.url, 300)} alt="" referrerPolicy="no-referrer" loading="lazy" />
-            <input type="checkbox" checked={im.pick} onChange={(e) => onChange(list.map((x, k) => (k === i ? { ...x, pick: e.target.checked } : x)))} aria-label={`Chọn ảnh ${i + 1}`} />
-          </label>
-          {i === first && onMove && <span className="tag-main">Ảnh chính</span>}
-          {onMove && (
+      {list.map((im, i) => {
+        const b = busy[im.url]
+        return (
+          <figure key={im.url} className={`${i === first && onMove ? 'main' : ''}${im.pick ? '' : ' off'}`}>
+            <label>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumb(im.url, 300)} alt="" referrerPolicy="no-referrer" loading="lazy" />
+              <input type="checkbox" checked={im.pick} onChange={(e) => onChange(list.map((x, k) => (k === i ? { ...x, pick: e.target.checked } : x)))} aria-label={`Chọn ảnh ${i + 1}`} />
+            </label>
+            {i === first && onMove && <span className="tag-main">Ảnh chính</span>}
+            {im.orig && !b && <span className="tb-ai-tag" title="Ảnh đã được AI sửa chữ">AI</span>}
+            {b && <div className="tb-img-busy"><span className="adm-spin" />{b === 'translate' ? 'Đang dịch chữ…' : 'Đang xoá chữ…'}</div>}
             <div className="tb-imgbar">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onMove(i, i - 1)} disabled={i === 0} aria-label="Lên trước">←</button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onMove(i, 0)} disabled={i === 0} title="Đưa lên đầu (làm ảnh chính)">★</button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onMove(i, i + 1)} disabled={i === list.length - 1} aria-label="Ra sau">→</button>
+              {onMove && <>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => onMove(i, i - 1)} disabled={i === 0} aria-label="Lên trước">←</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => onMove(i, 0)} disabled={i === 0} title="Đưa lên đầu (làm ảnh chính)">★</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => onMove(i, i + 1)} disabled={i === list.length - 1} aria-label="Ra sau">→</button>
+              </>}
               <a className="btn btn-ghost btn-sm" href={im.url} target="_blank" rel="noopener noreferrer" aria-label="Xem ảnh lớn"><Icon n="ext" /></a>
             </div>
-          )}
-        </figure>
-      ))}
+            {ai && (
+              <div className="tb-imgbar tb-imgai">
+                <button type="button" className="btn btn-ghost btn-sm" disabled={!!b} onClick={() => onEdit(im, 'translate')} title="Dịch chữ Trung trong ảnh sang tiếng Việt">Dịch chữ</button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={!!b} onClick={() => onEdit(im, 'remove')} title="Xoá chữ Trung trong ảnh">Xoá chữ</button>
+                {im.orig && <button type="button" className="btn btn-ghost btn-sm" disabled={!!b} onClick={() => onRestore(im)} title="Trả về ảnh gốc Taobao"><Icon n="undo" /></button>}
+              </div>
+            )}
+          </figure>
+        )
+      })}
     </div>
   )
 }

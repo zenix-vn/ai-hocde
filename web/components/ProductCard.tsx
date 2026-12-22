@@ -40,6 +40,7 @@ export default function ProductCard({ p }: { p: Row }) {
         <span className="pcard-badges">
           {off > 0 && <span className="badge-off">-{off}%</span>}
           {p.price <= 0 && <span className="badge-free">Miễn phí</span>}
+          {Number(p.preorder) === 1 && !digital && <span className="badge-pre">Đặt trước</span>}
         </span>
         {!p.in_stock && <span className="badge-out">Hết hàng</span>}
         {digital && <span className="badge-fw"><Icon name="download" /> Firmware số</span>}
@@ -51,7 +52,7 @@ export default function ProductCard({ p }: { p: Row }) {
         <div className="pcard-foot">
           <Price p={p} />
           <span className={`stock ${p.in_stock ? 'ok' : 'out'}`}>
-            {!p.in_stock ? 'Tạm hết' : digital ? 'Tải ngay' : 'Còn hàng'}
+            {!p.in_stock ? 'Tạm hết' : digital ? 'Tải ngay' : Number(p.preorder) === 1 ? (Number(p.deposit) > 0 ? `Cọc ${formatVnd(Number(p.deposit))}` : 'Đặt trước') : 'Còn hàng'}
           </span>
         </div>
         <AddToCart id={p.id} disabled={!p.in_stock} digital={digital} free={p.price <= 0} pick={Number(p.variant_count) > 0} href={href} />

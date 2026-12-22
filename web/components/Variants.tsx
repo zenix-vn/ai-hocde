@@ -106,7 +106,7 @@ export function VariantBuy({ p, children }: { p: Row; children?: ReactNode }) {
         <b>{picked || min === maxP ? priceLabel(price) : `${formatVnd(min)} – ${formatVnd(maxP)}`}</b>
         {cmp > price && <s>{formatVnd(cmp)}</s>}
       </div>
-      {picked
+      {Number(p.preorder) === 1 ? null : picked
         ? <p className={picked.in_stock ? 'stock ok' : 'stock out'}>
           {picked.in_stock ? <><Icon name="check-circle" /> {track && picked.stock !== undefined && picked.stock <= 5 ? `Chỉ còn ${picked.stock} sản phẩm` : 'Còn hàng'}</> : 'Phân loại này tạm hết hàng'}
         </p>

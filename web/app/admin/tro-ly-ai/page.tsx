@@ -11,12 +11,18 @@ interface Cfg {
   max_tokens: string; ip_daily: string; budget_day: string; usd_vnd: string; human_url: string; human_label: string; teaser: string
   key_set: boolean; key_hint?: string; ready: boolean; prompt_tokens: number; prompt_chars: number
   stats: { today: Stat; d7: Stat; d30: Stat; errors7: number }
+  tasks: Task[]
 }
-interface Model { id: string; name: string; in: number; out: number; ctx: number; free: boolean; created: number }
+interface Task { key: string; title: string; desc: string; kind: 'text' | 'image'; hint: string; model: string; effective: string }
+interface Model { id: string; name: string; in: number; out: number; ctx: number; free: boolean; created: number; text?: boolean; vision?: boolean; image?: boolean }
 interface KeyInfo { label?: string; usage?: number; usage_daily?: number; usage_monthly?: number; limit?: number | null; limit_remaining?: number | null; is_free_tier?: boolean }
 
 const OUT_TOKENS = 350 // ước lượng độ dài một câu trả lời
 const HISTORY_TOKENS = 500 // vài lượt hỏi đáp trước đó
+// ước lượng token vào / ra cho một lượt của từng chức năng (để so giá)
+const TASK_TOKENS: Record<string, [number, number, string]> = {
+  build: [0, 1200, 'lượt gợi ý'], write: [1500, 3000, 'bài nháp'], taobao: [2500, 2500, 'sản phẩm'], image: [1500, 1300, 'ảnh'],
+}
 
 const usd = (n: number) => (n === 0 ? '$0' : n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(n < 1 ? 3 : 2)}`)
 const vnd = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} đ`
@@ -41,8 +47,12 @@ export default function ChatAdmin() {
   const [testing, setTesting] = useState(false)
   const [histRev, setHistRev] = useState(0)
   const [ctxText, setCtxText] = useState<string | null>(null)
+  const [pickFor, setPickFor] = useState('chat')
+  const [tm, setTm] = useState<Record<string, string>>({})
 
-  const load = () => call<Cfg>('/api/admin/chat', { admin: true }).then(setC).catch((e) => setErr(e.message))
+  const load = () => call<Cfg>('/api/admin/chat', { admin: true })
+    .then((x) => { setC(x); setTm(Object.fromEntries((x.tasks ?? []).filter((t) => t.key !== 'chat').map((t) => [t.key, t.model]))) })
+    .catch((e) => setErr(e.message))
   const loadLogs = () => setHistRev((x) => x + 1)
   const loadModels = (refresh = false) => {
     setMErr('')
@@ -54,16 +64,24 @@ export default function ChatAdmin() {
   const rate = Number(c?.usd_vnd) || 26000
   const inTok = (c?.prompt_tokens ?? 3000) + HISTORY_TOKENS
   const perAnswer = (m: Model) => (inTok * m.in + OUT_TOKENS * m.out) / 1e6
+  const perUse = (m: Model, task: string) => {
+    if (task === 'chat') return perAnswer(m)
+    const [i, o] = TASK_TOKENS[task] ?? [2000, 1000]
+    return ((i || (c?.prompt_tokens ?? 3000) + 800) * m.in + o * m.out) / 1e6
+  }
+  const tasks = c?.tasks ?? []
+  const target = tasks.find((t) => t.key === pickFor) ?? tasks[0]
+  const kind = target?.kind ?? 'text'
+  const pickedId = pickFor === 'chat' ? c?.model ?? '' : tm[pickFor] ?? ''
 
   const shown = useMemo(() => {
     if (!models) return []
     const s = q.trim().toLowerCase()
-    let l = models.filter((m) => (!onlyFree || m.free) && (!s || m.id.toLowerCase().includes(s) || m.name.toLowerCase().includes(s)))
-    l = [...l].sort((a, b) => sort === 'cost' ? perAnswer(a) - perAnswer(b) || a.name.localeCompare(b.name) : sort === 'new' ? b.created - a.created : a.name.localeCompare(b.name))
+    let l = models.filter((m) => (kind === 'image' ? m.image && m.vision !== false : m.text !== false) && (!onlyFree || m.free) && (!s || m.id.toLowerCase().includes(s) || m.name.toLowerCase().includes(s)))
+    l = [...l].sort((a, b) => sort === 'cost' ? perUse(a, pickFor) - perUse(b, pickFor) || a.name.localeCompare(b.name) : sort === 'new' ? b.created - a.created : a.name.localeCompare(b.name))
     return l
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [models, q, onlyFree, sort, inTok])
-  const current = models?.find((m) => m.id === c?.model)
+  }, [models, q, onlyFree, sort, inTok, kind, pickFor])
 
   if (!c) return <><div className="adm-head"><h1>Trợ lý AI</h1></div>{err ? <p className="adm-empty">{err}</p> : <Skeleton rows={4} />}</>
   const set = (k: keyof Cfg, v: string) => setC({ ...c, [k]: v })
@@ -75,7 +93,7 @@ export default function ChatAdmin() {
       const body: Record<string, unknown> = {
         enabled: c.enabled, model: c.model, name: c.name, greeting: c.greeting, suggest: c.suggest, prompt: c.prompt,
         max_tokens: c.max_tokens, ip_daily: c.ip_daily, budget_day: c.budget_day, usd_vnd: c.usd_vnd,
-        human_url: c.human_url, human_label: c.human_label, teaser: c.teaser, ...extra,
+        human_url: c.human_url, human_label: c.human_label, teaser: c.teaser, task_models: tm, ...extra,
       }
       if (key.trim()) body.key = key.trim()
       const r = await call<{ warn?: string }>('/api/admin/chat', { method: 'PUT', json: body, admin: true })
@@ -156,39 +174,61 @@ export default function ChatAdmin() {
         </div>
       </div>
 
-      <div className="card adm-form">
-        <div className="adm-card-h"><h3>Chọn model</h3>
+      <div className="card adm-form" id="models">
+        <div className="adm-card-h"><h3>Model theo chức năng</h3>
           <button type="button" className="btn btn-sm" onClick={() => loadModels(true)}><Icon n="refresh" />Tải lại giá</button></div>
-        <p className="hint" style={{ marginTop: 0 }}>
-          Đang dùng: <b>{current ? current.name : c.model || 'chưa chọn'}</b>{current && <> · <code>{current.id}</code> · ≈ {vnd(perAnswer(current) * rate)}/câu trả lời</>}.
-          {' '}Giá OpenRouter tính theo USD / 1 triệu token. Mỗi câu hỏi gửi kèm dữ liệu website ≈ <b>{c.prompt_tokens.toLocaleString('vi-VN')}</b> token
-          {' '}(<button type="button" className="linkish" onClick={() => call<{ text: string }>('/api/admin/chat/context', { admin: true }).then((r) => setCtxText(r.text))}>xem dữ liệu AI đang dùng</button>), nên giá “vào” quan trọng hơn.
-        </p>
-        <div className="ai-filter">
-          <input type="search" placeholder="Tìm model: gemini, gpt, claude, deepseek, qwen…" value={q} onChange={(e) => { setQ(e.target.value); setShowAll(false) }} />
-          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
-            <option value="cost">Rẻ nhất trước</option><option value="new">Mới nhất trước</option><option value="name">Theo tên</option>
-          </select>
-          <label className="ai-check"><input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} />Chỉ model miễn phí</label>
+        <p className="hint" style={{ marginTop: 0 }}>Mỗi chức năng dùng model riêng để cân bằng tốc độ, chất lượng và chi phí. Để trống = dùng model của trợ lý chat. Giá OpenRouter tính theo USD / 1 triệu token.</p>
+        <div className="ai-tasks" role="tablist" aria-label="Chọn chức năng để đổi model">
+          {tasks.map((t) => {
+            const id = t.key === 'chat' ? c.model : tm[t.key] ?? ''
+            const eff = id || (t.kind === 'image' ? '' : c.model)
+            const m = models?.find((x) => x.id === eff)
+            return (
+              <button key={t.key} type="button" role="tab" aria-selected={pickFor === t.key} className={`ai-task${pickFor === t.key ? ' on' : ''}${!eff ? ' miss' : ''}`} onClick={() => setPickFor(t.key)}>
+                <b>{t.title}</b>
+                <span className="d">{t.desc}</span>
+                <span className="m">{eff ? <>{m?.name ?? eff}{!id && t.key !== 'chat' && <em> · theo model chat</em>}</> : <em>Chưa chọn model</em>}</span>
+                {m && <span className="p">{m.free ? 'Miễn phí' : `≈ ${vnd(perUse(m, t.key) * rate)} / ${t.key === 'chat' ? 'câu' : TASK_TOKENS[t.key]?.[2] ?? 'lượt'}`}</span>}
+              </button>
+            )
+          })}
         </div>
-        {mErr && <p className="hint warn">{mErr}</p>}
-        {!models && !mErr && <Skeleton rows={3} />}
-        {models && (
-          <div className="ai-models" role="radiogroup" aria-label="Model">
-            <div className="ai-m head"><span /><span>Model</span><span>Vào / 1M</span><span>Ra / 1M</span><span>Ngữ cảnh</span><span>≈ mỗi câu</span></div>
-            {(showAll ? shown : shown.slice(0, 40)).map((m) => (
-              <label key={m.id} className={`ai-m${m.id === c.model ? ' on' : ''}`}>
-                <input type="radio" name="model" checked={m.id === c.model} onChange={() => set('model', m.id)} />
-                <span className="nm"><b>{m.name}</b><code>{m.id}</code></span>
-                <span>{per1m(m.in)}</span><span>{per1m(m.out)}</span><span>{ctxK(m.ctx)}</span>
-                <span className="est">{m.free ? 'Miễn phí' : vnd(perAnswer(m) * rate)}</span>
-              </label>
-            ))}
-            {shown.length === 0 && <p className="hint">Không có model khớp.</p>}
-            {!showAll && shown.length > 40 && <button type="button" className="btn btn-sm ai-more" onClick={() => setShowAll(true)}>Xem tất cả {shown.length} model</button>}
+
+        {target && (
+          <div className="ai-pick">
+            <div className="adm-card-h"><h3 style={{ fontSize: '.95rem' }}>Chọn model cho: {target.title}</h3>
+              {pickFor !== 'chat' && pickedId && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTm({ ...tm, [pickFor]: '' })}>{target.kind === 'image' ? 'Bỏ chọn' : 'Dùng model chat'}</button>}</div>
+            <p className="hint" style={{ marginTop: 0 }}>{target.hint}
+              {pickFor === 'chat' && <> Mỗi câu hỏi gửi kèm dữ liệu website ≈ <b>{c.prompt_tokens.toLocaleString('vi-VN')}</b> token (<button type="button" className="linkish" onClick={() => call<{ text: string }>('/api/admin/chat/context', { admin: true }).then((r) => setCtxText(r.text))}>xem dữ liệu AI đang dùng</button>), nên giá “vào” quan trọng hơn.</>}
+              {kind === 'image' && <> Danh sách chỉ hiện model đọc và xuất được ảnh.</>}
+            </p>
+            <div className="ai-filter">
+              <input type="search" placeholder={kind === 'image' ? 'Tìm model: gemini image, gpt image…' : 'Tìm model: gemini, gpt, claude, deepseek, qwen…'} value={q} onChange={(e) => { setQ(e.target.value); setShowAll(false) }} />
+              <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp">
+                <option value="cost">Rẻ nhất trước</option><option value="new">Mới nhất trước</option><option value="name">Theo tên</option>
+              </select>
+              <label className="ai-check"><input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} />Chỉ model miễn phí</label>
+            </div>
+            {mErr && <p className="hint warn">{mErr}</p>}
+            {!models && !mErr && <Skeleton rows={3} />}
+            {models && (
+              <div className="ai-models" role="radiogroup" aria-label={`Model cho ${target.title}`}>
+                <div className="ai-m head"><span /><span>Model</span><span>Vào / 1M</span><span>Ra / 1M</span><span>Ngữ cảnh</span><span>≈ mỗi {pickFor === 'chat' ? 'câu' : TASK_TOKENS[pickFor]?.[2] ?? 'lượt'}</span></div>
+                {(showAll ? shown : shown.slice(0, 40)).map((m) => (
+                  <label key={m.id} className={`ai-m${m.id === pickedId ? ' on' : ''}`}>
+                    <input type="radio" name={`model-${pickFor}`} checked={m.id === pickedId} onChange={() => (pickFor === 'chat' ? set('model', m.id) : setTm({ ...tm, [pickFor]: m.id }))} />
+                    <span className="nm"><b>{m.name}</b><code>{m.id}</code></span>
+                    <span>{per1m(m.in)}</span><span>{per1m(m.out)}</span><span>{ctxK(m.ctx)}</span>
+                    <span className="est">{m.free ? 'Miễn phí' : vnd(perUse(m, pickFor) * rate)}</span>
+                  </label>
+                ))}
+                {shown.length === 0 && <p className="hint">Không có model khớp.</p>}
+                {!showAll && shown.length > 40 && <button type="button" className="btn btn-sm ai-more" onClick={() => setShowAll(true)}>Xem tất cả {shown.length} model</button>}
+              </div>
+            )}
+            <p className="hint">Chọn xong bấm <b>Lưu cài đặt trợ lý</b> bên dưới. Model miễn phí thường bị giới hạn lượt và có thể chậm hoặc lỗi giờ cao điểm.</p>
           </div>
         )}
-        <p className="hint">Gợi ý: model nhỏ, nhanh (dòng “flash”, “mini”, “haiku”…) là đủ cho hỗ trợ khách. Model miễn phí thường bị giới hạn lượt và có thể chậm hoặc lỗi giờ cao điểm.</p>
       </div>
 
       <div className="card adm-form">

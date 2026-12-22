@@ -9,7 +9,7 @@ import { useUi } from '@/components/admin/ui'
 export type SpxStage = 'created' | 'shipping' | 'delivered' | 'uncreated'
 export interface SpxNote { code: string; msg: string }
 export interface SpxReport { exported: number; rows: number; skipped: SpxNote[]; warnings: SpxNote[] }
-interface SpxFields { status: string; spx_exported_at: string; spx_created_at: string; spx_tracking: string }
+interface SpxFields { status: string; spx_exported_at: string; spx_created_at: string; spx_tracking: string; spx_status?: string; spx_status_at?: string }
 
 const vnTime = (s: string) => new Date(s).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })
 
@@ -55,7 +55,8 @@ export function markSpx(ids: number[], stage: SpxStage) {
 export function SpxBadge({ o }: { o: SpxFields }) {
   if (o.status === 'cancelled') return null
   if (o.spx_created_at) {
-    return <><br /><span className="badge spx on" title={`Đánh dấu đã tạo đơn SPX lúc ${vnTime(o.spx_created_at)}`}>SPX{o.spx_tracking ? ` · ${o.spx_tracking}` : ' ✓'}</span></>
+    return <><br /><span className="badge spx on" title={`Đánh dấu đã tạo đơn SPX lúc ${vnTime(o.spx_created_at)}${o.spx_status_at ? ` · trạng thái cập nhật ${vnTime(o.spx_status_at)}` : ''}`}>SPX{o.spx_tracking ? ` · ${o.spx_tracking}` : ' ✓'}</span>
+      {o.spx_status && <><br /><small className="muted spx-st">{o.spx_status}</small></>}</>
   }
   if (o.spx_exported_at) return <><br /><span className="badge spx" title={`Xuất file lúc ${vnTime(o.spx_exported_at)}`}>Đã xuất file SPX</span></>
   return null
@@ -138,6 +139,7 @@ export function SpxPanel({ id, o, trackUrl, onChange }: { id: string; o: SpxFiel
           <button className="btn btn-primary btn-sm" disabled={busy || tracking === (o.spx_tracking ?? '')} onClick={saveTracking}>Lưu</button>
         </span>
       </label>
+      {o.spx_status && <p className="spx-st-line">Trạng thái SPX: <b>{o.spx_status}</b>{o.spx_status_at && <small className="muted"> · cập nhật {vnTime(o.spx_status_at)} từ file báo cáo</small>}</p>}
       {o.spx_tracking && trackUrl && <a className="spx-link" href={trackUrl} target="_blank" rel="noreferrer">Tra cứu {o.spx_tracking} ↗</a>}
     </div>
   )

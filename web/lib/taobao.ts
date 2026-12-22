@@ -17,7 +17,8 @@ export interface TbRaw {
   note?: string
 }
 
-export interface TbImage { url: string; pick: boolean }
+export interface TbImage { url: string; pick: boolean; orig?: string /* ảnh gốc khi url là ảnh đã sửa bằng AI */ }
+export type ImgMode = 'translate' | 'remove'
 export interface TbVariant {
   opt1: string; opt2: string
   opt1_cn: string; opt2_cn: string

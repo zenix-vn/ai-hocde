@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
 import { abs, returnPolicyLd, sellerLd, sellerOf, seoTitle } from '@/lib/seller'
 import { SellerBox } from '@/components/Seller'
-import { lines } from '@/lib/text'
+import { formatVnd, lines } from '@/lib/text'
 import { rich } from '@/lib/icons'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
@@ -54,7 +54,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const gallery = String(p.gallery || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
   const images = [p.image, ...gallery].filter(Boolean).map((u) => abs(String(u)))
   const url = abs(`/san-pham/${p.slug}`)
-  const avail = p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
+  const avail = Number(p.preorder) === 1 ? 'https://schema.org/PreOrder' : p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
   // Người bán, đổi trả, phí giao — chỉ cho hàng vật lý (firmware là sản phẩm số).
   const physical = digital ? {} : {
     seller: sellerLd(seller), hasMerchantReturnPolicy: returnPolicyLd(seller),
@@ -97,12 +97,13 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
             <Price p={p} />
             {p.firmware_id > 0
               ? <p className="stock ok">{p.price > 0 ? 'Sản phẩm số — tải về sau khi thanh toán được xác nhận' : 'Miễn phí — tải về ngay sau khi nhận'}</p>
-              : <p className={p.in_stock ? 'stock ok' : 'stock out'}>
+              : Number(p.preorder) === 1 ? null : <p className={p.in_stock ? 'stock ok' : 'stock out'}>
                 {p.in_stock ? <><Icon name="check-circle" /> {p.track_stock && p.stock <= 5 ? `Chỉ còn ${p.stock} sản phẩm` : 'Còn hàng'}</> : 'Hết hàng'}
               </p>}
             {p.summary && <p className="lead" style={{ fontSize: '1rem' }}>{p.summary}</p>}
             <AddToCart id={p.id} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} />
             </>}
+            {!digital && <Preorder p={p} />}
             <AddonList addons={addons} tick={!digital} />
             </AddonScope>
             <SellerBox x={seller} digital={digital} />
@@ -134,5 +135,22 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
         </div>
       </section>
     </main>
+  )
+}
+
+/** Hàng đặt trước / cần đặt cọc: nói rõ trước khi khách bấm mua. */
+function Preorder({ p }: { p: Row }) {
+  const pre = Number(p.preorder) === 1
+  const dep = Number(p.deposit) || 0
+  if (!pre && dep <= 0) return null
+  return (
+    <div className="pre-box">
+      <div className="pre-head">
+        {pre && <span className="badge-pre">Hàng đặt trước</span>}
+        {dep > 0 && <b>Đặt cọc {formatVnd(dep)} / sản phẩm</b>}
+      </div>
+      {pre && p.preorder_note && <p>{p.preorder_note}</p>}
+      {dep > 0 && <p className="muted small">Đặt hàng → chuyển khoản tiền cọc qua mã VietQR → cửa hàng xác nhận và báo vào <Link href="/tai-khoan">trang cá nhân</Link> của bạn. Phần còn lại thanh toán khi nhận hàng.</p>}
+    </div>
   )
 }

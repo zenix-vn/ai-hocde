@@ -663,3 +663,45 @@
 .tb-zoom { position: fixed; z-index: 90; width: 320px; height: 320px; object-fit: contain; transform: translateY(-50%); background: #fff; border-radius: 14px; border: 1px solid #2d3a66; box-shadow: 0 18px 48px rgba(0, 0, 0, .55); pointer-events: none; animation: adm-in .12s ease; }
 .adm .tb-th:hover img { border-color: var(--a-brand); }
 @media (hover: none), (max-width: 700px) { .tb-zoom { display: none; } .adm td.tb-th-cell { width: 80px; } .adm .tb-th, .adm .tb-th img { width: 68px; height: 68px; } }
+.adm .tb-aibar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--a-line2); border-radius: 10px; font-size: .88rem; }
+.adm .tb-aibar small { margin-left: auto; }
+.adm .tb-imgai { border-top: 1px solid var(--a-line); justify-content: center; gap: 4px; }
+.adm .tb-imgai .btn { font-size: .76rem; padding: 3px 7px; white-space: nowrap; }
+.adm .tb-imgai { flex-wrap: wrap; }
+.adm .tb-ai-tag { position: absolute; top: 6px; right: 34px; padding: 1px 7px; border-radius: 999px; background: var(--a-brand2); color: #fff; font-size: .7rem; font-weight: 800; }
+.adm .tb-img-busy { position: absolute; inset: 0 0 auto 0; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 8px; background: rgba(11, 16, 32, .72); color: var(--a-text); font-size: .8rem; font-weight: 600; }
+.adm .tb-img-busy .adm-spin { width: 22px; height: 22px; }
+.adm .ai-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.adm .ai-task { display: grid; gap: 4px; align-content: start; text-align: left; padding: 12px 14px; border: 1px solid var(--a-line2); border-radius: 12px; background: rgba(255, 255, 255, .015); color: var(--a-text); font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.adm .ai-task:hover { border-color: var(--a-brand); }
+.adm .ai-task.on { border-color: var(--a-brand); background: rgba(34, 211, 238, .08); box-shadow: 0 0 0 1px var(--a-brand); }
+.adm .ai-task b { font-size: .9rem; }
+.adm .ai-task .d { color: var(--a-muted); font-size: .78rem; line-height: 1.4; }
+.adm .ai-task .m { margin-top: 4px; font-size: .82rem; font-weight: 600; color: var(--a-brand); overflow-wrap: anywhere; }
+.adm .ai-task .m em { font-style: normal; font-weight: 400; color: var(--a-muted); }
+.adm .ai-task.miss .m em { color: var(--a-warn); font-weight: 600; }
+.adm .ai-task .p { font-size: .76rem; color: var(--a-muted); }
+.adm .ai-pick { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--a-line); display: grid; gap: 12px; }
+.adm .spx-imp { width: min(1080px, 100%); max-height: calc(100vh - 32px); display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 12px; }
+.adm .spx-imp-t { overflow: auto; min-height: 120px; }
+.adm .spx-imp-t td { vertical-align: top; font-size: .86rem; }
+.adm .spx-imp-t tr.off td { opacity: .55; }
+.adm .spx-imp-t code { font-size: .82rem; }
+.adm .spx-imp-t select { max-width: 280px; background: #0a1022; border: 1px solid var(--a-line2); border-radius: 8px; color: var(--a-text); padding: 6px 8px; font: inherit; font-size: .82rem; }
+.adm .spx-imp-t .badge { margin-top: 4px; }
+.adm .spx-imp-w { display: block; margin-top: 4px; color: var(--a-warn); }
+.adm .spx-imp-c { color: var(--a-brand); font-weight: 600; }
+.adm .spx-imp .acts { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.adm .spx-imp .acts .muted { margin-right: auto; }
+.adm .spx-st { font-size: .74rem; }
+.adm .spx-st-line { margin: 10px 0 0; font-size: .88rem; }
+
+/* Tiền cọc trong chi tiết đơn */
+.adm .dep-panel { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--a-line); border-radius: 10px; background: var(--a-panel2); }
+.adm .dep-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.adm .dep-amt { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.adm .dep-amt b { font-size: 1.1rem; }
+.adm .dep-amt .linkbtn { margin-left: auto; }
+.adm .dep-edit { display: flex; gap: 6px; }
+.adm .dep-edit input { flex: 1; min-width: 0; }
+.adm .dep-panel .chips { margin: 0; }

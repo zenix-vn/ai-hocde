@@ -85,6 +85,7 @@ export const ICONS: Record<string, string> = {
   receipt: `<path d="M6.5 3h11v18l-2.2-1.6L13 21l-2-1.6L8.7 21l-2.2-1.6V3z"/><path d="M9.5 8h5M9.5 12h5"/>`,
   banknote: `<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>${dot(6.5, 12)}${dot(17.5, 12)}`,
   user: `<circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.6-3.6 3.5-5.6 7.5-5.6s6.9 2 7.5 5.6"/>`,
+  bell: `<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15L6 16.5z"/><path d="M10 20.5a2 2 0 004 0"/>`,
 }
 
 /** Emoji cũ (còn nằm trong dữ liệu admin đã nhập) → icon của bộ này. Emoji không có trong bảng sẽ bị bỏ. */

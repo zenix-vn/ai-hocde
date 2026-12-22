@@ -8,7 +8,7 @@ import { formatVnd } from '@/lib/text'
 import { STATUS_LABEL } from '@/lib/status'
 import { Icon } from './Icon'
 
-type User = { email: string; name: string; picture: string }
+type User = { email: string; name: string; picture: string; unread?: number }
 type Me = { user: User | null; google: boolean; devices: boolean }
 type Device = {
   id: string; name: string; state: string; online: boolean; last_seen: number; fw_version: string; board: string
@@ -20,7 +20,15 @@ type Turn = { id: number; ts: number; user_text: string; reply_text: string }
 type Order = {
   code: string; status: string; payment_method: string; payment_status: string; total: number; created_at: string
   items: { name: string; qty: number; price: number; firmware_id: number }[]; digital: boolean; entitled: boolean; link: string
+  deposit?: number; deposit_status?: string; deposit_label?: string; spx_tracking?: string
 }
+type Notice = { id: number; kind: string; title: string; body: string; link: string; created_at: string; read_at: string; code: string }
+type Profile = { name: string; email: string; phone: string; ship_name: string; address: string; ward: string; province: string; province_code: number; ward_code: number }
+
+/** Tab ↔ hash trên URL (thông báo dẫn về #don-hang, #thong-bao…). */
+type Tab = 'orders' | 'notices' | 'ship' | 'devices'
+const HASH: Record<Tab, string> = { orders: 'don-hang', notices: 'thong-bao', ship: 'giao-hang', devices: 'thiet-bi' }
+const tabOf = (h: string) => (Object.keys(HASH) as Tab[]).find((t) => `#${HASH[t]}` === h)
 
 const W = { 'X-Requested-With': 'aihd' }
 const post = <T,>(path: string, json?: unknown) => call<T>(path, { method: 'POST', headers: W, json: json ?? {} })
@@ -60,19 +68,34 @@ export default function Account() {
   const sp = useSearchParams()
   const [me, setMe] = useState<Me | null>(null)
   const [err, setErr] = useState('')
-  const [tab, setTab] = useState<'devices' | 'orders'>('devices')
+  const [tab, setTab] = useState<Tab>('orders')
 
   useEffect(() => {
-    call<Me>('/api/account/me').then(setMe).catch((e) => setErr((e as Error).message))
+    call<Me>('/api/account/me').then((m) => {
+      setMe(m)
+      // chưa chọn tab qua link: có thông báo mới thì mở Thông báo trước
+      if (!tabOf(location.hash) && m.user?.unread) setTab('notices')
+    }).catch((e) => setErr((e as Error).message))
     const e = sp.get('error')
     if (e) {
       setErr(ERRORS[e] ?? 'Đăng nhập không thành công, vui lòng thử lại.')
       history.replaceState(null, '', '/tai-khoan')
     }
-    if (location.hash === '#don-hang') setTab('orders')
+    const t = tabOf(location.hash)
+    if (t) setTab(t)
   }, [sp])
+  useEffect(() => {
+    const on = () => { const t = tabOf(location.hash); if (t) setTab(t) }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
 
-  const pick = (t: 'devices' | 'orders') => { setTab(t); history.replaceState(null, '', t === 'orders' ? '#don-hang' : '#thiet-bi') }
+  const pick = (t: Tab) => { setTab(t); history.replaceState(null, '', `#${HASH[t]}`) }
+  const unread = me?.user?.unread ?? 0
+  const seen = useCallback(() => {
+    setMe((m) => (m?.user ? { ...m, user: { ...m.user, unread: 0 } } : m))
+    window.dispatchEvent(new Event('aihd-unread'))
+  }, [])
 
   async function logout() {
     await post('/api/account/logout').catch(() => null)
@@ -110,10 +133,12 @@ export default function Account() {
       <section className="tight"><div className="wrap">
         {err && <div className="callout warn" role="alert">{err}</div>}
         <div className="acct-tabs" role="tablist">
-          <button role="tab" type="button" aria-selected={tab === 'devices'} onClick={() => pick('devices')}><Icon name="robot" /> Thiết bị của tôi</button>
-          <button role="tab" type="button" aria-selected={tab === 'orders'} onClick={() => pick('orders')}><Icon name="receipt" /> Đơn hàng<span className="t-long">&nbsp;&amp; firmware</span></button>
+          <button role="tab" type="button" aria-selected={tab === 'orders'} onClick={() => pick('orders')}><Icon name="receipt" /> Đơn hàng</button>
+          <button role="tab" type="button" aria-selected={tab === 'notices'} onClick={() => pick('notices')}><Icon name="bell" /> Thông báo{unread > 0 && <span className="tab-count" aria-label={`${unread} chưa đọc`}>{unread}</span>}</button>
+          <button role="tab" type="button" aria-selected={tab === 'ship'} onClick={() => pick('ship')}><Icon name="truck" /> Giao hàng</button>
+          <button role="tab" type="button" aria-selected={tab === 'devices'} onClick={() => pick('devices')}><Icon name="robot" /> Thiết bị</button>
         </div>
-        {tab === 'devices' ? <Devices enabled={me.devices} /> : <Orders />}
+        {tab === 'devices' ? <Devices enabled={me.devices} /> : tab === 'notices' ? <Notices onSeen={seen} /> : tab === 'ship' ? <Ship /> : <Orders />}
       </div></section>
     </main>
   )
@@ -427,6 +452,8 @@ function Orders() {
                 <span className={`chip st-${o.status}`}>{STATUS_LABEL[o.status] ?? o.status}</span>
                 {o.entitled && <span className="chip st-fw"><Icon name="download" /> Firmware sẵn sàng tải</span>}
                 {o.digital && !o.entitled && o.status !== 'cancelled' && <span className="chip st-wait">Chờ xác nhận thanh toán</span>}
+                {!!o.deposit && o.status !== 'cancelled' && <span className={`chip ${o.deposit_status === 'paid' ? 'st-done' : 'st-wait'}`}>{o.deposit_status === 'paid' ? 'Đã nhận cọc' : o.deposit_status === 'claimed' ? 'Chờ xác nhận cọc' : `Cần chuyển cọc ${formatVnd(o.deposit)}`}</span>}
+                {o.spx_tracking && o.status !== 'cancelled' && <span className="chip"><Icon name="truck" /> {o.spx_tracking}</span>}
               </div>
               <p className="ord-items">{o.items.map((it) => `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`).join(', ')}</p>
               <div className="ord-foot">
@@ -465,6 +492,110 @@ function Orders() {
               {msg && <p className={`claim-msg ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</p>}
             </form>
           )}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+/* ---------------- Thông báo ---------------- */
+
+const when = (iso: string) => {
+  const d = new Date(iso)
+  return isNaN(+d) ? '' : ago(Math.floor(+d / 1000))
+}
+const NOTICE_ICON: Record<string, string> = { deposit_paid: 'check-circle', deposit_missing: 'alert', status_shipping: 'truck', status_done: 'check-circle', status_cancelled: 'close' }
+
+function Notices({ onSeen }: { onSeen: () => void }) {
+  const [list, setList] = useState<Notice[] | null>(null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    call<{ items: Notice[] }>('/api/account/notifications').then((r) => {
+      const items = r.items ?? []
+      setList(items)
+      // mở tab = đã xem: đánh dấu đã đọc ở server, vẫn tô sáng các thông báo mới trong lần xem này
+      if (items.some((n) => !n.read_at)) post('/api/account/notifications/read').then(onSeen).catch(() => {})
+    }).catch((e) => setErr((e as Error).message))
+  }, [onSeen])
+
+  if (err) return <div className="callout warn" role="alert">{err}</div>
+  if (!list) return <p className="muted">Đang tải thông báo…</p>
+  if (!list.length) return (
+    <div className="card empty dev-empty">
+      <Icon name="bell" size={40} />
+      <p><b>Chưa có thông báo nào.</b><br />Khi cửa hàng xác nhận tiền cọc, xác nhận đơn hay gửi hàng, bạn sẽ thấy ở đây.</p>
+    </div>
+  )
+  return (
+    <ul className="ntf-list">
+      {list.map((n) => (
+        <li key={n.id} className={`card ntf k-${n.kind}${n.read_at ? '' : ' unread'}`}>
+          <span className="ntf-ico"><Icon name={NOTICE_ICON[n.kind] ?? 'bell'} /></span>
+          <div className="ntf-main">
+            <b>{n.title}</b>
+            {n.body && <p>{n.body}</p>}
+            <span className="muted small">{when(n.created_at)}{n.code && <> · đơn <span className="mono">{n.code}</span></>}</span>
+          </div>
+          {!n.read_at && <span className="ntf-dot" aria-label="Mới" />}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* ---------------- Thông tin giao hàng ---------------- */
+
+function Ship() {
+  const [p, setP] = useState<Profile | null>(null)
+  const [f, setF] = useState({ ship_name: '', phone: '' })
+  const [err, setErr] = useState('')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    call<Profile>('/api/account/profile').then((r) => { setP(r); setF({ ship_name: r.ship_name || r.name || '', phone: r.phone || '' }) })
+      .catch((e) => setErr((e as Error).message))
+  }, [])
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setMsg(null)
+    try {
+      await call('/api/account/profile', { method: 'PUT', headers: W, json: f })
+      setMsg({ ok: true, text: 'Đã lưu. Lần đặt hàng sau sẽ tự điền.' })
+    } catch (er) { setMsg({ ok: false, text: (er as Error).message }) }
+    setBusy(false)
+  }
+  async function clearAddr() {
+    if (!confirm('Xoá địa chỉ đã lưu trong tài khoản?')) return
+    try {
+      await post('/api/account/profile/clear-address')
+      setP((o) => (o ? { ...o, address: '', ward: '', province: '', province_code: 0, ward_code: 0 } : o))
+    } catch (er) { setErr((er as Error).message) }
+  }
+
+  if (err) return <div className="callout warn" role="alert">{err}</div>
+  if (!p) return <p className="muted">Đang tải…</p>
+  const addr = [p.address, p.ward, p.province].filter(Boolean).join(', ')
+  return (
+    <div className="acct-grid">
+      <form className="card form" onSubmit={save}>
+        <h3>Người nhận</h3>
+        <label>Họ và tên<input type="text" autoComplete="name" value={f.ship_name} onChange={(e) => setF({ ...f, ship_name: e.target.value })} maxLength={80} /></label>
+        <label>Số điện thoại<input type="text" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="09xxxxxxxx" maxLength={20} /></label>
+        <label>Email<input type="text" value={p.email} readOnly disabled /></label>
+        <div className="ship-addr">
+          <span className="muted small">Địa chỉ nhận hàng</span>
+          {addr
+            ? <><p>{addr}</p><button type="button" className="linkbtn danger" onClick={clearAddr}><Icon name="trash" /> Xoá địa chỉ đã lưu</button></>
+            : <p className="muted">Chưa có — địa chỉ sẽ được lưu lại khi bạn đặt hàng lúc đang đăng nhập.</p>}
+        </div>
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thông tin'}</button>
+        {msg && <p className={`claim-msg ${msg.ok ? 'ok' : 'bad'}`} role="status">{msg.text}</p>}
+      </form>
+      <aside className="dev-side">
+        <div className="card dev-help">
+          <h3><Icon name="info" /> Dùng để làm gì?</h3>
+          <p className="muted">Thông tin này tự điền vào trang đặt hàng. Địa chỉ được cập nhật theo đơn gần nhất bạn đặt khi đã đăng nhập.</p>
+          <Link className="btn btn-ghost btn-sm" href="/cua-hang"><Icon name="cart" /> Vào cửa hàng</Link>
         </div>
       </aside>
     </div>

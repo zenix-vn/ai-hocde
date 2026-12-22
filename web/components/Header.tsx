@@ -70,7 +70,7 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
         <Suspense fallback={<div className="nav-search" />}><SearchBox /></Suspense>
         <div className="nav-actions">
           <ThemeToggle />
-          <Link className={`icon-btn${cur === '/tai-khoan' ? ' active' : ''}`} href="/tai-khoan" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><Icon name="user" /></Link>
+          <AccountLink active={cur === '/tai-khoan'} />
           {shopOn && <CartBadge />}
           <Link className="btn btn-primary btn-sm nav-cta-desktop" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
           <button className="icon-btn burger" type="button" aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="mainmenu" onClick={() => setOpen(!open)}>
@@ -122,5 +122,25 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
         </nav>
       </div></div>
     </header>
+  )
+}
+
+/** Biểu tượng tài khoản + chấm đỏ khi có thông báo chưa đọc (cửa hàng duyệt cọc, gửi hàng…). */
+function AccountLink({ active }: { active: boolean }) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    let live = true
+    const load = () => fetch('/api/account/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+      .then((m) => { if (live) setN(Number(m?.user?.unread) || 0) }).catch(() => {})
+    load()
+    const clear = () => setN(0)
+    window.addEventListener('aihd-unread', clear)
+    return () => { live = false; window.removeEventListener('aihd-unread', clear) }
+  }, [])
+  const label = n ? `Tài khoản của tôi — ${n} thông báo mới` : 'Tài khoản của tôi'
+  return (
+    <Link className={`icon-btn acct-btn${active ? ' active' : ''}`} href={n ? '/tai-khoan#thong-bao' : '/tai-khoan'} aria-label={label} title={label}>
+      <Icon name="user" />{n > 0 && <span className="acct-dot" aria-hidden="true" />}
+    </Link>
   )
 }
