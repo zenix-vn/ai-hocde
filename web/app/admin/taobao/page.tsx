@@ -22,6 +22,13 @@ export default function TaobaoList() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [conf, setConf] = useState<Conf | null>(null)
   const [err, setErr] = useState('')
+  const [zoom, setZoom] = useState<{ src: string; x: number; y: number } | null>(null)
+  useEffect(() => {
+    if (!zoom) return
+    const off = () => setZoom(null)
+    window.addEventListener('scroll', off, true)
+    return () => window.removeEventListener('scroll', off, true)
+  }, [zoom])
   const [tab, setTab] = useState<(typeof TABS)[number]['k']>('wait')
   const [ext, setExt] = useState<'unknown' | 'yes' | 'connected'>('unknown')
   const [showSet, setShowSet] = useState(false)
@@ -114,7 +121,13 @@ export default function TaobaoList() {
             {shown.map((r) => (
               <tr key={r.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <td>{r.image && <img className="adm-thumb" src={thumb(r.image)} alt="" referrerPolicy="no-referrer" loading="lazy" />}</td>
+                <td className="tb-th-cell">{r.image && (
+                  <Link href={`/admin/taobao/${r.id}`} className="tb-th" aria-label={`Mở nháp ${r.name}`}
+                    onMouseEnter={(e) => { const b = e.currentTarget.getBoundingClientRect(); setZoom({ src: thumb(r.image, 600), x: b.right + 12, y: b.top + b.height / 2 }) }}
+                    onMouseLeave={() => setZoom(null)}>
+                    <img src={thumb(r.image, 240)} alt="" referrerPolicy="no-referrer" loading="lazy" />
+                  </Link>
+                )}</td>
                 <td>
                   <Link className="rowlink" href={`/admin/taobao/${r.id}`}>{r.name}</Link>
                   {r.name !== r.cn_title && <div className="muted tb-cn">{r.cn_title}</div>}
@@ -140,6 +153,7 @@ export default function TaobaoList() {
           </tbody>
         </table>
       </div>
+      {zoom && <img className="tb-zoom" src={zoom.src} alt="" referrerPolicy="no-referrer" style={{ left: zoom.x, top: Math.min(Math.max(zoom.y, 170), window.innerHeight - 170) }} />}
     </>
   )
 }

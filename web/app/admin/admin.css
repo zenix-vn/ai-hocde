@@ -657,3 +657,9 @@
 }
 .adm a > svg:last-child:not(:only-child) { vertical-align: -.12em; margin-left: 2px; }
 .adm .badge { white-space: nowrap; }
+.adm td.tb-th-cell { width: 112px; padding-right: 6px; }
+.adm .tb-th { position: relative; display: block; width: 96px; height: 96px; }
+.adm .tb-th img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--a-line2); background: #fff; display: block; }
+.tb-zoom { position: fixed; z-index: 90; width: 320px; height: 320px; object-fit: contain; transform: translateY(-50%); background: #fff; border-radius: 14px; border: 1px solid #2d3a66; box-shadow: 0 18px 48px rgba(0, 0, 0, .55); pointer-events: none; animation: adm-in .12s ease; }
+.adm .tb-th:hover img { border-color: var(--a-brand); }
+@media (hover: none), (max-width: 700px) { .tb-zoom { display: none; } .adm td.tb-th-cell { width: 80px; } .adm .tb-th, .adm .tb-th img { width: 68px; height: 68px; } }
