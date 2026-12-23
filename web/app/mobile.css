@@ -23,8 +23,6 @@
 
     /* ───────── chung ───────── */
     .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-    section { padding: 32px 0; }
-    section.tight { padding: 16px 0 32px; }
     .sec-head { margin-bottom: 16px; }
     .sec-head .eyebrow-t { font-size: .7rem; margin-bottom: 4px; }
     .sec-head h2 { font-size: 1.3rem; margin-bottom: 6px; }
@@ -33,8 +31,6 @@
     .sec-row > .sec-head { flex: 1; min-width: 0; }
     .sec-row .sec-head p { display: none; }
     .sec-row > .btn-ghost { flex: none; min-height: 0; padding: 4px 0; border: 0; background: none; box-shadow: none; color: var(--link); font-size: .86rem; }
-    .card { padding: 16px; border-radius: 14px; }
-    .card p { font-size: .9rem; }
     .page-head { padding: 14px 0 14px; }
     .page-head h1 { font-size: 1.5rem; margin-bottom: 6px; }
     .page-head .lead { font-size: .92rem; }
@@ -387,6 +383,14 @@
     .foot-bottom { margin-top: 22px; padding-top: 16px; font-size: .78rem; }
   }
   [data-theme="light"] .site { --price: #e11d48; }
+  /* Độ ưu tiên thấp (như site.css): khung có khoảng đệm riêng (.xpanel, .pcard, .xrel, .rv…) giữ nguyên của nó. */
+  .site {
+    section { padding: 32px 0; }
+    section.tight { padding: 16px 0 32px; }
+    .card:where(:not(.pcard, .bcard)) { padding: 16px; }
+    .card { border-radius: 14px; }
+    .card p { font-size: .9rem; }
+  }
 }
 
 @keyframes m-up { from { opacity: 0; transform: translateY(10px); } }
