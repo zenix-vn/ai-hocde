@@ -528,7 +528,7 @@ const when = (iso: string) => {
   const d = new Date(iso)
   return isNaN(+d) ? '' : ago(Math.floor(+d / 1000))
 }
-const NOTICE_ICON: Record<string, string> = { deposit_paid: 'check-circle', deposit_missing: 'alert', status_shipping: 'truck', status_done: 'check-circle', status_cancelled: 'close' }
+const NOTICE_ICON: Record<string, string> = { deposit_paid: 'check-circle', deposit_missing: 'alert', status_shipping: 'truck', status_done: 'check-circle', status_cancelled: 'close', review_reply: 'chat' }
 
 function Notices({ onSeen }: { onSeen: () => void }) {
   const [list, setList] = useState<Notice[] | null>(null)
@@ -556,7 +556,7 @@ function Notices({ onSeen }: { onSeen: () => void }) {
         <li key={n.id} className={`card ntf k-${n.kind}${n.read_at ? '' : ' unread'}`}>
           <span className="ntf-ico"><Icon name={NOTICE_ICON[n.kind] ?? 'bell'} /></span>
           <div className="ntf-main">
-            <b>{n.title}</b>
+            {n.link && n.kind === 'review_reply' ? <Link className="ntf-link" href={n.link}><b>{n.title}</b></Link> : <b>{n.title}</b>}
             {n.body && <p>{n.body}</p>}
             <span className="muted small">{when(n.created_at)}{n.code && <> · đơn <span className="mono">{n.code}</span></>}</span>
           </div>

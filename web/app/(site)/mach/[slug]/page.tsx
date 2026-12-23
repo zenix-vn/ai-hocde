@@ -1,3 +1,4 @@
+import Reviews from '@/components/Reviews'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -126,6 +127,12 @@ export default async function Board({ params, searchParams }: Props) {
             </div>
             <FwDetails f={cur} />
           </div>
+        </section>
+      )}
+
+      {cur && (
+        <section className="tight">
+          <div className="wrap"><Reviews key={cur.id} type="firmware" id={Number(cur.id)} title={`Đánh giá ${splitLabel(cur.name).text}`} /></div>
         </section>
       )}
 

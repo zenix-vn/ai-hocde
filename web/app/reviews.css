@@ -1,0 +1,85 @@
+/* Đánh giá & bình luận người dùng (components/Reviews.tsx) */
+.site .rv-narrow .rv { max-width: 860px; }
+.site .rv {
+  scroll-margin-top: 90px;
+  .rv-head h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; }
+  .rv-n { font-size: .85rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); }
+  .rv-skel { height: 160px; border-radius: var(--r); background: var(--surface-2); }
+  .rv-stars { display: inline-flex; gap: 2px; color: #f5a623; vertical-align: middle; }
+  .rv-stars svg { display: block; }
+
+  /* tóm tắt */
+  .rv-sum { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; padding: 22px 26px; margin-bottom: 16px; }
+  .rv-score { display: grid; justify-items: center; gap: 6px; padding-right: 26px; border-right: 1px solid var(--border); }
+  .rv-score b { font-size: 2.8rem; line-height: 1; font-weight: 800; }
+  .rv-dist { display: grid; gap: 5px; }
+  .rv-bar { display: grid; grid-template-columns: 34px minmax(0, 1fr) 30px; align-items: center; gap: 10px; padding: 3px 6px; border: 0; border-radius: 8px;
+    background: none; color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; text-align: left; }
+  .rv-bar:hover:not(:disabled), .rv-bar.on { background: var(--surface-2); }
+  .rv-bar:disabled { cursor: default; opacity: .55; }
+  .rv-bar > span:first-child { white-space: nowrap; color: var(--text-3); }
+  .rv-track { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .rv-track span { display: block; height: 100%; border-radius: inherit; background: #f5a623; }
+  .rv-c { color: var(--text-3); text-align: right; }
+  .rv-cta { display: grid; gap: 12px; justify-items: start; }
+  .rv-cta p { margin: 0; color: var(--text-3); }
+
+  /* ô viết */
+  .rv-form { display: grid; gap: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .rv-form-who { display: flex; align-items: center; gap: 10px; }
+  .rv-form textarea, .rv-reply textarea { width: 100%; resize: vertical; min-height: 70px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border-2);
+    background: var(--bg); color: var(--text); font: inherit; line-height: 1.55; }
+  .rv-form textarea:focus, .rv-reply textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; border-color: transparent; }
+  .rv-form-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .rv-form-btns { display: inline-flex; gap: 8px; justify-content: flex-end; }
+  .rv-pick { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .rv-pick button { padding: 2px; border: 0; background: none; cursor: pointer; color: var(--border-2); line-height: 0; transition: transform .12s; }
+  .rv-pick button svg { fill: currentColor; }
+  .rv-pick button.on { color: #f5a623; }
+  .rv-pick button:hover { transform: scale(1.12); }
+  .rv-pick button:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
+  .rv-pick-label { margin-left: 10px; font-weight: 600; color: var(--text-3); }
+  .rv-login { display: flex; align-items: center; gap: 14px; padding: 16px 20px; margin-bottom: 16px; flex-wrap: wrap; }
+  .rv-login > span { flex: 1; min-width: 200px; color: var(--text-3); }
+  .rv-msg { margin: 0 0 16px; }
+
+  /* danh sách */
+  .rv-tools { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; flex-wrap: wrap; }
+  .rv-sort { margin-left: auto; display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface-2); }
+  .rv-sort button { padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--text-3); font: inherit; font-size: .86rem; cursor: pointer; }
+  .rv-sort button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .rv-list { list-style: none; margin: 0; padding: 0; }
+  .rv-item { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--border); scroll-margin-top: 110px; }
+  .rv-item.child { padding: 12px 0 0; border: 0; grid-template-columns: 30px minmax(0, 1fr); }
+  .rv-item.rv-flash > .rv-main { animation: rvflash 2.4s ease; }
+  .rv-ava { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text-3); font-weight: 700; object-fit: cover; }
+  .child .rv-ava { width: 30px; height: 30px; font-size: .85rem; }
+  .rv-ava.shop { background: var(--accent); color: #fff; }
+  .rv-main { display: grid; gap: 6px; min-width: 0; border-radius: 10px; }
+  .rv-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rv-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; font-size: .74rem; font-weight: 600; }
+  .rv-badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .rv-badge.shop { background: var(--accent-soft); color: var(--accent); }
+  .rv-badge.wait { background: var(--warn-soft); color: var(--warn); }
+  .rv-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+  .rv-acts { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-left: -8px; }
+  .rv-acts button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text-3);
+    font: inherit; font-size: .84rem; cursor: pointer; }
+  .rv-acts button:hover { background: var(--surface-2); color: var(--text); }
+  .rv-acts button.on { color: var(--accent); font-weight: 600; }
+  .rv-replies { margin-top: 2px; padding-left: 14px; border-left: 2px solid var(--border); }
+  .rv-reply { display: grid; gap: 8px; margin-top: 6px; }
+  .rv-err { margin: 0; color: var(--bad); font-size: .86rem; }
+  .rv-empty { padding: 18px 0; }
+  .rv-more { margin-top: 16px; }
+
+  @media (max-width: 760px) {
+    .rv-sum { grid-template-columns: auto minmax(0, 1fr); gap: 18px; padding: 18px; }
+    .rv-score { padding-right: 18px; }
+    .rv-cta { grid-column: 1 / -1; }
+    .rv-cta .btn { width: 100%; justify-content: center; }
+    .rv-score b { font-size: 2.2rem; }
+  }
+}
+.site .rv .rv-acts > span { padding-left: 8px; }
+@keyframes rvflash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }

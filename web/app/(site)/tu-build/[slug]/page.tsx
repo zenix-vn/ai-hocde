@@ -1,3 +1,4 @@
+import Reviews from '@/components/Reviews'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -140,6 +141,11 @@ export default async function Build(p: Props) {
             </div>
             <div className="grid g3">{others.map((o) => <BuildCard key={o.slug} b={o} />)}</div>
           </div>
+        </section>
+      )}
+      {Number(b.id) > 0 && Number(b.visible) === 1 && (
+        <section className="tight">
+          <div className="wrap rv-narrow"><Reviews type="build" id={Number(b.id)} title="Bình luận & kinh nghiệm build" /></div>
         </section>
       )}
       {articles.length > 3 && (

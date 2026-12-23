@@ -18,6 +18,8 @@ const P: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   save: 'M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 3v5h7V3M8 21v-7h8v7',
   edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  chat: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   back: 'M15 6l-6 6 6 6',
   money: 'M3 7h18v10H3zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 10v.01M17 14v.01',

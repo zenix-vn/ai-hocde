@@ -20,11 +20,11 @@ const ERRORS: Record<string, string> = {
   google: 'Không xác minh được với Google, hãy thử lại.',
 }
 
-type Item = { href: string; label: string; icon: string; badge?: boolean }
+type Item = { href: string; label: string; icon: string; badge?: 'orders' | 'reviews' }
 const NAV: { group: string; items: Item[] }[] = [
   { group: '', items: [{ href: '/admin', label: 'Tổng quan', icon: 'home' }, { href: '/admin/thong-ke', label: 'Thống kê truy cập', icon: 'chart' }] },
   { group: 'Bán hàng', items: [
-    { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: true },
+    { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: 'orders' },
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },
     { href: '/admin/taobao', label: 'Nhập hàng Taobao', icon: 'cart' },
     { href: '/admin/shopee', label: 'Xuất sang Shopee', icon: 'ext' },
@@ -32,6 +32,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: '/admin/coupons', label: 'Mã giảm giá', icon: 'money' },
     { href: '/admin/gifts', label: 'Quà tặng', icon: 'gift' },
     { href: '/admin/popups', label: 'Popup khuyến mãi', icon: 'popup' },
+    { href: '/admin/reviews', label: 'Đánh giá & bình luận', icon: 'chat', badge: 'reviews' },
   ] },
   { group: 'Nội dung', items: [
     { href: '/admin/boards', label: 'Mạch', icon: 'chip' },
@@ -124,6 +125,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [err, setErr] = useState('')
   const [open, setOpen] = useState(false)
   const [newOrders, setNewOrders] = useState(0)
+  const [pendingRv, setPendingRv] = useState(0)
   const [opts, setOpts] = useState<{ google: boolean; password: boolean }>({ google: false, password: true })
   const path = usePathname()
 
@@ -140,7 +142,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { setOpen(false) }, [path])
   useEffect(() => {
     if (state !== 'in') return
-    call<{ new_orders: number }>('/api/admin/dashboard', { admin: true }).then((d) => setNewOrders(d.new_orders)).catch(() => {})
+    call<{ new_orders: number; pending_reviews?: number }>('/api/admin/dashboard', { admin: true }).then((d) => { setNewOrders(d.new_orders); setPendingRv(d.pending_reviews ?? 0) }).catch(() => {})
   }, [state, path])
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
@@ -169,7 +171,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 {g.items.map((i) => (
                   <Link key={i.href} href={i.href} className={`adm-link${isOn(i.href) ? ' on' : ''}`} aria-current={isOn(i.href) ? 'page' : undefined}>
                     <Icon n={i.icon} />{i.label}
-                    {i.badge && newOrders > 0 && <span className="cnt" aria-label={`${newOrders} đơn mới`}>{newOrders}</span>}
+                    {i.badge === 'orders' && newOrders > 0 && <span className="cnt" aria-label={`${newOrders} đơn mới`}>{newOrders}</span>}
+                    {i.badge === 'reviews' && pendingRv > 0 && <span className="cnt" aria-label={`${pendingRv} bài chờ duyệt`}>{pendingRv}</span>}
                   </Link>
                 ))}
               </div>

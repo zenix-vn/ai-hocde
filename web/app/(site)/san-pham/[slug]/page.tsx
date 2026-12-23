@@ -16,6 +16,7 @@ import { AddonList, AddonScope } from '@/components/Addons'
 import { ProductGallery, VariantBuy, VariantScope, type Variant } from '@/components/Variants'
 import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
 import { bundle, byRole, firmwaresFor, loadGraph, roleOf, slim, suggest } from '@/lib/cross'
+import Reviews from '@/components/Reviews'
 
 const OG_DEFAULT = '/og-default.png'
 type Data = { product: Row; related: Row[]; variants?: Variant[]; addons?: Row[] }
@@ -39,7 +40,10 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const role = roleOf(p)
   const digital = p.firmware_id > 0
   // Gợi ý chéo: lỗi thì trang vẫn hiện như cũ (dùng "related" của API).
-  const g = await loadGraph().catch(() => null)
+  const [g, rs] = await Promise.all([
+    loadGraph().catch(() => null),
+    api<{ count: number; avg: number }>(`/api/reviews/summary?type=product&id=${p.id}`).catch(() => null),
+  ])
   // Phụ kiện mua kèm đã có khối riêng ngay dưới nút mua → không lặp lại ở gói "mua cùng"/liên quan.
   const picks = g ? suggest(g, { products: [p.id] }).filter((x) => !addonIds.has(Number(x.id))) : []
   const fws = g && !digital ? firmwaresFor(g, { products: [p.id] }) : []
@@ -64,6 +68,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.sku || undefined, description: p.summary || undefined,
     image: images.length ? images : undefined, url,
+    aggregateRating: rs && rs.count > 0 ? { '@type': 'AggregateRating', ratingValue: rs.avg, reviewCount: rs.count, bestRating: 5, worstRating: 1 } : undefined,
     offers: hasVar
       ? { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: p.price, highPrice: p.price_max, offerCount: variants.length, availability: avail, url, ...physical }
       : { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: avail, url, ...physical },
@@ -125,6 +130,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
         {pack.length > 0 && <div className="wrap" style={{ marginTop: 40 }}><Bundle main={slim({ ...p, role, reason: '', variants })} items={pack.map(slim)} /></div>}
         </VariantScope>
         {fws.length > 0 && <div className="wrap" id="firmware" style={{ marginTop: 40 }}><FirmwareList fws={fws} /></div>}
+        <div className="wrap" style={{ marginTop: 40 }}><Reviews type="product" id={Number(p.id)} title={digital ? 'Đánh giá firmware' : 'Đánh giá sản phẩm'} /></div>
         <div className="wrap" style={{ marginTop: 40 }}>
           {groups.length > 0
             ? <RelatedGroups groups={groups} title={digital ? 'Có thể bạn cũng cần' : 'Phụ kiện & sản phẩm liên quan'} />

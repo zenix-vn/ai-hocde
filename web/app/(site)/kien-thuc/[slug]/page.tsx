@@ -10,6 +10,7 @@ import { ArticleCard, BuildCard, CAT_ICON, PreviewBar, priceHint } from '@/compo
 import { AskAI } from '@/components/KbClient'
 import { abs, seoTitle } from '@/lib/seller'
 import { ogUrl } from '@/lib/og-url'
+import Reviews from '@/components/Reviews'
 
 type Data = { article: Row; parts: Row[]; products: Row[]; related: Row[]; builds: Row[] }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ xem?: string }> }
@@ -95,6 +96,12 @@ export default async function Article(p: Props) {
           </aside>
         </div>
       </section>
+
+      {Number(a.id) > 0 && Number(a.visible) === 1 && (
+        <section className="tight">
+          <div className="wrap rv-narrow"><Reviews type="article" id={Number(a.id)} title="Bình luận & hỏi đáp" /></div>
+        </section>
+      )}
 
       {products.length > 0 && (
         <section className="tight">

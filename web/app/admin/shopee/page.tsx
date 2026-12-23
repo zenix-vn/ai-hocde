@@ -10,21 +10,25 @@ import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 
 /*
  * Xuất sản phẩm sang file "Đăng hàng loạt" của Shopee.
- * 1) Tải bản mẫu từ Shopee lên (một lần)  2) ghép danh mục → ngành hàng, chọn vận chuyển…  3) chọn sản phẩm → tải file.
+ * 1) Tải các bản mẫu từ Shopee lên (mỗi bản một nhóm ngành hàng)  2) ghép danh mục → ngành hàng, chọn vận chuyển…
+ * 3) chọn sản phẩm → tải file (mỗi bản mẫu một file; nhiều file thì gói .zip).
  */
 
-interface SCat { id: string; label: string; name: string; dts: [number, number] }
+interface SCat { id: string; tpl: number; label: string; name: string; dts: [number, number] }
 interface SChan { key: string; label: string; auto: boolean; max?: number }
-interface Tpl { name: string; uploaded_at: string; categories: SCat[]; channels: SChan[] }
+interface Tpl { id: number; name: string; uploaded_at: string; groups: string[]; cat_count: number }
 interface Conf {
   cat_map: Record<string, string>; prod_cat: Record<string, string>; channels: Record<string, boolean>
   brand: string; length: number; width: number; height: number; dts: number; stock: number; markup: number
 }
 interface Item {
   id: number; name: string; image: string; category_id: number; visible: boolean; shopee_cat: string; from_product: boolean
-  variants: number; price_min: number; price_max: number; errors: string[]; warnings: string[]
+  tpl: number; variants: number; price_min: number; price_max: number; errors: string[]; warnings: string[]
 }
-interface State { template: Tpl | null; conf: Conf; categories: { id: number; name: string; count: number }[]; products: Item[] }
+interface State {
+  templates: Tpl[]; shopee_cats: SCat[]; channels: SChan[]; conf: Conf
+  categories: { id: number; name: string; count: number }[]; products: Item[]; added?: number; replaced?: number
+}
 
 const H = { 'X-Requested-With': 'aihd' }
 
@@ -58,7 +62,7 @@ export default function ShopeeExport() {
   const [busy, setBusy] = useState('')
   const [pick, setPick] = useState<Set<number>>(new Set())
   const [tab, setTab] = useState<'ready' | 'fix' | 'all'>('ready')
-  const [replace, setReplace] = useState(false)
+  const [adding, setAdding] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const first = useRef(true)
 
@@ -82,18 +86,29 @@ export default function ShopeeExport() {
     setBusy('')
   }
 
-  async function upload(f: File) {
+  async function upload(files: FileList) {
+    if (!files.length) return
     setBusy('upload')
     try {
-      const fd = new FormData(); fd.append('file', f)
+      const fd = new FormData()
+      for (const f of Array.from(files)) fd.append('file', f)
       const res = await fetch('/api/admin/shopee/template', { method: 'POST', body: fd, credentials: 'same-origin', headers: H })
       const d = await res.json().catch(() => null)
       if (!res.ok) throw new Error(d?.error ?? `Lỗi ${res.status}`)
-      apply(d as State); setReplace(false)
-      toast('ok', `Đã nhận bản mẫu: ${(d as State).template?.categories.length ?? 0} ngành hàng.`)
+      const s = d as State
+      apply(s); setAdding(false)
+      toast('ok', `Đã thêm ${s.added ?? files.length} bản mẫu${s.replaced ? `, thay ${s.replaced} bản cũ cùng nhóm ngành` : ''} — tổng ${s.shopee_cats.length} ngành hàng.`)
     } catch (e) { toast('warn', (e as Error).message) }
     setBusy('')
     if (fileRef.current) fileRef.current.value = ''
+  }
+
+  async function removeTpl(t: Tpl) {
+    if (!confirm(`Xoá bản mẫu “${t.groups.join(', ')}”? Sản phẩm thuộc các ngành hàng này sẽ không xuất được tới khi tải lại bản mẫu.`)) return
+    setBusy('del')
+    try { apply(await call<State>(`/api/admin/shopee/template/${t.id}`, { method: 'DELETE', admin: true })); toast('ok', 'Đã xoá bản mẫu.') }
+    catch (e) { toast('warn', (e as Error).message) }
+    setBusy('')
   }
 
   async function exportFile() {
@@ -108,13 +123,15 @@ export default function ShopeeExport() {
         const d = (res.headers.get('content-type') ?? '').includes('json') ? await res.json() : null
         throw new ApiError(d?.error ?? `Lỗi ${res.status}`, res.status)
       }
-      const [n, rows] = (res.headers.get('X-Shopee-Report') ?? '').split(',').map(Number)
+      const [n, rows, , files] = (res.headers.get('X-Shopee-Report') ?? '').split(',').map(Number)
       const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'shopee.xlsx'
       const url = URL.createObjectURL(await res.blob())
       const a = document.createElement('a'); a.href = url; a.download = name
       document.body.appendChild(a); a.click(); a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 10000)
-      toast('ok', `Đã xuất ${n || pick.size} sản phẩm (${rows || '?'} dòng). Tải file lên Shopee → Đăng hàng loạt.`)
+      toast('ok', files > 1
+        ? `Đã xuất ${n} sản phẩm thành ${files} file (gói .zip, mỗi file một nhóm ngành). Giải nén rồi tải từng file lên Shopee → Đăng hàng loạt.`
+        : `Đã xuất ${n || pick.size} sản phẩm (${rows || '?'} dòng). Tải file lên Shopee → Đăng hàng loạt.`)
     } catch (e) { toast('warn', (e as Error).message) }
     setBusy('')
   }
@@ -123,12 +140,15 @@ export default function ShopeeExport() {
   const ready = items.filter((p) => !p.errors.length)
   const fix = items.filter((p) => p.errors.length)
   const shown = tab === 'ready' ? ready : tab === 'fix' ? fix : items
-  const catName = useMemo(() => Object.fromEntries((st?.template?.categories ?? []).map((c) => [c.id, c.name])), [st])
+  const catName = useMemo(() => Object.fromEntries((st?.shopee_cats ?? []).map((c) => [c.id, c.name])), [st])
+  const tplName = useMemo(() => Object.fromEntries((st?.templates ?? []).map((t) => [t.id, t.groups.join(', ')])), [st])
+  const pickFiles = useMemo(() => new Set((st?.products ?? []).filter((p) => pick.has(p.id)).map((p) => p.tpl)).size, [st, pick])
   const ourCat = useMemo(() => Object.fromEntries((st?.categories ?? []).map((c) => [c.id, c.name])), [st])
 
   if (err) return <Flash kind="warn">{err}</Flash>
   if (!st || !conf) return <><div className="adm-head"><h1>Xuất sang Shopee</h1></div><Skeleton /></>
-  const t = st.template
+  const tpls = st.templates
+  const has = tpls.length > 0
   const set = <K extends keyof Conf>(k: K, v: Conf[K]) => setConf({ ...conf, [k]: v })
   const numIn = (k: 'length' | 'width' | 'height' | 'dts' | 'stock' | 'markup', label: string, suffix: string, help?: string) => (
     <label className="sp-field">{label}
@@ -148,29 +168,38 @@ export default function ShopeeExport() {
       </div>
 
       {/* 1. Bản mẫu */}
-      {!t || replace ? (
-        <section className="card sp-card">
-          <h2><span className="sp-step">1</span> Tải bản mẫu Shopee lên</h2>
+      <section className="card sp-card">
+        <h2><span className="sp-step">1</span> Bản mẫu ngành hàng Shopee</h2>
+        {(!has || adding) && <>
           <ol className="sp-how">
-            <li>Vào <b>Kênh Người Bán Shopee</b> → <b>Sản phẩm</b> → <b>Đăng hàng loạt</b> (Mass upload).</li>
-            <li>Bấm <b>Tải bản mẫu</b>, chọn các <b>ngành hàng</b> sẽ đăng (VD: Thiết bị điện tử › Linh kiện, Đồ chơi…), tải file .xlsx về.</li>
-            <li>Chọn file đó ở đây — hệ thống đọc danh sách ngành hàng, đơn vị vận chuyển từ chính file của shop bạn.</li>
+            <li>Vào <b>Kênh Người Bán Shopee</b> → <b>Sản phẩm</b> → <b>Đăng hàng loạt</b> (Mass upload) → <b>Tải bản mẫu</b>.</li>
+            <li>Chọn <b>một nhóm ngành hàng</b> (VD: Thiết bị điện tử, Đồ chơi, Sở thích & Sưu tầm…) rồi tải file .xlsx. Làm lại với từng nhóm ngành shop sẽ đăng.</li>
+            <li>Chọn <b>một hoặc nhiều file</b> ở đây. Khi xuất, mỗi sản phẩm tự dùng bản mẫu chứa ngành hàng của nó. Tải lại cùng nhóm ngành sẽ thay bản cũ.</li>
           </ol>
           <label className={`sp-drop${busy === 'upload' ? ' busy' : ''}`}>
-            <input ref={fileRef} type="file" accept=".xlsx" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} disabled={busy === 'upload'} />
-            <Icon n="fw" /> {busy === 'upload' ? 'Đang đọc bản mẫu…' : <>Chọn file <b>Shopee_mass_upload_….xlsx</b></>}
+            <input ref={fileRef} type="file" accept=".xlsx" multiple onChange={(e) => e.target.files && upload(e.target.files)} disabled={busy === 'upload'} />
+            <Icon n="fw" /> {busy === 'upload' ? 'Đang đọc bản mẫu…' : <>Chọn các file <b>Shopee_mass_upload_….xlsx</b></>}
           </label>
-          {t && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReplace(false)}>Huỷ, giữ bản mẫu cũ</button>}
-        </section>
-      ) : (
-        <div className="sp-tpl">
-          <Icon n="page" />
-          <div><b>{t.name || 'Bản mẫu Shopee'}</b><span>{t.categories.length} ngành hàng · {t.channels.length} đơn vị vận chuyển · tải lên {new Date(t.uploaded_at).toLocaleString('vi-VN')}</span></div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReplace(true)}>Đổi bản mẫu</button>
-        </div>
-      )}
+          {has && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(false)}>Huỷ</button>}
+        </>}
+        {has && <>
+          <div className="sp-tpls">
+            {tpls.map((t) => (
+              <div key={t.id} className="sp-tpl">
+                <Icon n="page" />
+                <div>
+                  <b>{t.groups.join(' · ') || t.name}</b>
+                  <span>{t.cat_count} ngành hàng · {t.name} · {new Date(t.uploaded_at).toLocaleString('vi-VN')}</span>
+                </div>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={!!busy} onClick={() => removeTpl(t)} aria-label={`Xoá bản mẫu ${t.groups.join(', ')}`}><Icon n="trash" /></button>
+              </div>
+            ))}
+          </div>
+          {!adding && <div><button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(true)}><Icon n="plus" />Thêm bản mẫu ngành hàng</button></div>}
+        </>}
+      </section>
 
-      {t && !replace && <>
+      {has && <>
         {/* 2. Cài đặt */}
         <section className="card sp-card">
           <h2><span className="sp-step">2</span> Cài đặt xuất</h2>
@@ -181,7 +210,7 @@ export default function ShopeeExport() {
               <div key={c.id} className="sp-map-row">
                 <span><b>{c.name}</b><small>{c.count} sản phẩm</small></span>
                 <span className="sp-arrow">→</span>
-                <CatSelect cats={t.categories} value={conf.cat_map[String(c.id)] ?? ''} label={`Ngành hàng Shopee cho ${c.name}`}
+                <CatSelect cats={st.shopee_cats} value={conf.cat_map[String(c.id)] ?? ''} label={`Ngành hàng Shopee cho ${c.name}`}
                   empty="— Chọn ngành hàng —" onChange={(v) => set('cat_map', { ...conf.cat_map, [String(c.id)]: v })} />
               </div>
             ))}
@@ -189,7 +218,7 @@ export default function ShopeeExport() {
 
           <h3>Đơn vị vận chuyển</h3>
           <div className="sp-chan">
-            {t.channels.map((ch) => ch.auto
+            {st.channels.map((ch) => ch.auto
               ? <span key={ch.key} className="sp-ch auto" title="Shopee tự bật/tắt theo điều kiện của kênh">{ch.label}<small>Shopee tự đặt</small></span>
               : (
                 <label key={ch.key} className={`sp-ch${conf.channels[ch.key] ? ' on' : ''}`}>
@@ -255,9 +284,10 @@ export default function ShopeeExport() {
                         </div>
                       </td>
                       <td>
-                        <CatSelect cats={t.categories} value={p.from_product ? p.shopee_cat : ''} label={`Ngành hàng cho ${p.name}`}
+                        <CatSelect cats={st.shopee_cats} value={p.from_product ? p.shopee_cat : ''} label={`Ngành hàng cho ${p.name}`}
                           empty={!p.from_product && p.shopee_cat ? `Theo danh mục: ${(catName[p.shopee_cat] ?? '').split('/').pop()}` : '— Chọn ngành hàng —'}
                           onChange={(v) => { const pc = { ...conf.prod_cat }; if (v) pc[String(p.id)] = v; else delete pc[String(p.id)]; const next = { ...conf, prod_cat: pc }; setConf(next); save(next, true) }} />
+                        {p.tpl > 0 && tpls.length > 1 && <small className="sp-tplof">Bản mẫu: {tplName[p.tpl]}</small>}
                       </td>
                       <td className="sp-price">{p.price_min ? (p.price_max > p.price_min ? <>{formatVnd(p.price_min)} – {formatVnd(p.price_max)}</> : formatVnd(p.price_min)) : '—'}</td>
                       <td className="sp-check">
@@ -278,9 +308,9 @@ export default function ShopeeExport() {
         </section>
 
         <div className="sp-bar">
-          <span><b>{pick.size}</b> sản phẩm đã chọn{dirty && <> · <em>cài đặt chưa lưu sẽ được lưu khi xuất</em></>}</span>
+          <span><b>{pick.size}</b> sản phẩm đã chọn{pickFiles > 1 && <> · {pickFiles} file (gói .zip)</>}{dirty && <> · <em>cài đặt chưa lưu sẽ được lưu khi xuất</em></>}</span>
           <button type="button" className="btn btn-primary" disabled={!pick.size || !!busy} onClick={exportFile}>
-            <Icon n="fw" />{busy === 'export' ? 'Đang tạo file…' : 'Tải file Excel cho Shopee'}
+            <Icon n="fw" />{busy === 'export' ? 'Đang tạo file…' : pickFiles > 1 ? `Tải ${pickFiles} file Excel cho Shopee` : 'Tải file Excel cho Shopee'}
           </button>
         </div>
         <p className="muted small sp-after">Sau khi tải: vào Shopee → <b>Đăng hàng loạt</b> → <b>Tải lên tập tin</b>. Shopee sẽ báo lỗi từng dòng (nếu có) và đưa sản phẩm vào mục chờ đăng — kiểm tra thuộc tính ngành hàng rồi bấm đăng.</p>
