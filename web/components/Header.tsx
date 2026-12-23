@@ -12,7 +12,9 @@ import { safeUrl } from '@/lib/text'
 import { deemoji, resolveIcon, splitLabel } from '@/lib/icons'
 
 export function Logo({ name }: { name: string }) {
-  return <Link className="logo" href="/" aria-label={`${name} — trang chủ`}><LogoMark /><span>{name}</span></Link>
+  // Điện thoại chỉ hiện phần tên trước dấu gạch ("AI Học Dễ - Thế giới DIY…" → "AI Học Dễ").
+  const short = name.split(/\s+[-–—|:]\s+/)[0] || name
+  return <Link className="logo" href="/" aria-label={`${name} — trang chủ`}><LogoMark /><span className="logo-full">{name}</span><span className="logo-short">{short}</span></Link>
 }
 
 function Anchor({ href, newTab, className, children, onClick }: { href: string; newTab?: boolean; className?: string; children: React.ReactNode; onClick?: () => void }) {
@@ -51,7 +53,24 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
   const [open, setOpen] = useState(false)
   const [dd, setDd] = useState<number | null>(null)
 
-  useEffect(() => { setOpen(false); setDd(null) }, [path])
+  // Điện thoại: cuộn xuống thì header thu lên cho rộng chỗ xem, cuộn lên là hiện lại.
+  const [hid, setHid] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY, raf = 0
+    const on = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const y = window.scrollY
+        if (!window.matchMedia('(max-width: 760px)').matches || y < 120) setHid(false)
+        else if (y > last + 8) setHid(true)
+        else if (y < last - 8) setHid(false)
+        last = y
+      })
+    }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => { window.removeEventListener('scroll', on); cancelAnimationFrame(raf) }
+  }, [])
+  useEffect(() => { setOpen(false); setDd(null); setHid(false) }, [path])
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
@@ -64,7 +83,7 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
   }, [])
 
   return (
-    <header className="topbar">
+    <header className={`topbar${hid && !open ? ' hid' : ''}`}>
       <div className="wrap nav">
         <Logo name={siteName} />
         <Suspense fallback={<div className="nav-search" />}><SearchBox /></Suspense>
@@ -119,6 +138,11 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
             return <Anchor key={m.id} className={`top${active ? ' active' : ''}`} href={m.url} newTab={!!m.new_tab}>{label}</Anchor>
           })}
           <Link className="btn btn-primary btn-block nav-cta-mobile" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
+          <div className="menu-extra" aria-label="Tài khoản và cài đặt">
+            <Link href="/tai-khoan"><Icon name="user" /> Tài khoản của tôi</Link>
+            {shopOn && <Link href="/tra-cuu-don-hang"><Icon name="receipt" /> Tra cứu đơn hàng</Link>}
+            <ThemeToggle label />
+          </div>
         </nav>
       </div></div>
     </header>

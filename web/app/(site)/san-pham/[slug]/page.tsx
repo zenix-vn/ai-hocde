@@ -17,6 +17,7 @@ import { ProductGallery, VariantBuy, VariantScope, type Variant } from '@/compon
 import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
 import { bundle, byRole, firmwaresFor, loadGraph, roleOf, slim, suggest } from '@/lib/cross'
 import Reviews from '@/components/Reviews'
+import { ExpandMobile } from '@/components/Mobile'
 
 const OG_DEFAULT = '/og-default.png'
 type Data = { product: Row; related: Row[]; variants?: Variant[]; addons?: Row[] }
@@ -74,7 +75,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
       : { '@type': 'Offer', priceCurrency: 'VND', price: p.price, availability: avail, url, ...physical },
   }
   return (
-    <main id="main">
+    <main id="main" className="pdp-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <TrackView event="view_item" params={{ currency: 'VND', value: Number(p.price), items: [{ item_id: String(p.id), item_name: String(p.name), item_category: p.category_name || undefined, price: Number(p.price) }] }} />
       <div className="page-head">
@@ -95,6 +96,11 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
           <div>
             <AddonScope addons={addons}>
             <h1 className="pdp-h">{p.name}</h1>
+            {rs && rs.count > 0 && (
+              <a className="pdp-rate m-only" href="#danh-gia">
+                <span className="pdp-stars" aria-hidden="true">★</span> <b>{Number(rs.avg).toFixed(1)}</b> · {rs.count} đánh giá
+              </a>
+            )}
             {hasVar ? (
               <VariantBuy p={p}>{p.summary && <p className="lead" style={{ fontSize: '1rem' }}>{p.summary}</p>}</VariantBuy>
             ) : <>
@@ -106,7 +112,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
                 {p.in_stock ? <><Icon name="check-circle" /> {p.track_stock && p.stock <= 5 ? `Chỉ còn ${p.stock} sản phẩm` : 'Còn hàng'}</> : 'Hết hàng'}
               </p>}
             {p.summary && <p className="lead" style={{ fontSize: '1rem' }}>{p.summary}</p>}
-            <AddToCart id={p.id} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} />
+            <AddToCart id={p.id} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} bar />
             </>}
             {!digital && <Preorder p={p} />}
             <AddonList addons={addons} tick={!digital} />
@@ -126,7 +132,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
             {specs.length > 0 && <table><tbody>{specs.map(([k, v], i) => <tr key={i}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>}
           </div>
         </div>
-        {p.body && <div className="wrap"><div className="prose" style={{ marginTop: 34 }} dangerouslySetInnerHTML={{ __html: rich(p.body) }} /></div>}
+        {p.body && <div className="wrap"><ExpandMobile><div className="prose pdp-body" style={{ marginTop: 34 }} dangerouslySetInnerHTML={{ __html: rich(p.body) }} /></ExpandMobile></div>}
         {pack.length > 0 && <div className="wrap" style={{ marginTop: 40 }}><Bundle main={slim({ ...p, role, reason: '', variants })} items={pack.map(slim)} /></div>}
         </VariantScope>
         {fws.length > 0 && <div className="wrap" id="firmware" style={{ marginTop: 40 }}><FirmwareList fws={fws} /></div>}

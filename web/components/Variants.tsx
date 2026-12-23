@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Row } from '@/lib/api'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { AddToCart } from './Cart'
@@ -45,11 +45,24 @@ export function ProductGallery({ p, images }: { p: Row; images: string[] }) {
   const [cur, setCur] = useState(all[0] ?? '')
   const pickedImg = c?.picked?.image
   useEffect(() => { if (pickedImg) setCur(pickedImg) }, [pickedImg])
+  // Vuốt ngang trên ảnh lớn để xem ảnh trước / sau (điện thoại).
+  const touch = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   if (!all.length) return <ProductImage p={p} size="lg" />
+  const idx = Math.max(0, all.indexOf(cur))
+  const go = (d: number) => setCur(all[(idx + d + all.length) % all.length])
   return (
     <div className="pgal">
-      <a href={cur} target="_blank" rel="noopener" className="pgal-main" aria-label="Xem ảnh lớn">
+      <a href={cur} target="_blank" rel="noopener" className="pgal-main" aria-label="Xem ảnh lớn"
+        onTouchStart={(e) => { const t = e.touches[0]; touch.current = { x: t.clientX, y: t.clientY, moved: false } }}
+        onTouchEnd={(e) => {
+          const s = touch.current, t = e.changedTouches[0]
+          if (!s || all.length < 2) return
+          const dx = t.clientX - s.x, dy = t.clientY - s.y
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { s.moved = true; go(dx < 0 ? 1 : -1) }
+        }}
+        onClick={(e) => { if (touch.current?.moved) { e.preventDefault(); touch.current = null } }}>
         <ProductImage p={{ ...p, image: cur }} size="lg" />
+        {all.length > 1 && <span className="pgal-count m-only" aria-hidden="true">{idx + 1}/{all.length}</span>}
       </a>
       {all.length > 1 && (
         <div className="pgal-thumbs" role="list">
@@ -105,6 +118,7 @@ export function VariantBuy({ p, children }: { p: Row; children?: ReactNode }) {
       <div className={`price${price <= 0 ? ' free' : ''}`}>
         <b>{picked || min === maxP ? priceLabel(price) : `${formatVnd(min)} – ${formatVnd(maxP)}`}</b>
         {cmp > price && <s>{formatVnd(cmp)}</s>}
+        {cmp > price && price > 0 && <span className="price-off">-{Math.round((1 - price / cmp) * 100)}%</span>}
       </div>
       {Number(p.preorder) === 1 ? null : picked
         ? <p className={picked.in_stock ? 'stock ok' : 'stock out'}>
@@ -136,7 +150,7 @@ export function VariantBuy({ p, children }: { p: Row; children?: ReactNode }) {
         ))}
       </div>
       {missing.length > 0 && <p className="muted small vhint">Chọn {missing.join(' và ')} để thêm vào giỏ.</p>}
-      <AddToCart id={Number(p.id)} big pick v={picked?.id} disabled={picked ? !picked.in_stock : !anyStock} />
+      <AddToCart id={Number(p.id)} big pick bar v={picked?.id} disabled={picked ? !picked.in_stock : !anyStock} />
     </>
   )
 }

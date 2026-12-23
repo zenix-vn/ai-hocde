@@ -68,7 +68,7 @@ export default async function Home() {
     }),
   } : null
   return (
-    <main id="main">
+    <main id="main" className="home-page">
       {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, '\\u003c') }} />}
       <div className="hero">
         <div className="wrap hero-grid">
@@ -77,9 +77,9 @@ export default async function Home() {
             <h1 dangerouslySetInnerHTML={{ __html: rich(s.hero_title) }} />
             <p className="lead" dangerouslySetInnerHTML={{ __html: rich(s.hero_lead) }} />
             <div className="cta">
-              <a className="btn btn-primary btn-lg" href="#chon-mach"><Icon name="bolt" /> Chọn mạch &amp; nạp firmware</a>
-              {shopOn && <Link className="btn btn-ghost btn-lg" href="/cua-hang"><Icon name="cart" /> Mua kit &amp; linh kiện</Link>}
-              <Link className="btn btn-ghost btn-lg" href="/huong-dan/nap-firmware"><Icon name="book" /> Hướng dẫn cho người mới</Link>
+              <a className="btn btn-primary btn-lg cta-fw" href="#chon-mach"><Icon name="bolt" /> Chọn mạch &amp; nạp firmware</a>
+              {shopOn && <Link className="btn btn-ghost btn-lg cta-shop" href="/cua-hang"><Icon name="cart" /> Mua kit &amp; linh kiện</Link>}
+              <Link className="btn btn-ghost btn-lg cta-guide" href="/huong-dan/nap-firmware"><Icon name="book" /> Hướng dẫn cho người mới</Link>
             </div>
             <ul className="trust">
               <li><Icon name="check-circle" /> Nạp ngay trên trình duyệt</li>
@@ -181,8 +181,8 @@ export default async function Home() {
                 {articles.length > 0 && <Link href="/kien-thuc" className="btn btn-ghost"><Icon name="book" /> Kiến thức</Link>}
               </div>
             </div>
-            {builds.length > 0 && <div className="grid g3">{builds.map((b) => <BuildCard key={b.slug} b={b} />)}</div>}
-            {articles.length > 0 && <div className={`grid ${builds.length ? 'g4' : 'g3'} kb-home-arts`}>{articles.map((a) => <ArticleCard key={a.slug} a={a} />)}</div>}
+            {builds.length > 0 && <div className="grid g3 m-rail">{builds.map((b) => <BuildCard key={b.slug} b={b} />)}</div>}
+            {articles.length > 0 && <div className={`grid ${builds.length ? 'g4' : 'g3'} kb-home-arts m-rail`}>{articles.map((a) => <ArticleCard key={a.slug} a={a} />)}</div>}
           </div>
         </section>
       )}
@@ -190,7 +190,7 @@ export default async function Home() {
       <section id="nap-firmware" className={bg('steps')}>
         <div className="wrap">
           <div className="sec-head"><span className="eyebrow-t">Cách nạp</span><h2>Nạp firmware online trong 4 bước</h2><p>Dùng chuẩn Web Serial của trình duyệt — không cần cài phần mềm nạp.</p></div>
-          <div className="steps">
+          <div className="steps m-rail">
             {STEPS.map((st, i) => (
               <div key={i} className="card step">
                 <span className="num" aria-hidden="true">{i + 1}</span>
@@ -208,7 +208,7 @@ export default async function Home() {
         <section id="video" className={bg('video')}>
           <div className="wrap">
             <div className="sec-head"><span className="eyebrow-t">Video</span><h2>Video hướng dẫn</h2><p>Xem từng bước từ lắp ráp, nạp firmware đến cài đặt.</p></div>
-            <div className="grid g3">
+            <div className="grid g3 m-rail">
               {videos.map(([yt, title, desc], i) => (
                 <div key={i} className="card"><YouTube id={yt} title={title} /><h3>{title}</h3><p>{desc}</p></div>
               ))}

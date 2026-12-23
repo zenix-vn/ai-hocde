@@ -3,6 +3,7 @@ import '../commerce.css'
 import '../chat.css'
 import '../kb.css'
 import '../promo.css'
+import '../mobile.css'
 import '../reviews.css'
 import '../community.css'
 import { api, getSite, type Row } from '@/lib/api'
@@ -12,6 +13,7 @@ import { CartProvider } from '@/components/Cart'
 import { SellerProvider } from '@/components/SellerContext'
 import { GiftBox, PromoPopup } from '@/components/Promo'
 import ChatBubble from '@/components/ChatBubble'
+import { CartToast, MobileTabBar } from '@/components/Mobile'
 import Script from 'next/script'
 import { Suspense } from 'react'
 import EvTracker from '@/components/EvTracker'
@@ -46,6 +48,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} tagline={s.site_tagline} categories={categories} seller={seller} />
         {shopOn && site?.promo?.gift && <GiftBox conf={site.promo.gift} />}
         {site?.promo?.popup && <PromoPopup p={site.promo.popup} />}
+        <MobileTabBar shopOn={shopOn} />
+        {shopOn && <CartToast />}
         {chatOn && <ChatBubble name={s.chat_name || 'Trợ lý AI'} greeting={s.chat_greeting ?? ''}
           suggest={(s.chat_suggest ?? '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5)}
           humanUrl={/^https:\/\//.test(s.chat_human_url ?? '') ? s.chat_human_url : ''} humanLabel={s.chat_human_label || 'Chat với nhân viên'} teaser={s.chat_teaser ?? ''} />}

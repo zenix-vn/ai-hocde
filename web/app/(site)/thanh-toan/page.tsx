@@ -181,6 +181,10 @@ export default function Checkout() {
             <Link className="btn btn-ghost btn-block" href="/gio-hang"><Icon name="arrow-left" /> Sửa giỏ hàng</Link>
             <SellerMini x={seller} digital={digital} />
           </aside>
+          <div className="mcheckout" role="region" aria-label="Đặt hàng">
+            <div className="mco-sum"><small>Tổng cộng</small><b>{priceLabel(data!.total)}</b>{dep > 0 && <small className="mco-ship">Cọc trước {formatVnd(dep)}</small>}</div>
+            <button className="btn btn-primary" disabled={busy || blocked || noBank || noDepBank}>{busy ? 'Đang gửi…' : free && digital ? 'Nhận firmware' : 'Đặt hàng'}</button>
+          </div>
         </form>
       </div></section>
     </main>

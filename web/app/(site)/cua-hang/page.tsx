@@ -8,6 +8,7 @@ import ProductCard from '@/components/ProductCard'
 import { loadGraph } from '@/lib/cross'
 import { sellerOf } from '@/lib/seller'
 import { SellerStrip } from '@/components/Seller'
+import { AutoSubmit } from '@/components/Mobile'
 
 export const metadata = { title: 'Cửa hàng mạch ESP32, kit, linh kiện, firmware', alternates: { canonical: '/cua-hang' } }
 
@@ -40,7 +41,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
     return `/cua-hang${t ? `?${t}` : ''}`
   }
   return (
-    <main id="main">
+    <main id="main" className="shop-page">
       <div className="page-head">
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Cửa hàng' }]} />
@@ -63,6 +64,8 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
               <Icon name="search" />
               <input type="search" name="q" defaultValue={q} placeholder="Tìm sản phẩm…" aria-label="Tìm sản phẩm" />
             </div>
+            {/* .shop-sel: máy tính "display: contents" (bố cục như cũ); điện thoại thành hàng cuộn ngang */}
+            <div className="shop-sel">
             {boardsWithGoods.length > 0 && (
               <select name="mach" defaultValue={mach} aria-label="Dùng với mạch">
                 <option value="">Dùng với mọi mạch</option>
@@ -77,6 +80,8 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
               <option value="price_asc">Giá tăng dần</option><option value="price_desc">Giá giảm dần</option>
             </select>
             <button className="btn btn-ghost">Lọc</button>
+            </div>
+            <AutoSubmit />
           </form>
           {(board || loai) && (
             <p className="muted filter-on">
@@ -85,6 +90,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
               {board && <> · <Link href={`/mach/${board.slug}`}>Xem firmware cho mạch này</Link></>}
             </p>
           )}
+          {list.length > 0 && <p className="shop-count m-only">{list.length} sản phẩm</p>}
           {list.length ? (
             <div className="grid g4">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
           ) : (

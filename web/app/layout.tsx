@@ -7,7 +7,7 @@ const vnFont = Be_Vietnam_Pro({ subsets: ['latin', 'vietnamese'], weight: ['400'
 
 export const viewport: Viewport = {
   themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#0a0e17' }, { media: '(prefers-color-scheme: light)', color: '#f5f7fc' }],
-  width: 'device-width', initialScale: 1,
+  width: 'device-width', initialScale: 1, viewportFit: 'cover', // cover: thanh dưới đáy điện thoại chừa chỗ vạch Home (safe-area)
 }
 
 const FAVICON = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='g' x1='4' y1='4' x2='36' y2='36' gradientUnits='userSpaceOnUse'><stop stop-color='%2322d3ee'/><stop offset='1' stop-color='%238b7cf6'/></linearGradient></defs><rect x='6' y='11' width='28' height='23' rx='8' fill='url(%23g)'/><path d='M20 11V6.5' stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round'/><circle cx='20' cy='5' r='2.6' fill='url(%23g)'/><rect x='11.5' y='17' width='17' height='11' rx='4.5' fill='%230a0e17'/><circle cx='16.5' cy='22.5' r='2' fill='%2322d3ee'/><circle cx='23.5' cy='22.5' r='2' fill='%2322d3ee'/></svg>"

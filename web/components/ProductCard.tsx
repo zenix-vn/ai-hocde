@@ -25,6 +25,7 @@ export function Price({ p }: { p: Row }) {
     <div className={`price${p.price <= 0 ? ' free' : ''}`}>
       <b>{from && <small className="from">Từ </small>}{priceLabel(p.price)}</b>
       {p.compare_price > p.price && <s>{formatVnd(p.compare_price)}</s>}
+      {p.compare_price > p.price && p.price > 0 && <span className="price-off">-{Math.round((1 - p.price / p.compare_price) * 100)}%</span>}
     </div>
   )
 }

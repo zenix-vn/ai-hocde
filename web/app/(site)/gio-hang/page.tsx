@@ -28,7 +28,7 @@ export default function CartPage() {
       <section className="tight"><div className="wrap">
         {err && <div className="callout warn" role="alert">{err}</div>}
         {lines.length === 0 ? (
-          <div className="card empty">Giỏ hàng đang trống. <Link href="/cua-hang">Vào cửa hàng</Link></div>
+          <div className="card empty cart-empty"><span className="cart-empty-ico m-only"><Icon name="cart" /></span>Giỏ hàng đang trống. <Link href="/cua-hang">Vào cửa hàng</Link></div>
         ) : (
           <div className="cart-grid">
             <div className="card">
@@ -71,6 +71,14 @@ export default function CartPage() {
                 : <Link className="btn btn-primary btn-block btn-lg" href="/thanh-toan">{data!.total === 0 && data!.all_digital ? 'Nhận firmware miễn phí' : 'Tiến hành đặt hàng'}</Link>}
               <SellerMini x={seller} digital={data!.all_digital} />
             </aside>
+            {/* điện thoại: tổng tiền + nút đặt hàng luôn ở đáy màn hình */}
+            <div className="mcheckout" role="region" aria-label="Đặt hàng">
+              <div className="mco-sum"><small>Tổng cộng</small><b>{formatVnd(data!.total)}</b>
+                {!data!.all_digital && <small className="mco-ship">{data!.shipping_fee ? `Gồm phí giao ${formatVnd(data!.shipping_fee)}` : 'Miễn phí giao hàng'}</small>}</div>
+              {blocked
+                ? <button className="btn btn-primary" disabled>Điều chỉnh giỏ</button>
+                : <Link className="btn btn-primary" href="/thanh-toan">{data!.total === 0 && data!.all_digital ? 'Nhận miễn phí' : `Đặt hàng (${cart.count})`}</Link>}
+            </div>
           </div>
         )}
         {lines.length > 0 && <CartCross ids={lines.map((l) => l.id)} />}

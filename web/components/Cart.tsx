@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Icon } from './Icon'
 import { useAddons } from './addonCtx'
+import { useSeller } from './SellerContext'
 import { track } from '@/lib/ga'
 import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -11,6 +12,9 @@ export interface CartItem { id: number; qty: number; v?: number }
 const KEY = 'aihd_cart_v1'
 const COUPON_KEY = 'aihd_coupon_v1'
 const GIFT_KEY = 'aihd_gift_v1'
+/** Phát ra (window) mỗi lần thêm hàng vào giỏ — báo nhanh + rung biểu tượng giỏ trên điện thoại (Mobile.tsx). */
+export const CART_ADDED = 'aihd-cart-added'
+const added = (n: number) => { try { window.dispatchEvent(new CustomEvent(CART_ADDED, { detail: { n } })) } catch { /* bỏ */ } }
 /** Lượt quà đã mở (bốc ở server). Token gửi kèm giỏ/thanh toán; thông tin còn lại để hiển thị. */
 export interface GiftClaim {
   token: string; name: string; kind: 'item' | 'percent' | 'fixed' | 'ship'; desc: string; description: string; image: string
@@ -95,12 +99,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add: (id, qty = 1, v) => {
         track('add_to_cart', { currency: 'VND', items: [{ item_id: String(id), quantity: qty, item_variant: v ? String(v) : undefined }] })
         commit(put(items, id, qty, v))
+        added(qty)
       },
       addMany: (list) => {
         track('add_to_cart', { currency: 'VND', items: list.map((l) => ({ item_id: String(l.id), quantity: l.qty ?? 1, item_variant: l.v ? String(l.v) : undefined })) })
         let next = items
         for (const { id, qty = 1, digital, v } of list) next = put(next, id, qty, v, digital)
         commit(next)
+        added(list.length)
       },
       setQty: (id, qty, v) => commit(qty < 1 ? items.filter((i) => !same(i, id, v)) : items.map((i) => (same(i, id, v) ? { ...i, qty: Math.min(99, qty) } : i))),
       remove: (id, v) => commit(items.filter((i) => !same(i, id, v))),
@@ -130,16 +136,21 @@ export function CartBadge() {
  * `v`: phân loại đang chọn. `pick`: sản phẩm có phân loại — chưa chọn (v rỗng) thì nút báo “Chọn phân loại”,
  * ở thẻ sản phẩm (không có bộ chọn) thì dẫn tới trang chi tiết.
  */
-export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: { id: number; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean; v?: number; pick?: boolean; href?: string }) {
+export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar }: { id: number; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean; v?: number; pick?: boolean; href?: string; bar?: boolean }) {
   const { add, addMany, items, setQty: setCartQty } = useCart()
   const addons = useAddons()
   const router = useRouter()
   const [qty, setQty] = useState(1)
   const [done, setDone] = useState(false)
+  const [tipOn, setTipOn] = useState(false)
   useEffect(() => { if (done) { const t = setTimeout(() => setDone(false), 2200); return () => clearTimeout(t) } }, [done])
+  useEffect(() => { if (tipOn) { const t = setTimeout(() => setTipOn(false), 2400); return () => clearTimeout(t) } }, [tipOn])
   useEffect(() => setDone(false), [v])
-  if (pick && href) return <Link className="btn btn-ghost btn-block" href={href}>{disabled ? 'Hết hàng' : 'Chọn phân loại'}</Link>
-  if (disabled) return <button className="btn btn-ghost btn-block" disabled>Hết hàng</button>
+  if (pick && href) return <Link className={`btn btn-ghost btn-block${disabled ? ' is-out' : ''}`} href={href} aria-label={disabled ? 'Hết hàng' : 'Chọn phân loại'}>{!disabled && <Icon name="cart" className="m-only" />}{disabled ? 'Hết hàng' : 'Chọn phân loại'}</Link>
+  if (disabled) return <>
+    <button className="btn btn-ghost btn-block is-out" disabled>Hết hàng</button>
+    {bar && <BuyBar><button type="button" className="btn btn-ghost mbuy-main" disabled>Tạm hết hàng</button></BuyBar>}
+  </>
   if (digital) {
     // Sản phẩm số: mỗi đơn một bản. Miễn phí → đi thẳng tới thanh toán (đơn 0đ có link tải ngay).
     const inCart = items.some((i) => i.id === id)
@@ -150,6 +161,14 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: {
           {free ? <><Icon name="download" /> Nhận miễn phí</> : done || inCart ? <><Icon name="check" /> Đã trong giỏ</> : <><Icon name="cart" /> Thêm vào giỏ</>}
         </button>
         {!free && inCart && <Link className="btn btn-ghost" href="/gio-hang">Xem giỏ</Link>}
+        {bar && <BuyBar>
+          {!free && inCart
+            ? <Link className="btn btn-primary mbuy-main" href="/gio-hang"><Icon name="check" /> Đã trong giỏ · Xem giỏ</Link>
+            : <button type="button" className="btn btn-primary mbuy-main"
+              onClick={() => { if (!inCart) add(id, 1); else setCartQty(id, 1); if (free) router.push('/thanh-toan'); else setDone(true) }}>
+              {free ? <><Icon name="download" /> Nhận miễn phí</> : <><Icon name="cart" /> Thêm vào giỏ</>}
+            </button>}
+        </BuyBar>}
       </div>
     )
   }
@@ -159,6 +178,16 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: {
     if (addons?.picked.length) { addMany([{ id, qty, v }, ...addons.picked]); addons.clear() } else add(id, qty, v)
   }
   const n = (addons?.picked.length ?? 0) + 1
+  // Thanh mua dưới đáy (điện thoại): chưa chọn phân loại thì bấm vào sẽ cuộn tới chỗ chọn thay vì bị khoá.
+  const nudge = () => {
+    const el = document.querySelector<HTMLElement>(addons?.pending ? '.addons .ad-var.need, .addons' : '.vpick')
+    setTipOn(true)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge')
+    setTimeout(() => el.classList.remove('nudge'), 1600)
+  }
+  const tip = pick && !v ? 'Chọn phân loại trước nhé' : addons?.pending ? 'Chọn phân loại cho món mua kèm' : ''
   return (
     <div className={`add-row${big ? ' buy' : ''}`}>
       {big && (
@@ -174,6 +203,12 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href }: {
       </button>
       {/* Mua ngay: thêm vào giỏ rồi chuyển thẳng tới trang thanh toán. */}
       {big && <button type="button" className="btn btn-primary btn-block btn-buy" disabled={blocked} onClick={() => { put(); router.push('/thanh-toan') }}>Mua ngay</button>}
+      {bar && <BuyBar tip={blocked && tipOn ? tip : ''}>
+        <button type="button" className={`btn mbuy-add${done ? ' done' : ''}`} onClick={() => { if (blocked) nudge(); else { put(); setDone(true) } }}>
+          <Icon name={done ? 'check' : 'cart'} /><span>{done ? 'Đã thêm' : n > 1 ? `Thêm ${n} món` : 'Thêm vào giỏ'}</span>
+        </button>
+        <button type="button" className="btn btn-primary mbuy-buy" onClick={() => { if (blocked) nudge(); else { put(); router.push('/thanh-toan') } }}>Mua ngay</button>
+      </BuyBar>}
     </div>
   )
 }
@@ -192,5 +227,25 @@ export function AddMini({ id, digital, disabled, label = 'Thêm', variants, href
     <button type="button" className={`add-mini${flash ? ' in' : ''}`} onClick={() => { add(id, 1, v); setFlash(true) }} aria-label={`${label} vào giỏ`}>
       <Icon name={flash ? 'check' : 'plus'} /> {flash ? 'Đã thêm' : label}
     </button>
+  )
+}
+
+/**
+ * Thanh mua cố định dưới đáy màn hình — chỉ hiện trên điện thoại (app/mobile.css), thay cho thanh điều hướng.
+ * Nút bên trái: mở trợ lý chat nếu đang bật, không thì Zalo / gọi người bán.
+ */
+function BuyBar({ children, tip }: { children: ReactNode; tip?: string }) {
+  const seller = useSeller()
+  const contact = seller?.zalo || (seller?.tel ? `tel:${seller.tel}` : '')
+  const talk = () => {
+    if (document.querySelector('.cb-fab')) window.dispatchEvent(new CustomEvent('aihd-chat', { detail: {} }))
+    else if (contact) window.open(contact, contact.startsWith('tel:') ? '_self' : '_blank', 'noopener')
+  }
+  return (
+    <div className="mbuy" role="region" aria-label="Mua hàng">
+      {tip && <p className="mbuy-tip" role="status">{tip}</p>}
+      <button type="button" className="mbuy-talk" onClick={talk} aria-label="Hỏi tư vấn"><Icon name="chat" /><span>Tư vấn</span></button>
+      {children}
+    </div>
   )
 }
