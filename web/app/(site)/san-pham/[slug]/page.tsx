@@ -22,6 +22,9 @@ import { ExpandMobile } from '@/components/Mobile'
 const OG_DEFAULT = '/og-default.png'
 type Data = { product: Row; related: Row[]; variants?: Variant[]; addons?: Row[] }
 
+// ISR: dựng trang ở lượt xem đầu rồi giữ trong cache (làm mới nền mỗi 60 giây, admin lưu là xoá ngay — lib/api.ts).
+export async function generateStaticParams() { return [] }
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
   if (!d) return {}

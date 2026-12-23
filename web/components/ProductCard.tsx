@@ -10,7 +10,8 @@ import { thumbOf } from '@/lib/img'
 export function ProductImage({ p, size }: { p: Row; size?: 'lg' }) {
   return p.image
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img className={`pimg${size ? ' lg' : ''}`} src={size ? p.image : thumbOf(p.image)} alt={p.name} loading="lazy" />
+    ? <img className={`pimg${size ? ' lg' : ''}`} src={size ? p.image : thumbOf(p.image)} alt={p.name}
+      loading={size ? 'eager' : 'lazy'} fetchPriority={size ? 'high' : undefined} decoding="async" />
     : (
       <div className={`pimg ph tone-${Number(p.category_id ?? 0) % 4}${size ? ' lg' : ''}`} aria-hidden="true">
         <span className="ph-ico"><Icon name={resolveIcon(p.icon) || 'box'} /></span>

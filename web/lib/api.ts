@@ -1,7 +1,18 @@
 import 'server-only'
+import { cache } from 'react'
 
 // Go Fiber API (gọi từ server component, cùng máy).
-const API = process.env.API_URL ?? 'http://127.0.0.1:8080'
+// Lúc `next build` (Docker) chưa gọi được http://api:8080 nên các trang tĩnh lấy dữ liệu qua BUILD_API_URL (vd. https://ai.hocde.vn).
+const BUILD = process.env.NEXT_PHASE === 'phase-production-build'
+export const API = (BUILD && process.env.BUILD_API_URL) || process.env.API_URL || 'http://127.0.0.1:8080'
+
+/**
+ * Cache dữ liệu công khai: giữ 60 giây (trang tĩnh/ISR làm mới nền theo nhịp này) và gắn tag "api".
+ * Admin lưu bất cứ gì → /api/admin/xoa-cache xoá tag (app/api/admin/xoa-cache/route.ts) → khách thấy ngay.
+ * Giá & tồn kho vẫn luôn được server tính lại ở giỏ hàng / thanh toán.
+ */
+export const API_TAG = 'api'
+export const API_TTL = 60
 
 export type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -22,10 +33,11 @@ export interface Site {
 
 /** GET JSON từ API; 404 → null, lỗi khác → throw (Next hiển thị trang lỗi). */
 export async function api<T = Row>(path: string): Promise<T | null> {
-  const res = await fetch(API + path, { cache: 'no-store' })
+  const res = await fetch(API + path, { next: { revalidate: API_TTL, tags: [API_TAG] } })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`API ${path}: ${res.status}`)
   return (await res.json()) as T
 }
 
-export const getSite = () => api<Site>('/api/site')
+/** Cài đặt + menu: layout, metadata và trang cùng gọi → chỉ đọc một lần mỗi lượt render. */
+export const getSite = cache(() => api<Site>('/api/site'))

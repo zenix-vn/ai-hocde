@@ -73,6 +73,9 @@ const add = <K, V>(m: Map<K, Set<V>>, k: K, v: V) => { let s = m.get(k); if (!s)
 let cache: { at: number; g: Promise<Graph> } | null = null
 const TTL = 60_000
 
+/** Bỏ đồ thị đang nhớ (admin vừa sửa dữ liệu). */
+export function clearGraph() { cache = null }
+
 /** Đồ thị sản phẩm, giữ 60 giây trong bộ nhớ (danh sách sản phẩm nhỏ, đổi không thường xuyên). */
 export function loadGraph(): Promise<Graph> {
   if (cache && Date.now() - cache.at < TTL) return cache.g
