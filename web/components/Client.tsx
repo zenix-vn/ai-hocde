@@ -1,5 +1,6 @@
 'use client'
 
+import { ytId } from '@/lib/video'
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 
@@ -30,13 +31,13 @@ export function FlasherScript() {
   return null
 }
 
-/** Video YouTube: chỉ tải iframe khi bấm. */
-export function YouTube({ id, title }: { id: string; title?: string }) {
+/** Video YouTube (mã hoặc link bất kỳ dạng): chỉ tải iframe khi bấm. */
+export function YouTube({ id, title, className }: { id: string; title?: string; className?: string }) {
   const [play, setPlay] = useState(false)
-  const yt = id.trim()
-  if (!/^[\w-]{11}$/.test(yt)) return <div className="video empty"><Icon name="video" /> Video sắp có</div>
+  const yt = ytId(id)
+  if (!yt) return <div className="video empty"><Icon name="video" /> Video sắp có</div>
   return (
-    <div className="video" role="button" tabIndex={0} aria-label={title ? `Phát video: ${title}` : 'Phát video'} onClick={() => setPlay(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPlay(true) }}>
+    <div className={`video${className ? ` ${className}` : ''}`} data-ev={play ? undefined : 'video'} data-ev-l={yt} role="button" tabIndex={0} aria-label={title ? `Phát video: ${title}` : 'Phát video'} onClick={() => setPlay(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPlay(true) }}>
       {play ? (
         <iframe src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen title={title || 'Video hướng dẫn'} />
       ) : (

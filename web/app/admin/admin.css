@@ -141,7 +141,7 @@
 /* ── form ── */
 .adm .adm-form{gap:18px}
 .adm .adm-form label{gap:7px;font-size:.88rem;font-weight:600;color:var(--a-text)}
-.adm .adm-form input[type=text],.adm .adm-form input[type=password],.adm .adm-form input[type=number],.adm .adm-form input[type=date],.adm .adm-form input[type=search],.adm .adm-form select,.adm .adm-form textarea,
+.adm .adm-form input[type=text],.adm .adm-form input[type=password],.adm .adm-form input[type=number],.adm .adm-form input[type=date],.adm .adm-form input[type=search],.adm .adm-form input[type=url],.adm .adm-form select,.adm .adm-form textarea,
 .adm .shop-bar input,.adm .shop-bar select{background:#0a1022;border:1px solid var(--a-line2);border-radius:10px;color:var(--a-text);padding:10px 12px;font:inherit;font-weight:400;transition:border-color .15s,box-shadow .15s}
 .adm .adm-form input:focus,.adm .adm-form select:focus,.adm .adm-form textarea:focus,.adm .shop-bar input:focus,.adm .shop-bar select:focus{outline:0;border-color:var(--a-brand);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
 .adm .adm-form .help{color:var(--a-muted);font-size:.8rem}
@@ -1019,3 +1019,28 @@
 .adm .dash-top-n { display: grid; text-align: right; font-size: .82rem; color: var(--a-muted); white-space: nowrap; }
 .adm .dash-top-n b { color: var(--a-text); font-size: .95rem; }
 .adm .dash-top-n small { font-size: .72rem; }
+
+/* ───────── Video YouTube: ô video, ảnh/video đại diện, chèn video vào HTML ───────── */
+.adm .vid-thumb { position: relative; display: block; width: 128px; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; border: 1px solid var(--a-line2); background: #000; }
+.adm .vid-thumb img { width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
+.adm .vid-thumb span, .adm .mf-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 1.1rem; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); background: rgba(0, 0, 0, .2); }
+.adm .mf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.adm .mf-grid figure { margin: 0; position: relative; border: 1px solid var(--a-line); border-radius: 10px; overflow: hidden; background: var(--a-panel2); }
+.adm .mf-grid figure.main { border-color: var(--a-brand); box-shadow: 0 0 0 1px var(--a-brand); }
+.adm .mf-grid a { position: relative; display: block; }
+.adm .mf-grid img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; background: #fff; }
+.adm .mf-tag { position: absolute; top: 6px; left: 6px; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(5, 10, 25, .8); color: var(--a-text); }
+.adm .mf-grid figure.main .mf-tag { background: var(--a-brand); color: #04222b; }
+.adm .mf-grid figcaption { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 8px; }
+.adm .mf-grid figcaption button { font-size: .74rem; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--a-line2); background: transparent; color: var(--a-text); cursor: pointer; }
+.adm .mf-grid figcaption button:disabled { opacity: .35; cursor: default; }
+.adm .mf-grid figcaption button:hover:not(:disabled) { border-color: var(--a-brand); }
+.adm .mf-grid figcaption .danger { color: var(--a-bad); margin-left: auto; }
+.adm .mf-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adm .mf-add input[type=url] { flex: 1 1 220px; min-width: 0; }
+.adm .html-field { display: grid; gap: 7px; }
+.adm .html-field-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .88rem; font-weight: 600; color: var(--a-text); }
+.adm .html-field-h .linkbtn { font-size: .8rem; font-weight: 600; }
+.adm .media-grid figure.is-video img { aspect-ratio: 1; object-fit: cover; background: #000; }
+.adm .media-vids { display: grid; gap: 10px; }
+.adm .media-grid figure.is-video .vid-thumb { width: 100%; aspect-ratio: 1; border: 0; border-radius: 0; }

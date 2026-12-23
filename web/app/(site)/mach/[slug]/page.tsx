@@ -12,6 +12,8 @@ import { FwTag } from '@/components/FirmwareFinder'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import BoardArt from '@/components/BoardArt'
+import { MediaGallery } from '@/components/MediaGallery'
+import { lines as mediaLines, toMedia } from '@/lib/video'
 import HashToFw from '@/components/HashToFw'
 import { CrossPanel, RelatedGroups } from '@/components/Cross'
 import { byRole, loadGraph, slim, suggest } from '@/lib/cross'
@@ -39,6 +41,7 @@ export default async function Board({ params, searchParams }: Props) {
   const { board: b, firmwares: fws, products } = d
   const name = splitLabel(b.name).text
   const cur = fws.find((f) => f.slug === fw) ?? fws[0] ?? null
+  const fwMedia = cur ? toMedia(mediaLines(cur.media)) : []
   const specs = [['Chip', b.chip], ['Màn hình', b.display], ['Flash', b.flash]].filter(([, v]) => v)
   // Phần cứng cho mạch + firmware đang chọn: kit, mạch, vỏ in 3D (đúng firmware), linh kiện.
   const g = await loadGraph().catch(() => null)
@@ -60,7 +63,9 @@ export default async function Board({ params, searchParams }: Props) {
         <div className="wrap bpdp">
           {/* cột trái: "ảnh" mạch + thông số */}
           <div className="bpdp-media">
-            <BoardArt b={b} f={cur} size="lg" />
+            {fwMedia.length > 0
+              ? <MediaGallery key={cur?.id} items={fwMedia} alt={splitLabel(String(cur?.name ?? name)).text} />
+              : <BoardArt b={b} f={cur} size="lg" />}
             <table className="spec"><tbody>{specs.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
             {!g && products.length > 0 && (
               <div className="buy-board">

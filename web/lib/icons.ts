@@ -1,3 +1,4 @@
+import { embedVideos } from './video'
 // Bộ icon riêng của AI Học Dễ — thiết kế đồng bộ, không dùng emoji.
 //
 // Quy tắc thiết kế (mọi icon đều theo):
@@ -132,7 +133,7 @@ export function splitLabel(s: string | null | undefined): { icon: string; text: 
 
 /** HTML do admin nhập: emoji nhận ra → icon SVG cùng bộ, emoji khác → bỏ. */
 export function rich(html: string | null | undefined): string {
-  return (html ?? '').replace(EMOJI_RE, (m) => {
+  return embedVideos(html ?? '').replace(EMOJI_RE, (m) => {
     const n = EMOJI[baseOf(m)]
     return n ? iconSvg(n) : ''
   })

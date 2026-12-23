@@ -8,6 +8,7 @@ import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard, CAT_ICON, PreviewBar, priceHint } from '@/components/Kb'
 import { AskAI } from '@/components/KbClient'
+import { YouTube } from '@/components/Client'
 import { abs, seoTitle } from '@/lib/seller'
 import { ogUrl } from '@/lib/og-url'
 import Reviews from '@/components/Reviews'
@@ -70,7 +71,10 @@ export default async function Article(p: Props) {
 
       <section className="tight">
         <div className="wrap kb-layout">
-          <article className="prose kb-prose" dangerouslySetInnerHTML={{ __html: rich(a.body) }} />
+          <div className="kb-main">
+            {a.video && <YouTube id={String(a.video)} title={String(a.title)} className="kb-video" />}
+            <article className="prose kb-prose" dangerouslySetInnerHTML={{ __html: rich(a.body) }} />
+          </div>
           <aside className="kb-aside">
             {parts.length > 0 && (
               <div className="card kb-box">

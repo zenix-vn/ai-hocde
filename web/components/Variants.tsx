@@ -1,11 +1,12 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Row } from '@/lib/api'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { AddToCart } from './Cart'
 import { ProductImage } from './ProductCard'
-import { thumbOf } from '@/lib/img'
+import { productMedia } from '@/lib/video'
+import { MediaGallery } from './MediaGallery'
 import { Icon } from './Icon'
 
 export interface Variant { id: number; opt1: string; opt2: string; name: string; sku: string; price: number; compare_price: number; stock?: number; in_stock: boolean; image: string }
@@ -36,46 +37,19 @@ export function VariantScope({ p, variants, children }: { p: Row; variants: Vari
 export const useV = () => useContext(VCtx)
 
 /**
- * Ảnh sản phẩm: ảnh lớn + dải ảnh nhỏ (ảnh chính, thư viện, ảnh các phân loại). Bấm ảnh nhỏ để xem;
- * chọn phân loại có ảnh riêng thì ảnh lớn đổi theo.
+ * Ảnh & video sản phẩm: ô lớn + dải ảnh nhỏ (ảnh chính, thư viện, ảnh các phân loại, video YouTube). Bấm ảnh nhỏ để xem;
+ * chọn phân loại có ảnh riêng thì ô lớn đổi theo. "Video chính" (video_main) đứng ô lớn khi mở trang.
  */
-export function ProductGallery({ p, images }: { p: Row; images: string[] }) {
+export function ProductGallery({ p }: { p: Row }) {
   const c = useV()
-  const all = useMemo(() => [...new Set([...images, ...(c?.variants ?? []).map((v) => v.image)].filter(Boolean))], [images, c?.variants])
-  const [cur, setCur] = useState(all[0] ?? '')
+  const items = useMemo(() => productMedia(p, (c?.variants ?? []).map((v) => v.image)), [p, c?.variants])
+  const [cur, setCur] = useState(items[0]?.u ?? '')
   const pickedImg = c?.picked?.image
   useEffect(() => { if (pickedImg) setCur(pickedImg) }, [pickedImg])
-  // Vuốt ngang trên ảnh lớn để xem ảnh trước / sau (điện thoại).
-  const touch = useRef<{ x: number; y: number; moved: boolean } | null>(null)
-  if (!all.length) return <ProductImage p={p} size="lg" />
-  const idx = Math.max(0, all.indexOf(cur))
-  const go = (d: number) => setCur(all[(idx + d + all.length) % all.length])
+  if (!items.length) return <ProductImage p={p} size="lg" />
   return (
-    <div className="pgal">
-      <a href={cur} target="_blank" rel="noopener" className="pgal-main" aria-label="Xem ảnh lớn"
-        onTouchStart={(e) => { const t = e.touches[0]; touch.current = { x: t.clientX, y: t.clientY, moved: false } }}
-        onTouchEnd={(e) => {
-          const s = touch.current, t = e.changedTouches[0]
-          if (!s || all.length < 2) return
-          const dx = t.clientX - s.x, dy = t.clientY - s.y
-          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { s.moved = true; go(dx < 0 ? 1 : -1) }
-        }}
-        onClick={(e) => { if (touch.current?.moved) { e.preventDefault(); touch.current = null } }}>
-        <ProductImage p={{ ...p, image: cur }} size="lg" />
-        {all.length > 1 && <span className="pgal-count m-only" aria-hidden="true">{idx + 1}/{all.length}</span>}
-      </a>
-      {all.length > 1 && (
-        <div className="pgal-thumbs" role="list">
-          {all.map((u, i) => (
-            <button key={u} type="button" role="listitem" className={u === cur ? 'on' : ''} aria-label={`Xem ảnh ${i + 1}`} aria-pressed={u === cur}
-              onClick={() => { setCur(u); const v = c?.variants.find((x) => x.image === u); if (v && c && c.picked?.image !== u) c.pickId(v.id) }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={thumbOf(u)} alt={`${p.name} — ảnh ${i + 1}`} loading="lazy" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <MediaGallery items={items} alt={String(p.name)} cur={cur} image={(u) => <ProductImage p={{ ...p, image: u }} size="lg" />}
+      onPick={(m) => { setCur(m.u); const v = m.k === 'img' ? c?.variants.find((x) => x.image === m.u) : undefined; if (v && c && c.picked?.image !== m.u) c.pickId(v.id) }} />
   )
 }
 

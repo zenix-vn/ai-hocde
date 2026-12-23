@@ -17,6 +17,7 @@ import { CartToast, MobileTabBar } from '@/components/Mobile'
 import Script from 'next/script'
 import { Suspense } from 'react'
 import EvTracker from '@/components/EvTracker'
+import YtLite from '@/components/YtLite'
 import { sellerOf, orgContact } from '@/lib/seller'
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -41,6 +42,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gaId}');`}</Script>
       </>}
       <Suspense fallback={null}><EvTracker /></Suspense>
+      <YtLite />
       <a className="skip" href="#main">Bỏ qua, tới nội dung chính</a>
       <SellerProvider value={seller}><CartProvider>
         <Header siteName={name} menu={site?.menu ?? []} shopOn={shopOn} categories={categories} />

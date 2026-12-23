@@ -94,7 +94,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
         <VariantScope p={p} variants={variants}>
         <div className="wrap pdp">
           <div>
-            <ProductGallery p={p} images={[p.image, ...gallery].filter(Boolean)} />
+            <ProductGallery p={p} />
           </div>
           <div>
             <AddonScope addons={addons}>

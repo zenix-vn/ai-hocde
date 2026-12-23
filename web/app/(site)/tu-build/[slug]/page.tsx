@@ -10,6 +10,7 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import { ArticleCard, BuildCard, GOAL_ICON, LEVEL_SHORT, PreviewBar } from '@/components/Kb'
 import { AskAI, BuildItems } from '@/components/KbClient'
+import { YouTube } from '@/components/Client'
 import { seoTitle } from '@/lib/seller'
 
 type Data = { build: Row; articles: Row[]; others: Row[] }
@@ -68,6 +69,7 @@ export default async function Build(p: Props) {
       <section className="tight">
         <div className="wrap kb-layout">
           <div className="kb-main">
+            {b.video && <YouTube id={String(b.video)} title={String(b.title)} className="kb-video" />}
             {b.body && <div className="prose kb-prose kb-intro" dangerouslySetInnerHTML={{ __html: rich(b.body) }} />}
 
             <h2 className="kb-h" id="linh-kien">Cần chuẩn bị</h2>

@@ -2,11 +2,13 @@
 
 import { useRef, useState } from 'react'
 import { call } from '@/lib/client-api'
+import { thumbOf } from '@/lib/img'
+import { lines, toMedia, ytId, ytThumb } from '@/lib/video'
 
 export interface Field {
   name: string
   label: string
-  type: 'text' | 'textarea' | 'html' | 'number' | 'date' | 'checkbox' | 'select' | 'products' | 'image'
+  type: 'text' | 'textarea' | 'html' | 'number' | 'date' | 'checkbox' | 'select' | 'products' | 'image' | 'video' | 'media'
   help?: string
   required?: boolean
   pattern?: string
@@ -30,6 +32,9 @@ export function FieldInput({ f, value, onChange, form }: { f: Field; value: unkn
     )
   if (f.type === 'products') return <ProductPicker f={f} value={String(v)} onChange={onChange} form={form} help={help} />
   if (f.type === 'image') return <ImageField f={f} value={String(v)} onChange={onChange} form={form} help={help} />
+  if (f.type === 'video') return <VideoField f={f} value={String(v)} onChange={onChange} form={form} help={help} />
+  if (f.type === 'media') return <MediaField f={f} value={String(v)} onChange={onChange} help={help} />
+  if (f.type === 'html') return <HtmlField f={f} value={String(v)} onChange={onChange} form={form} help={help} />
   if (f.type === 'select')
     return (
       <label>{f.label}
@@ -39,10 +44,10 @@ export function FieldInput({ f, value, onChange, form }: { f: Field; value: unkn
         {help}
       </label>
     )
-  if (f.type === 'textarea' || f.type === 'html')
+  if (f.type === 'textarea')
     return (
       <label>{f.label}
-        <textarea form={form} className={f.type === 'html' ? 'code' : ''} rows={f.rows ?? (f.type === 'html' ? 6 : 3)} value={String(v)} onChange={(e) => onChange(e.target.value)} />
+        <textarea form={form} rows={f.rows ?? 3} value={String(v)} onChange={(e) => onChange(e.target.value)} />
         {help}
       </label>
     )
@@ -112,6 +117,131 @@ function ImageField({ f, value, onChange, form, help }: { f: Field; value: strin
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => up(e.target.files?.[0])} />
       </div>
       {err && <small className="err">{err}</small>}
+      {help}
+    </div>
+  )
+}
+
+/** Ô video: dán link YouTube bất kỳ dạng, xem trước ảnh bìa; server lưu về https://youtu.be/<id>. */
+function VideoField({ f, value, onChange, form, help }: { f: Field; value: string; onChange: (v: unknown) => void; form?: string; help: React.ReactNode }) {
+  const id = ytId(value)
+  return (
+    <div className="img-field vid-field">
+      <label>{f.label}
+        <input form={form} type="url" inputMode="url" value={value} placeholder="https://www.youtube.com/watch?v=… hoặc https://youtu.be/…" onChange={(e) => onChange(e.target.value)} />
+      </label>
+      {value.trim() !== '' && (
+        <div className="img-field-row">
+          {id
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <><a href={`https://youtu.be/${id}`} target="_blank" rel="noopener" className="vid-thumb"><img src={ytThumb(id, false)} alt="" /><span>▶</span></a><small className="muted">Mã video: <code>{id}</code></small></>
+            : <small className="err">Không nhận ra link YouTube.</small>}
+          <button type="button" className="linkbtn danger" onClick={() => onChange('')}>Bỏ video</button>
+        </div>
+      )}
+      {help}
+    </div>
+  )
+}
+
+/**
+ * Ảnh / video đại diện (lưu dạng nhiều dòng: URL ảnh hoặc link YouTube; dòng đầu là chính).
+ * Tải ảnh lên qua /api/admin/uploads, thêm video bằng link; đổi thứ tự, đặt chính, gỡ.
+ */
+function MediaField({ f, value, onChange, help }: { f: Field; value: string; onChange: (v: unknown) => void; help: React.ReactNode }) {
+  const items = toMedia(lines(value))
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [link, setLink] = useState('')
+  const set = (us: string[]) => onChange(us.join('\n'))
+  const us = items.map((m) => m.u)
+  const move = (i: number, d: number) => { const l = [...us]; [l[i], l[i + d]] = [l[i + d], l[i]]; set(l) }
+  async function up(files: FileList | null) {
+    if (!files?.length) return
+    setBusy(true); setErr('')
+    const out: string[] = []
+    for (const file of Array.from(files)) {
+      const fd = new FormData()
+      fd.set('file', file)
+      try { out.push((await call<{ url: string }>('/api/admin/uploads', { method: 'POST', body: fd, admin: true })).url) }
+      catch (e) { setErr((e as Error).message) }
+    }
+    if (out.length) set([...us, ...out])
+    setBusy(false); if (input.current) input.current.value = ''
+  }
+  function addLink() {
+    const id = ytId(link)
+    if (!id) { setErr('Không nhận ra link YouTube.'); return }
+    setErr(''); setLink('')
+    set([...us, `https://youtu.be/${id}`])
+  }
+  return (
+    <div className="pick-field media-field">
+      <span className="pick-label">{f.label}</span>
+      {items.length > 0 && (
+        <div className="mf-grid">
+          {items.map((m, i) => (
+            <figure key={m.u} className={i === 0 ? 'main' : ''}>
+              <a href={m.k === 'yt' ? `https://youtu.be/${m.id}` : m.u} target="_blank" rel="noopener">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={m.k === 'yt' ? ytThumb(m.id, false) : thumbOf(m.u)} alt="" loading="lazy" />
+                {m.k === 'yt' && <span className="mf-play">▶</span>}
+              </a>
+              <span className="mf-tag">{i === 0 ? (m.k === 'yt' ? 'Video chính' : 'Ảnh chính') : m.k === 'yt' ? 'Video' : 'Ảnh'}</span>
+              <figcaption>
+                <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Lên trước">←</button>
+                <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Ra sau">→</button>
+                {i > 0 && <button type="button" onClick={() => set([m.u, ...us.filter((x) => x !== m.u)])}>Đặt chính</button>}
+                <button type="button" className="danger" onClick={() => set(us.filter((x) => x !== m.u))}>Gỡ</button>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+      <div className="mf-add">
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Đang tải…' : '+ Tải ảnh lên'}</button>
+        <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => up(e.target.files)} />
+        <input type="url" inputMode="url" value={link} placeholder="Dán link YouTube…" aria-label="Link video YouTube"
+          onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addLink() } }} />
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!link.trim()} onClick={addLink}>+ Thêm video</button>
+      </div>
+      {err && <small className="err">{err}</small>}
+      {help}
+    </div>
+  )
+}
+
+/** Ô HTML + nút chèn video YouTube tại vị trí con trỏ (đoạn <p>link</p> tự thành khung video ở trang khách). */
+function HtmlField({ f, value, onChange, form, help }: { f: Field; value: string; onChange: (v: unknown) => void; form?: string; help: React.ReactNode }) {
+  const ta = useRef<HTMLTextAreaElement>(null)
+  const [open, setOpen] = useState(false)
+  const [link, setLink] = useState('')
+  const id = ytId(link)
+  function insert() {
+    if (!id) return
+    const el = ta.current
+    const at = el ? el.selectionStart : value.length
+    const snippet = `\n<p>https://youtu.be/${id}</p>\n`
+    onChange(value.slice(0, at) + snippet + value.slice(at))
+    setLink(''); setOpen(false)
+    requestAnimationFrame(() => { if (el) { el.focus(); el.selectionStart = el.selectionEnd = at + snippet.length } })
+  }
+  return (
+    <div className="html-field">
+      <div className="html-field-h">
+        <span>{f.label}</span>
+        {(f.rows ?? 6) >= 6 && <button type="button" className="linkbtn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>▶ Chèn video YouTube</button>}
+      </div>
+      {open && (
+        <div className="mf-add">
+          <input type="url" inputMode="url" autoFocus value={link} placeholder="Dán link YouTube rồi bấm Chèn" aria-label="Link video YouTube"
+            onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); insert() } if (e.key === 'Escape') setOpen(false) }} />
+          <button type="button" className="btn btn-ghost btn-sm" disabled={!id} onClick={insert}>Chèn tại con trỏ</button>
+          {link.trim() !== '' && !id && <small className="err">Không nhận ra link YouTube.</small>}
+        </div>
+      )}
+      <textarea ref={ta} form={form} aria-label={f.label} className="code" rows={f.rows ?? 6} value={value} onChange={(e) => onChange(e.target.value)} />
       {help}
     </div>
   )

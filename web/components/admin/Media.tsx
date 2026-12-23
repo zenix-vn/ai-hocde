@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call } from '@/lib/client-api'
 import { Icon, useUi } from './ui'
+import { ytId, ytThumb } from '@/lib/video'
 
 interface MFile { url: string; thumb: string; folder: string; size: number; time: number; uses: string[]; inside: boolean }
 interface MVar { id: number; name: string; opt1: string; opt2: string; image: string }
-interface State { slug: string; folder: string; image: string; gallery: string[]; opt1_name: string; opt2_name: string; variants: MVar[]; files: MFile[]; outside: number }
+interface State { slug: string; folder: string; image: string; gallery: string[]; videos: string[]; video_main: boolean; opt1_name: string; opt2_name: string; variants: MVar[]; files: MFile[]; outside: number }
 interface Result { name: string; url?: string; as?: string; error?: string; saved?: number }
 
 const kb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
@@ -23,6 +24,7 @@ export function MediaPanel({ id }: { id: number }) {
   const [busy, setBusy] = useState('')
   const [results, setResults] = useState<Result[]>([])
   const [over, setOver] = useState(false)
+  const [link, setLink] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const base = `/api/admin/products/${id}/media`
 
@@ -57,6 +59,23 @@ export function MediaPanel({ id }: { id: number }) {
     } catch (ex) { toast('warn', (ex as Error).message) }
   }
 
+  async function putV(videos: string[], main: boolean, msg: string) {
+    try {
+      setSt(await call<State>(`/api/admin/products/${id}/videos`, { method: 'PUT', json: { videos, main }, admin: true }))
+      toast('ok', msg)
+      return true
+    } catch (ex) { toast('warn', (ex as Error).message); return false }
+  }
+
+  async function addVideo(asMain: boolean) {
+    if (!st) return
+    const vid = ytId(link)
+    if (!vid) { toast('warn', 'Không nhận ra link YouTube (youtube.com/watch?v=…, youtu.be/…, shorts/…).'); return }
+    const u = `https://youtu.be/${vid}`
+    const rest = st.videos.filter((x) => ytId(x) !== vid)
+    if (await putV(asMain ? [u, ...rest] : [...rest, u], asMain || (st.video_main && rest.length > 0), asMain ? 'Đã thêm video chính.' : 'Đã thêm video.')) setLink('')
+  }
+
   async function remove(f: MFile) {
     const inUse = f.uses.length > 0
     if (!(await confirm({ title: 'Xoá ảnh này?', text: inUse ? 'Ảnh đang được dùng — sẽ gỡ khỏi sản phẩm/phân loại rồi xoá file.' : 'File sẽ bị xoá khỏi máy chủ.', ok: 'Xoá', danger: true }))) return
@@ -77,7 +96,7 @@ export function MediaPanel({ id }: { id: number }) {
     setBusy('')
   }
 
-  if (!st) return <div className="card adm-form" id="anh" style={{ marginTop: 18 }}><h3>Ảnh sản phẩm</h3><p className="muted">Đang tải…</p></div>
+  if (!st) return <div className="card adm-form" id="anh" style={{ marginTop: 18 }}><h3>Ảnh &amp; video sản phẩm</h3><p className="muted">Đang tải…</p></div>
 
   const byUrl = new Map(st.files.map((f) => [f.url, f]))
   const thumb = (u: string) => byUrl.get(u)?.thumb ?? u
@@ -93,7 +112,7 @@ export function MediaPanel({ id }: { id: number }) {
   return (
     <div className="card adm-form media" id="anh" style={{ marginTop: 18 }}>
       <div className="media-h">
-        <h3>Ảnh sản phẩm</h3>
+        <h3>Ảnh &amp; video sản phẩm</h3>
         <code title="Thư mục lưu ảnh của sản phẩm này">{st.folder}</code>
       </div>
 
@@ -167,6 +186,45 @@ export function MediaPanel({ id }: { id: number }) {
           })}
         </div>
       )}
+
+      <h4>Video YouTube <small className="muted">— hiện cùng dải ảnh ở trang sản phẩm; video chính đứng ô lớn khi mở trang</small></h4>
+      {st.video_main && st.videos.length > 0 && (
+        <p className="muted small">Ô lớn trang sản phẩm đang là <b>video chính</b>. Ảnh chính vẫn dùng cho thẻ sản phẩm, giỏ hàng, chia sẻ và xuất Shopee.{' '}
+          <button type="button" className="linkbtn" onClick={() => putV(st.videos, false, 'Ô lớn dùng lại ảnh chính.')}>Dùng ảnh chính làm ô lớn</button></p>
+      )}
+      {st.videos.length > 0 && (
+        <div className="media-grid">
+          {st.videos.map((u, i) => {
+            const vid = ytId(u)
+            const isMain = st.video_main && i === 0
+            const mv = (d: number) => { const l = [...st.videos];[l[i], l[i + d]] = [l[i + d], l[i]]; putV(l, st.video_main, 'Đã đổi thứ tự video.') }
+            return (
+              <figure key={u} className={`is-video${isMain ? ' main' : ''}`}>
+                <a href={u} target="_blank" rel="noopener" className="vid-thumb">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ytThumb(vid, false)} alt="" loading="lazy" /><span>▶</span>
+                </a>
+                <span className="tag-main" style={isMain ? undefined : { background: 'rgba(5,10,25,.8)', color: 'var(--a-text)' }}>{isMain ? 'Video chính' : 'Video'}</span>
+                <figcaption>
+                  <span className="media-meta">youtu.be/{vid}</span>
+                  <span className="media-acts">
+                    <button type="button" disabled={i === 0} onClick={() => mv(-1)} aria-label="Lên trước">←</button>
+                    <button type="button" disabled={i === st.videos.length - 1} onClick={() => mv(1)} aria-label="Ra sau">→</button>
+                    {!isMain && <button type="button" onClick={() => putV([u, ...st.videos.filter((x) => x !== u)], true, 'Đã đặt làm video chính.')}>Đặt chính</button>}
+                    <button type="button" className="danger" onClick={() => { const l = st.videos.filter((x) => x !== u); putV(l, st.video_main && i > 0 && l.length > 0, 'Đã gỡ video.') }} aria-label="Gỡ video"><Icon n="trash" /></button>
+                  </span>
+                </figcaption>
+              </figure>
+            )
+          })}
+        </div>
+      )}
+      <div className="mf-add">
+        <input type="url" inputMode="url" value={link} placeholder="Dán link YouTube (youtube.com/watch?v=…, youtu.be/…, shorts/…)" aria-label="Link video YouTube"
+          onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addVideo(false) } }} />
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!link.trim()} onClick={() => addVideo(false)}>+ Thêm video phụ</button>
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!link.trim()} onClick={() => addVideo(true)}>+ Thêm làm video chính</button>
+      </div>
 
       {st.variants.length > 0 && <>
         <h4>Ảnh theo phân loại <small className="muted">— khách chọn phân loại thì ảnh lớn đổi theo</small></h4>

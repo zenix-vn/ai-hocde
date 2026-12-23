@@ -194,3 +194,6 @@
   .site .kb-nav .l { display: none; }
   .site .kb-nav .s { display: inline; white-space: nowrap; }
 }
+
+/* Video YouTube đầu bài (articles.video / builds.video) */
+.site .kb-video { margin-bottom: 24px; }
