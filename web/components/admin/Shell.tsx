@@ -22,9 +22,10 @@ const ERRORS: Record<string, string> = {
 
 type Item = { href: string; label: string; icon: string; badge?: 'orders' | 'reviews' }
 const NAV: { group: string; items: Item[] }[] = [
-  { group: '', items: [{ href: '/admin', label: 'Tổng quan', icon: 'home' }, { href: '/admin/thong-ke', label: 'Thống kê truy cập', icon: 'chart' }] },
+  { group: '', items: [{ href: '/admin', label: 'Tổng quan', icon: 'home' }, { href: '/admin/insights', label: 'Thống kê hành vi', icon: 'chart' }, { href: '/admin/thong-ke', label: 'Google Analytics', icon: 'globe' }] },
   { group: 'Bán hàng', items: [
     { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: 'orders' },
+    { href: '/admin/users', label: 'Người dùng', icon: 'user' },
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },
     { href: '/admin/taobao', label: 'Nhập hàng Taobao', icon: 'cart' },
     { href: '/admin/shopee', label: 'Xuất sang Shopee', icon: 'ext' },

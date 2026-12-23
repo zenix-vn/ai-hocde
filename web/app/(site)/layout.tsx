@@ -12,6 +12,8 @@ import { SellerProvider } from '@/components/SellerContext'
 import { GiftBox, PromoPopup } from '@/components/Promo'
 import ChatBubble from '@/components/ChatBubble'
 import Script from 'next/script'
+import { Suspense } from 'react'
+import EvTracker from '@/components/EvTracker'
 import { sellerOf, orgContact } from '@/lib/seller'
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -35,6 +37,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
         <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gaId}');`}</Script>
       </>}
+      <Suspense fallback={null}><EvTracker /></Suspense>
       <a className="skip" href="#main">Bỏ qua, tới nội dung chính</a>
       <SellerProvider value={seller}><CartProvider>
         <Header siteName={name} menu={site?.menu ?? []} shopOn={shopOn} categories={categories} />

@@ -9,7 +9,7 @@ import { Icon } from './Icon'
 import '@/app/shop.css'
 
 export interface Deliver {
-  name: string; icon: string; version: string; guide_url: string; manifest: string; erase_note: string; checksums: string
+  id?: number; name: string; icon: string; version: string; guide_url: string; manifest: string; erase_note: string; checksums: string
   downloads: { label: string; sub: string; url: string; size: string }[]
   files: { addr: string; url: string; note: string; name: string }[]
 }
@@ -50,7 +50,7 @@ export default function FwDelivery({ d }: { d: Deliver }) {
             </div>
           ) : (
             <esp-web-install-button manifest={d.manifest}>
-              <button slot="activate" className="btn btn-primary btn-lg btn-block"><Icon name="bolt" /> Kết nối &amp; nạp ngay</button>
+              <button slot="activate" className="btn btn-primary btn-lg btn-block" data-ev="flash" data-ev-t="firmware" data-ev-id={d.id}><Icon name="bolt" /> Kết nối &amp; nạp ngay</button>
               <span slot="unsupported" className="btn btn-ghost btn-block">Trình duyệt này không nạp được — dùng Chrome hoặc Edge</span>
               <span slot="not-allowed" className="btn btn-ghost btn-block">Cần mở trang bằng HTTPS</span>
             </esp-web-install-button>
@@ -69,7 +69,7 @@ export default function FwDelivery({ d }: { d: Deliver }) {
                 const ext = /^https?:\/\//i.test(x.url)
                 const { icon, text } = splitLabel(x.label)
                 return (
-                  <a key={i} href={safeUrl(x.url)} {...(ext ? { target: '_blank', rel: 'noopener' } : { download: true })}>
+                  <a key={i} href={safeUrl(x.url)} {...(ext ? { target: '_blank', rel: 'noopener' } : { download: true })} data-ev="download" data-ev-t="firmware" data-ev-id={d.id}>
                     <Icon name={icon || (ext ? 'external' : 'download')} />
                     <span>{text}{x.sub && <small>{x.sub}</small>}</span>
                     <small>{splitLabel(x.size).text}</small>
@@ -82,7 +82,7 @@ export default function FwDelivery({ d }: { d: Deliver }) {
             <table><tbody>
               <tr><th>Địa chỉ</th><th>File</th></tr>
               {d.files.map((x, i) => (
-                <tr key={i}><td><code>{x.addr}</code></td><td><a href={safeUrl(x.url)} download>{x.name}</a>{x.note && <small> ({x.note})</small>}</td></tr>
+                <tr key={i}><td><code>{x.addr}</code></td><td><a href={safeUrl(x.url)} download data-ev="download" data-ev-t="firmware" data-ev-id={d.id} data-ev-l={x.name}>{x.name}</a>{x.note && <small> ({x.note})</small>}</td></tr>
               ))}
             </tbody></table>
           )}

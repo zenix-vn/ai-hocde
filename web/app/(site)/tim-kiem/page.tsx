@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
 import { FirmwareList } from '@/components/Cross'
+import { EvOnce } from '@/components/EvTracker'
 
 type SP = Promise<{ q?: string }>
 
@@ -30,6 +31,7 @@ export default async function Search({ searchParams }: { searchParams: SP }) {
   prods.sort((a, b) => Number(Number(a.firmware_id) > 0) - Number(Number(b.firmware_id) > 0) || Number(b.in_stock) - Number(a.in_stock))
   return (
     <main id="main">
+      {q && <EvOnce k="search" l={q} n={total} />}
       <div className="page-head slim">
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Tìm kiếm' }]} />

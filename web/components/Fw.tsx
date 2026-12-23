@@ -40,7 +40,7 @@ export function FwBuyBox({ f }: { f: Row }) {
             <li>Đợi thanh tiến trình chạy hết. <b>Không rút cáp</b> khi đang nạp.</li>
           </ol>
           <esp-web-install-button manifest={safeUrl(f.manifest)}>
-            <button slot="activate" className="btn btn-primary btn-lg btn-block"><Icon name="bolt" /> Kết nối &amp; nạp ngay</button>
+            <button slot="activate" className="btn btn-primary btn-lg btn-block" data-ev="flash" data-ev-t="firmware" data-ev-id={f.id}><Icon name="bolt" /> Kết nối &amp; nạp ngay</button>
             <div slot="unsupported" className="callout warn">Trình duyệt này chưa nạp được. Hãy mở trang bằng <b>Chrome, Edge hoặc Opera trên máy tính</b>, hoặc tải file bên dưới.</div>
             <div slot="not-allowed" className="callout warn">Cần mở trang bằng HTTPS để nạp.</div>
           </esp-web-install-button>
@@ -54,7 +54,7 @@ export function FwBuyBox({ f }: { f: Row }) {
             const ext = /^https?:\/\//i.test(url)
             const { icon, text } = splitLabel(label)
             return (
-              <a key={i} href={safeUrl(url)} {...(ext ? { target: '_blank', rel: 'noopener' } : { download: true })}>
+              <a key={i} href={safeUrl(url)} {...(ext ? { target: '_blank', rel: 'noopener' } : { download: true })} data-ev="download" data-ev-t="firmware" data-ev-id={f.id} data-ev-l={text}>
                 <Icon name={icon || (ext ? 'external' : 'download')} />
                 <span>{text}{sub && <small>{sub}</small>}</span>
                 <small>{splitLabel(size).text}</small>
@@ -89,7 +89,7 @@ export function FwDetails({ f }: { f: Row }) {
               <tr><th>Địa chỉ</th><th>File</th></tr>
               {files.map(([addr, url, note], i) => (
                 <tr key={i}><td><code>{addr}</code></td>
-                  <td><a href={safeUrl(url)} download>{url.split('/').pop()}</a>{note && <small> ({note})</small>}</td></tr>
+                  <td><a href={safeUrl(url)} download data-ev="download" data-ev-t="firmware" data-ev-id={f.id} data-ev-l={url.split('/').pop()}>{url.split('/').pop()}</a>{note && <small> ({note})</small>}</td></tr>
               ))}
             </tbody></table>
           )}

@@ -65,7 +65,7 @@ export function BuildItems({ items, shopTotal, estTotal, unknown = 0 }: { items:
         {addable.length > 0 && (
           added
             ? <Link href="/gio-hang" className="btn btn-primary"><Icon name="check" /> Đã thêm — xem giỏ hàng</Link>
-            : <button type="button" className="btn btn-primary" onClick={() => {
+            : <button type="button" className="btn btn-primary" data-ev="build_cart" data-ev-l={String(addable.length)} onClick={() => {
               addMany(addable.map((it) => ({ id: Number(it.product.id), qty: Number(it.qty || 1), digital: !!Number(it.product.digital ?? 0) })))
               setAdded(true)
             }}><Icon name="cart" /> Thêm {addable.length} món của shop vào giỏ</button>

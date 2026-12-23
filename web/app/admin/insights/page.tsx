@@ -1,0 +1,270 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react'
+import { call } from '@/lib/client-api'
+import { formatVnd } from '@/lib/text'
+import { thumbOf } from '@/lib/img'
+import { Flash } from '@/components/admin/Shell'
+import { Icon, Skeleton } from '@/components/admin/ui'
+
+/*
+ * Thống kê hành vi người dùng (dữ liệu first-party của site): xem → thêm giỏ → mua theo sản phẩm, firmware nạp/tải nhiều,
+ * mạch được nạp nhiều, công thức build, bài viết, từ khoá tìm kiếm, nguồn truy cập.
+ */
+
+type Row = Record<string, string | number>
+interface Day { day: string; visitors: number; pageviews: number; signups: number; orders: number; revenue: number }
+interface Data {
+  days: number; kpi: Record<string, number>; prev: Record<string, number>; daily: Day[]; funnel: Record<string, number>
+  products: Row[]; firmwares: Row[]; boards: Row[]; builds: Row[]; articles: Row[]
+  searches: Row[]; zero_searches: Row[]; ai_goals: Row[]; sources: Row[]; devices: Row[]; pages: Row[]; tracking_since: number
+}
+
+const RANGES = [7, 30, 90, 365]
+const METRICS: { k: keyof Day; label: string; money?: boolean }[] = [
+  { k: 'visitors', label: 'Khách truy cập' }, { k: 'pageviews', label: 'Lượt xem trang' },
+  { k: 'signups', label: 'Đăng ký mới' }, { k: 'orders', label: 'Đơn hàng' }, { k: 'revenue', label: 'Doanh thu', money: true },
+]
+const TABS = [
+  ['products', 'Sản phẩm'], ['firmwares', 'Firmware'], ['boards', 'Mạch'], ['builds', 'Công thức build'],
+  ['articles', 'Bài viết'], ['search', 'Tìm kiếm'], ['sources', 'Nguồn & thiết bị'],
+] as const
+const DEV: Record<string, string> = { desktop: 'Máy tính', mobile: 'Điện thoại', tablet: 'Máy tính bảng' }
+
+const n = (v: unknown) => Number(v) || 0
+const fmt = (v: number) => v.toLocaleString('vi-VN')
+const pct = (a: number, b: number) => (b > 0 ? `${Math.min(100, (a / b) * 100).toFixed(a / b < 0.1 ? 1 : 0)}%` : '—')
+
+function Delta({ cur, prev }: { cur: number; prev: number }) {
+  if (!prev && !cur) return null
+  if (!prev) return <span className="in-delta up">mới</span>
+  const d = (cur - prev) / prev
+  if (Math.abs(d) < 0.005) return <span className="in-delta">±0%</span>
+  return <span className={`in-delta ${d > 0 ? 'up' : 'down'}`}>{d > 0 ? '▲' : '▼'} {Math.abs(d * 100).toFixed(0)}%</span>
+}
+
+function Chart({ daily, metric }: { daily: Day[]; metric: (typeof METRICS)[number] }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const vals = daily.map((d) => n(d[metric.k]))
+  const max = Math.max(1, ...vals)
+  const nice = (() => { const p = 10 ** Math.floor(Math.log10(max)); const m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p })()
+  const W = 1000, H = 220, padL = 46, padB = 26, padT = 10
+  const iw = W - padL - 8, ih = H - padB - padT
+  const bw = iw / daily.length
+  const gap = Math.min(2, bw * 0.25)
+  const label = (v: number) => (metric.money ? (v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)}tr` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : String(v)) : fmt(v))
+  const every = Math.ceil(daily.length / 8)
+  const h = hover != null ? daily[hover] : null
+  return (
+    <div className="in-chart" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${metric.label} theo ngày`} preserveAspectRatio="none">
+        {[0, 0.5, 1].map((f) => (
+          <g key={f}>
+            <line x1={padL} x2={W - 8} y1={padT + ih * (1 - f)} y2={padT + ih * (1 - f)} className="grid" />
+            <text x={padL - 8} y={padT + ih * (1 - f) + 4} className="ax" textAnchor="end">{label(nice * f)}</text>
+          </g>
+        ))}
+        {daily.map((d, i) => {
+          const v = vals[i]
+          const bh = Math.max(v > 0 ? 2 : 0, (v / nice) * ih)
+          const x = padL + i * bw + gap / 2
+          return (
+            <g key={d.day} onMouseEnter={() => setHover(i)}>
+              <rect x={padL + i * bw} y={padT} width={bw} height={ih} fill="transparent" />
+              <rect x={x} y={padT + ih - bh} width={Math.max(1, bw - gap)} height={bh} rx={Math.min(4, (bw - gap) / 2)} className={`bar${hover === i ? ' on' : ''}`} />
+              {i % every === 0 && <text x={padL + i * bw + bw / 2} y={H - 8} className="ax" textAnchor="middle">{d.day.slice(8, 10)}/{d.day.slice(5, 7)}</text>}
+            </g>
+          )
+        })}
+      </svg>
+      {h && hover != null && (
+        <div className="in-tip" style={{ left: `${((padL + hover * bw + bw / 2) / W) * 100}%` }}>
+          <b>{h.day.split('-').reverse().join('/')}</b>
+          <span>Khách: {fmt(h.visitors)} · Lượt xem: {fmt(h.pageviews)}</span>
+          <span>Đăng ký: {fmt(h.signups)} · Đơn: {fmt(h.orders)}{h.revenue ? ` · ${formatVnd(h.revenue)}` : ''}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Bar({ v, max }: { v: number; max: number }) {
+  return <span className="in-mini"><span style={{ width: `${max ? (v / max) * 100 : 0}%` }} /></span>
+}
+
+function Stars({ r, c }: { r: unknown; c: unknown }) {
+  return n(c) ? <span className="in-star">★ {n(r).toFixed(1)} <small>({n(c)})</small></span> : <span className="muted">—</span>
+}
+
+export default function Insights() {
+  const [days, setDays] = useState(30)
+  const [d, setD] = useState<Data | null>(null)
+  const [err, setErr] = useState('')
+  const [metric, setMetric] = useState(0)
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('products')
+
+  useEffect(() => {
+    setErr('')
+    call<Data>(`/api/admin/insights?days=${days}`, { admin: true }).then(setD).catch((e) => setErr(e.message))
+  }, [days])
+
+  const maxOf = useMemo(() => (rows: Row[] | undefined, k: string) => Math.max(0, ...(rows ?? []).map((r) => n(r[k]))), [])
+  if (err) return <Flash kind="warn">{err}</Flash>
+
+  const k = d?.kpi ?? {}, p = d?.prev ?? {}
+  const tiles: [string, string, number, number, boolean?][] = [
+    ['visitors', 'Khách truy cập', n(k.visitors), n(p.visitors)],
+    ['signups', 'Đăng ký mới', n(k.signups), n(p.signups)],
+    ['active', 'Thành viên hoạt động', n(k.active), n(p.active)],
+    ['orders', 'Đơn hàng', n(k.orders), n(p.orders)],
+    ['revenue', 'Doanh thu', n(k.revenue), n(p.revenue), true],
+    ['flashes', 'Nạp firmware xong', n(k.flashes), n(p.flashes)],
+  ]
+  const f = d?.funnel ?? {}
+  const steps: [string, number][] = [['Truy cập', n(f.visitors)], ['Xem sản phẩm', n(f.product)], ['Thêm vào giỏ', n(f.cart)], ['Vào thanh toán', n(f.checkout)], ['Đặt hàng', n(f.orders)]]
+
+  return (
+    <div className="in">
+      <div className="adm-head">
+        <h1>Thống kê hành vi</h1>
+        <span className="sub">Người dùng thích sản phẩm nào, firmware nào được nạp nhiều, mạch nào được build nhiều — dữ liệu ghi trực tiếp trên site</span>
+      </div>
+
+      <div className="in-range" role="tablist" aria-label="Khoảng thời gian">
+        {RANGES.map((r) => <button key={r} role="tab" aria-selected={days === r} onClick={() => setDays(r)}>{r === 365 ? '12 tháng' : `${r} ngày`}</button>)}
+        {d && n(d.tracking_since) > 0 && <span className="muted small">Bắt đầu ghi từ {new Date(n(d.tracking_since) * 1000).toLocaleDateString('vi-VN')}</span>}
+      </div>
+
+      {!d ? <Skeleton /> : <>
+        <div className="in-kpis">
+          {tiles.map(([key, label, cur, prev, money]) => (
+            <div key={key} className="card in-kpi">
+              <span className="in-kpi-l">{label}</span>
+              <b>{money ? formatVnd(cur) : fmt(cur)}</b>
+              <span className="in-kpi-s"><Delta cur={cur} prev={prev} /><small>so với {days} ngày trước</small></span>
+            </div>
+          ))}
+        </div>
+
+        <section className="card in-card">
+          <div className="in-card-h">
+            <h2>{METRICS[metric].label} theo ngày</h2>
+            <div className="in-seg" role="tablist" aria-label="Chỉ số">
+              {METRICS.map((m, i) => <button key={m.k} role="tab" aria-selected={metric === i} onClick={() => setMetric(i)}>{m.label}</button>)}
+            </div>
+          </div>
+          <Chart daily={d.daily} metric={METRICS[metric]} />
+        </section>
+
+        <section className="card in-card">
+          <div className="in-card-h"><h2>Phễu mua hàng</h2><span className="muted small">Số khách (trình duyệt) khác nhau ở mỗi bước; đơn hàng tính từ lúc bắt đầu ghi · {n(k.users_total)} tài khoản Google đã đăng ký</span></div>
+          <div className="in-funnel">
+            {steps.map(([l, v], i) => (
+              <div key={l} className="in-step">
+                <span className="in-step-l">{l}</span>
+                <div className="in-step-bar"><span style={{ width: `${steps[0][1] ? Math.min(100, Math.max(1.5, (v / steps[0][1]) * 100)) : 0}%` }} /></div>
+                <b>{fmt(v)}</b>
+                <small className="muted">{i === 0 ? '' : pct(v, steps[i - 1][1])}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="card in-card">
+          <div className="in-tabs" role="tablist">
+            {TABS.map(([key, l]) => <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{l}</button>)}
+          </div>
+
+          {tab === 'products' && <Table empty="Chưa có lượt xem / bán sản phẩm nào trong khoảng này."
+            head={['Sản phẩm', 'Khách xem', 'Thêm giỏ', 'Đã bán', 'Doanh thu', 'Chuyển đổi', 'Đánh giá']}
+            rows={d.products.map((r) => [
+              <span key="n" className="in-prod">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {r.image ? <img src={thumbOf(String(r.image))} alt="" /> : <span className="in-noimg"><Icon n="box" /></span>}
+                <span><Link href={`/san-pham/${r.slug}`} target="_blank">{r.name}</Link>{n(r.firmware_id) > 0 && <small>Sản phẩm số</small>}{!n(r.visible) && <small>đang ẩn</small>}</span>
+              </span>,
+              <span key="v" className="in-num">{fmt(n(r.views))}<Bar v={n(r.views)} max={maxOf(d.products, 'views')} /></span>,
+              fmt(n(r.carts)), <b key="s">{fmt(n(r.sold))}</b>, n(r.revenue) ? formatVnd(n(r.revenue)) : '—',
+              <span key="c" title="Số đơn / số khách xem">{pct(n(r.orders), n(r.views))}</span>, <Stars key="r" r={r.rating} c={r.reviews} />,
+            ])} />}
+
+          {tab === 'firmwares' && <Table empty="Chưa có dữ liệu firmware."
+            head={['Firmware', 'Khách xem', 'Bấm nạp', 'Nạp xong', 'Lỗi', 'Tải file', 'Thiết bị đang chạy', 'Đánh giá']}
+            rows={d.firmwares.map((r) => [
+              <span key="n" className="in-name"><Link href={`/mach/${r.board_slug}?fw=${r.slug}`} target="_blank">{r.name}</Link><small>{r.board_name}{r.version ? ` · v${r.version}` : ''}</small></span>,
+              fmt(n(r.views)), fmt(n(r.flash)),
+              <span key="o" className="in-num"><b>{fmt(n(r.flash_ok))}</b><Bar v={n(r.flash_ok)} max={maxOf(d.firmwares, 'flash_ok')} /></span>,
+              n(r.flash_err) ? <span key="e" className="in-bad">{fmt(n(r.flash_err))}</span> : '0', fmt(n(r.downloads)),
+              <span key="d" title="Thiết bị kiểm tra cập nhật OTA trong khoảng này">{fmt(n(r.devices))}</span>, <Stars key="r" r={r.rating} c={r.reviews} />,
+            ])} />}
+
+          {tab === 'boards' && <Table empty="Chưa có dữ liệu mạch."
+            head={['Mạch', 'Khách xem', 'Lượt nạp xong', 'Thiết bị đang chạy', 'Kit đã bán', 'Số firmware']}
+            rows={d.boards.map((r) => [
+              <span key="n" className="in-name"><Link href={`/mach/${r.slug}`} target="_blank">{r.name}</Link><small>{r.chip}</small></span>,
+              fmt(n(r.views)),
+              <span key="o" className="in-num"><b>{fmt(n(r.flash_ok))}</b><Bar v={n(r.flash_ok)} max={maxOf(d.boards, 'flash_ok')} /></span>,
+              fmt(n(r.devices)), fmt(n(r.kits_sold)), fmt(n(r.fw_count)),
+            ])} />}
+
+          {tab === 'builds' && <>
+            <Table empty="Chưa có công thức build nào."
+              head={['Công thức build', 'Khách xem', 'Bấm “thêm cả bộ vào giỏ”', 'Bình luận']}
+              rows={d.builds.map((r) => [
+                <span key="n" className="in-name"><Link href={`/tu-build/${r.slug}`} target="_blank">{r.name}</Link></span>,
+                <span key="v" className="in-num">{fmt(n(r.views))}<Bar v={n(r.views)} max={maxOf(d.builds, 'views')} /></span>,
+                <b key="c">{fmt(n(r.carts))}</b>, fmt(n(r.comments)),
+              ])} />
+            {d.ai_goals.length > 0 && <><h3 className="in-h3">Người dùng nhờ AI gợi ý build gì</h3><Words rows={d.ai_goals} /></>}
+          </>}
+
+          {tab === 'articles' && <Table empty="Chưa có lượt đọc bài nào."
+            head={['Bài viết', 'Khách đọc', 'Bình luận']}
+            rows={d.articles.map((r) => [
+              <span key="n" className="in-name"><Link href={`/kien-thuc/${r.slug}`} target="_blank">{r.name}</Link></span>,
+              <span key="v" className="in-num">{fmt(n(r.views))}<Bar v={n(r.views)} max={maxOf(d.articles, 'views')} /></span>, fmt(n(r.comments)),
+            ])} />}
+
+          {tab === 'search' && <div className="in-two">
+            <div><h3 className="in-h3">Từ khoá tìm nhiều</h3>
+              <Table empty="Chưa có lượt tìm kiếm." head={['Từ khoá', 'Lượt tìm', 'Kết quả']}
+                rows={d.searches.map((r) => [<a key="q" href={`/tim-kiem?q=${encodeURIComponent(String(r.q))}`} target="_blank" rel="noreferrer">{r.q}</a>, fmt(n(r.n)), n(r.results) === 0 ? <span key="z" className="in-bad">0</span> : fmt(n(r.results))])} /></div>
+            <div><h3 className="in-h3">Tìm mà không ra kết quả <small className="muted">— gợi ý nhập thêm hàng / viết bài</small></h3>
+              <Table empty="Không có — mọi lượt tìm đều có kết quả." head={['Từ khoá', 'Lượt tìm']}
+                rows={d.zero_searches.map((r) => [String(r.q), fmt(n(r.n))])} /></div>
+          </div>}
+
+          {tab === 'sources' && <div className="in-two">
+            <div><h3 className="in-h3">Nguồn truy cập</h3>
+              <Table empty="Chưa có — khách vào thẳng hoặc chưa đủ dữ liệu." head={['Nguồn', 'Khách']}
+                rows={d.sources.map((r) => [String(r.source), <span key="v" className="in-num">{fmt(n(r.visitors))}<Bar v={n(r.visitors)} max={maxOf(d.sources, 'visitors')} /></span>])} /></div>
+            <div><h3 className="in-h3">Thiết bị</h3>
+              <Table empty="—" head={['Loại', 'Khách', 'Tỷ lệ']}
+                rows={d.devices.map((r) => [DEV[String(r.dev)] ?? String(r.dev || 'Khác'), fmt(n(r.visitors)), pct(n(r.visitors), d.devices.reduce((a, x) => a + n(x.visitors), 0))])} />
+              <h3 className="in-h3">Trang xem nhiều</h3>
+              <Table empty="—" head={['Trang', 'Lượt xem', 'Khách']}
+                rows={d.pages.map((r) => [<a key="p" href={String(r.page)} target="_blank" rel="noreferrer" className="in-path">{r.page}</a>, fmt(n(r.views)), fmt(n(r.visitors))])} /></div>
+          </div>}
+        </section>
+        <p className="muted small">Khách = trình duyệt khác nhau (cookie ẩn danh), một khách xem lại cùng trang trong 30 phút chỉ tính một lần. Không lưu IP; bot/crawler bị loại. Đơn hàng & doanh thu lấy từ đơn không huỷ.</p>
+      </>}
+    </div>
+  )
+}
+
+function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) {
+  if (!rows.length) return <p className="muted in-empty">{empty}</p>
+  return (
+    <div className="tbl-wrap">
+      <table className="adm-table in-table">
+        <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  )
+}
+
+function Words({ rows }: { rows: Row[] }) {
+  return <div className="in-words">{rows.map((r) => <span key={String(r.q)}>{r.q} <b>{n(r.n)}</b></span>)}</div>
+}
