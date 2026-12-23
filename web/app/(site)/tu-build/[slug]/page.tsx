@@ -1,4 +1,6 @@
 import Reviews from '@/components/Reviews'
+import Community from '@/components/Community'
+import { sellerOf } from '@/lib/seller'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -128,6 +130,7 @@ export default async function Build(p: Props) {
                 ))}
               </div>
             )}
+            <Community x={sellerOf(site?.settings)} variant="box" topic="bản build của bạn" />
           </aside>
         </div>
       </section>

@@ -8,6 +8,8 @@ export interface Seller {
   tel: string // dạng gọi được: 0888333358
   zalo: string // link https://zalo.me/…
   facebook: string
+  community: string // nhóm cộng đồng Facebook
+  communityName: string
   messenger: string
   email: string
   address: string
@@ -28,7 +30,7 @@ export function sellerOf(s: Record<string, string | undefined> | undefined | nul
   const safe = (u: string) => (/^https:\/\//.test(u) ? u : '')
   const policy = g('seller_policy_url')
   return {
-    name: g('seller_name'), phone, tel, zalo: safe(zalo), facebook: safe(g('seller_facebook')),
+    name: g('seller_name'), phone, tel, zalo: safe(zalo), facebook: safe(g('seller_facebook')), community: safe(g('seller_community')), communityName: g('seller_community_name'),
     messenger: safe(g('chat_human_url')), email: g('seller_email'), address: g('seller_address'), hours: g('seller_hours'),
     warrantyMonths: Math.max(0, Number(g('seller_warranty_months')) || 0), returnDays: Math.max(0, Number(g('seller_return_days')) || 0),
     policyUrl: /^\/[^/]/.test(policy) || /^https:\/\//.test(policy) ? policy : '',

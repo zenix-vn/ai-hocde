@@ -39,6 +39,7 @@ export default function Footer({ siteName, footerHtml, shopOn, tagline, categori
               <li><Link href="/tai-khoan">Tài khoản &amp; thiết bị</Link></li>
               <li><Link href="/#hoi-dap">Câu hỏi thường gặp</Link></li>
               <li><Link href="/#video">Video hướng dẫn</Link></li>
+              {seller?.community && <li><a href={seller.community} target="_blank" rel="noopener" data-ev="community" data-ev-l="footer">{seller.communityName || 'Cộng đồng Maker Việt Nam'} <Icon name="external" /></a></li>}
               <li><a href="https://hocde.vn" target="_blank" rel="noopener">hocde.vn <Icon name="external" /></a></li>
             </ul>
           </div>

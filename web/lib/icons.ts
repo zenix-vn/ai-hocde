@@ -84,6 +84,7 @@ export const ICONS: Record<string, string> = {
   qr: `<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18.5 14v.01M14 19v.01M17 19h3.5v1.5M20.5 17v.01"/>`,
   receipt: `<path d="M6.5 3h11v18l-2.2-1.6L13 21l-2-1.6L8.7 21l-2.2-1.6V3z"/><path d="M9.5 8h5M9.5 12h5"/>`,
   banknote: `<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>${dot(6.5, 12)}${dot(17.5, 12)}`,
+  users: `<circle cx="9" cy="8.5" r="3.2"/><path d="M2.8 19.5c.5-3.2 3-5 6.2-5s5.7 1.8 6.2 5"/><circle cx="16.8" cy="9.2" r="2.6"/><path d="M16.4 14.4c2.7.1 4.4 1.7 4.8 4.6"/>`,
   user: `<circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.6-3.6 3.5-5.6 7.5-5.6s6.9 2 7.5 5.6"/>`,
   bell: `<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15L6 16.5z"/><path d="M10 20.5a2 2 0 004 0"/>`,
 }

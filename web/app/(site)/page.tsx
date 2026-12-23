@@ -9,6 +9,7 @@ import HeroArt from '@/components/HeroArt'
 import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard } from '@/components/Kb'
 import { sellerOf } from '@/lib/seller'
+import Community from '@/components/Community'
 import '../home.css'
 
 const STEPS = [
@@ -215,6 +216,8 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      <Community x={sellerOf(s)} />
 
       {faq.length > 0 && (
         <section id="hoi-dap" className={bg('faq')}>

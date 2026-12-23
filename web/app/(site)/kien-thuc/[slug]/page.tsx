@@ -11,6 +11,8 @@ import { AskAI } from '@/components/KbClient'
 import { abs, seoTitle } from '@/lib/seller'
 import { ogUrl } from '@/lib/og-url'
 import Reviews from '@/components/Reviews'
+import Community from '@/components/Community'
+import { sellerOf } from '@/lib/seller'
 
 type Data = { article: Row; parts: Row[]; products: Row[]; related: Row[]; builds: Row[] }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ xem?: string }> }
@@ -88,6 +90,7 @@ export default async function Article(p: Props) {
                 <AskAI q={`Về bài "${a.title}": `} label="Hỏi trợ lý AI về bài này" className="btn btn-primary btn-block" />
               </div>
             )}
+            <Community x={sellerOf(site?.settings)} variant="box" />
             <div className="card kb-box">
               <h2>Mới bắt đầu?</h2>
               <p>Chọn mục tiêu, nhận công thức làm sản phẩm đầu tiên — đủ linh kiện và từng bước.</p>
