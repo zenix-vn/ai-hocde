@@ -12,6 +12,8 @@ import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard } from '@/components/Kb'
 import { sellerOf } from '@/lib/seller'
 import Community from '@/components/Community'
+import Discover from '@/components/Discover'
+import { discoverPool } from '@/lib/discover'
 import '../home.css'
 
 const STEPS = [
@@ -36,13 +38,14 @@ function perksOf(s: Record<string, string>): Perk[] {
 }
 
 export default async function Home() {
-  const [site, home, shop, cats, kbB, kbA] = await Promise.all([
+  const [site, home, shop, cats, kbB, kbA, kbP] = await Promise.all([
     getSite(),
     api<{ boards: Row[]; latest: Row[]; featured: Row[] }>('/api/home'),
     api<{ products: Row[] }>('/api/shop/products').catch(() => null),
     api<{ categories: Row[] }>('/api/shop/categories').catch(() => null),
     api<{ builds: Row[] }>('/api/builds').catch(() => null),
     api<{ articles: Row[] }>('/api/kb/articles').catch(() => null),
+    api<{ parts: Row[] }>('/api/kb/parts').catch(() => null),
   ])
   const s = site?.settings ?? {}
   const { boards = [], latest = [] } = home ?? {}
@@ -60,6 +63,10 @@ export default async function Home() {
   const builds = (kbB?.builds ?? []).slice(0, 3)
   const articles = (kbA?.articles ?? []).slice(0, builds.length ? 4 : 6)
   const showKb = builds.length > 0 || articles.length > 0
+  const pool = discoverPool({
+    menu: site?.menu ?? [], builds: kbB?.builds ?? [], articles: kbA?.articles ?? [], parts: kbP?.parts ?? [],
+    products: shopOn ? shop?.products ?? [] : [], latest, boards,
+  })
   const order = [showShop && 'shop', 'boards', showKb && 'kb', 'steps', videos.length > 0 && 'video', faq.length > 0 && 'faq'].filter(Boolean)
   const bg = (k: string) => (order.indexOf(k) % 2 ? 'alt' : undefined)
   const faqLd = faq.length ? {
@@ -72,6 +79,7 @@ export default async function Home() {
   return (
     <main id="main" className="home-page">
       {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, '\\u003c') }} />}
+      {pool.length >= 4 && <Discover pool={pool} />}
       <div className="hero">
         <div className="wrap hero-grid">
           <div>
