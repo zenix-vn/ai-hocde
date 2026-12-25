@@ -1,3 +1,4 @@
+import { plainText } from '@/lib/rte'
 import Link from 'next/link'
 import type { Row } from '@/lib/api'
 import { resolveIcon } from '@/lib/icons'
@@ -60,7 +61,7 @@ export function ArticleCard({ a }: { a: Row }) {
         {a.featured ? <span className="chip kb-hot">Nên đọc</span> : null}
       </div>
       <h3>{a.title}</h3>
-      <p>{a.summary}</p>
+      <p>{plainText(a.summary)}</p>
       <div className="kb-card-foot">
         <span>{a.level_name}</span><span>{a.minutes} phút đọc</span>
         <Icon name="arrow-right" className="go" />
@@ -84,7 +85,7 @@ export function PartCard({ p }: { p: Row }) {
         {p.in_shop ? <span className="chip kb-shop">Có bán</span> : null}
       </div>
       <h3>{p.name}</h3>
-      <p>{p.summary}</p>
+      <p>{plainText(p.summary)}</p>
       <div className="kb-card-foot">
         <span>{hint ? <>{hint} <small>tham khảo</small></> : 'Xem thông số'}</span>
         <Icon name="arrow-right" className="go" />
@@ -103,7 +104,7 @@ export function BuildCard({ b }: { b: Row }) {
         {b.has_firmware ? <span className="chip kb-shop">Có firmware sẵn</span> : null}
       </div>
       <h3>{b.title}</h3>
-      <p>{b.summary}</p>
+      <p>{plainText(b.summary)}</p>
       <div className="kb-facts">
         <span className={`lv lv-${b.level}`}>{LEVEL_SHORT[b.level] ?? b.level}</span>
         <span>{Number(b.solder) ? 'Cần hàn' : 'Không cần hàn'}</span>

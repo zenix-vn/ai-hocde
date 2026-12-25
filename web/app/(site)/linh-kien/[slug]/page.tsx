@@ -1,3 +1,6 @@
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
+import { affPrice } from '@/lib/text'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -23,7 +26,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
   if (!d) return {}
   const x = d.part
   return {
-    title: seoTitle(String(x.name), ': thông số, sơ đồ chân'), description: x.summary || undefined, alternates: { canonical: `/linh-kien/${x.slug}` },
+    title: seoTitle(String(x.name), ': thông số, sơ đồ chân'), description: plainText(x.summary) || undefined, alternates: { canonical: `/linh-kien/${x.slug}` },
     robots: Number(x.visible) ? undefined : { index: false, follow: false },
   }
 }
@@ -46,7 +49,7 @@ export default async function Part(p: Props) {
             <span className="ico"><Icon name={resolveIcon(x.icon) || KIND_ICON[x.kind] || 'chip'} /></span>
             <h1>{x.name}</h1>
           </div>
-          {x.summary && <p className="lead">{x.summary}</p>}
+          <RichText className="lead" html={x.summary} />
           <div className="meta kb-meta">
             <span>{x.kind_name}</span>
             {hint && <span>Giá tham khảo {hint}</span>}
@@ -84,7 +87,7 @@ export default async function Part(p: Props) {
                 {products.map((y) => (
                   <Link key={y.id} href={`/san-pham/${y.slug}`} className="mini">
                     <span className="dd-ico"><Icon name={resolveIcon(y.icon) || 'box'} /></span>
-                    <span><b>{y.name}</b><small>{Number(y.price) > 0 ? `${Number(y.price).toLocaleString('vi-VN')} đ` : 'Miễn phí'}{Number(y.in_stock) ? '' : ' · tạm hết'}</small></span>
+                    <span><b>{y.name}</b><small>{Number(y.affiliate) ? affPrice(Number(y.price)) : Number(y.price) > 0 ? `${Number(y.price).toLocaleString('vi-VN')} đ` : 'Miễn phí'}{Number(y.in_stock) ? '' : ' · tạm hết'}</small></span>
                   </Link>
                 ))}
               </div>

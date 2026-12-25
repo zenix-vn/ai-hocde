@@ -1,7 +1,10 @@
+import { plainText } from '@/lib/rte'
 import Link from 'next/link'
 import type { Row } from '@/lib/api'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { AddToCart } from './Cart'
+import { ShopeeButton } from './Shopee'
+import { isAff } from '@/lib/shopee'
 import { Icon } from './Icon'
 import { resolveIcon } from '@/lib/icons'
 import { thumbOf } from '@/lib/img'
@@ -21,6 +24,12 @@ export function ProductImage({ p, size }: { p: Row; size?: 'lg' }) {
 }
 
 export function Price({ p }: { p: Row }) {
+  if (isAff(p)) return (
+    <div className="price">
+      <b>{p.price > 0 ? formatVnd(p.price) : 'Giá trên Shopee'}</b>
+      {p.price > 0 && <small className="from">giá tham khảo</small>}
+    </div>
+  )
   const from = Number(p.variant_count) > 0 && Number(p.price_max) > Number(p.price)
   return (
     <div className={`price${p.price <= 0 ? ' free' : ''}`}>
@@ -33,7 +42,8 @@ export function Price({ p }: { p: Row }) {
 
 export default function ProductCard({ p }: { p: Row }) {
   const digital = p.firmware_id > 0
-  const off = p.compare_price > p.price && p.price > 0 ? Math.round((1 - p.price / p.compare_price) * 100) : 0
+  const aff = isAff(p)
+  const off = !aff && p.compare_price > p.price && p.price > 0 ? Math.round((1 - p.price / p.compare_price) * 100) : 0
   const href = `/san-pham/${p.slug}`
   return (
     <article className="card pcard">
@@ -41,8 +51,9 @@ export default function ProductCard({ p }: { p: Row }) {
         <ProductImage p={p} />
         <span className="pcard-badges">
           {off > 0 && <span className="badge-off">-{off}%</span>}
-          {p.price <= 0 && <span className="badge-free">Miễn phí</span>}
-          {Number(p.preorder) === 1 && !digital && <span className="badge-pre">Đặt trước</span>}
+          {!aff && p.price <= 0 && <span className="badge-free">Miễn phí</span>}
+          {aff && <span className="badge-shopee">Shopee</span>}
+          {Number(p.preorder) === 1 && !digital && !aff && <span className="badge-pre">Đặt trước</span>}
         </span>
         {!p.in_stock && <span className="badge-out">Hết hàng</span>}
         {digital && <span className="badge-fw"><Icon name="download" /> Firmware số</span>}
@@ -50,14 +61,16 @@ export default function ProductCard({ p }: { p: Row }) {
       <div className="pcard-body">
         {p.category_name && <span className="pcard-cat">{p.category_name}</span>}
         <h3><Link href={href} className="pcard-link">{p.name}</Link></h3>
-        {p.summary && <p>{p.summary}</p>}
+        {p.summary && <p>{plainText(p.summary)}</p>}
         <div className="pcard-foot">
           <Price p={p} />
           <span className={`stock ${p.in_stock ? 'ok' : 'out'}`}>
-            {!p.in_stock ? 'Tạm hết' : digital ? 'Tải ngay' : Number(p.preorder) === 1 ? (Number(p.deposit) > 0 ? `Cọc ${formatVnd(Number(p.deposit))}` : 'Đặt trước') : 'Còn hàng'}
+            {aff ? 'Bán trên Shopee' : !p.in_stock ? 'Tạm hết' : digital ? 'Tải ngay' : Number(p.preorder) === 1 ? (Number(p.deposit) > 0 ? `Cọc ${formatVnd(Number(p.deposit))}` : 'Đặt trước') : 'Còn hàng'}
           </span>
         </div>
-        <AddToCart id={p.id} disabled={!p.in_stock} digital={digital} free={p.price <= 0} pick={Number(p.variant_count) > 0} href={href} />
+        {aff
+          ? <ShopeeButton p={p} main />
+          : <AddToCart id={p.id} disabled={!p.in_stock} digital={digital} free={p.price <= 0} pick={Number(p.variant_count) > 0} href={href} />}
       </div>
     </article>
   )

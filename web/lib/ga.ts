@@ -14,6 +14,9 @@ export function track(name: string, params?: Record<string, unknown>) {
 function mirror(name: string, p: Record<string, unknown>) {
   const items = (p.items ?? []) as { item_id?: string; quantity?: number }[]
   switch (name) {
+    case 'shopee_click':
+      ev('shopee', { t: 'product', id: Number(p.item_id) || undefined })
+      break
     case 'add_to_cart':
       for (const it of items) ev('cart', { t: 'product', id: Number(it.item_id) || undefined, n: it.quantity ?? 1 })
       break

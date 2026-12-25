@@ -1,3 +1,5 @@
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { api, getSite, type Row } from '@/lib/api'
 import { dateVN, formatVnd, lines } from '@/lib/text'
@@ -153,14 +155,14 @@ export default async function Home() {
 
       <section id="chon-mach" className={bg('boards')}>
         <div className="wrap">
-          <div className="sec-head"><span className="eyebrow-t">Bắt đầu</span><h2>{s.home_boards_title}</h2><p>{s.home_boards_lead}</p></div>
+          <div className="sec-head"><span className="eyebrow-t">Bắt đầu</span><h2>{s.home_boards_title}</h2><RichText html={s.home_boards_lead} /></div>
           <div className="grid g3 boards">
             {boards.map((b) => (
               <Link key={b.id} className="card board" href={`/mach/${b.slug}`}>
                 <div className="ico"><Icon name={resolveIcon(b.icon) || 'board'} /></div>
                 <h3>{splitLabel(b.name).text}</h3>
                 <div className="chips"><Badges b={b} /></div>
-                <p>{b.summary}</p>
+                <p>{plainText(b.summary)}</p>
                 <div className={`go ${b.n ? 'ok' : 'soon'}`}>
                   <span>{b.n ? `${b.n} firmware · Nạp ngay` : 'Sắp có firmware'}</span>
                   <Icon name="arrow-right" />

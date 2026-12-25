@@ -2,14 +2,14 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { formatVnd, priceLabel } from '@/lib/text'
+import { affPrice, formatVnd, priceLabel } from '@/lib/text'
 import { resolveIcon } from '@/lib/icons'
 import { thumbOf } from '@/lib/img'
 import { Icon } from './Icon'
 import { AddMini } from './Cart'
 import { VariantSelect, type VLite } from './Variants'
 
-export interface Item { id: number; slug: string; name: string; icon: string; image: string; price: number; compare_price?: number; in_stock: number; digital: boolean; role: string; reason: string; variants?: number; vlist?: VLite[] }
+export interface Item { id: number; slug: string; name: string; icon: string; image: string; price: number; compare_price?: number; in_stock: number; digital: boolean; affiliate?: boolean; role: string; reason: string; variants?: number; vlist?: VLite[] }
 
 /** Một dòng gợi ý gọn: ảnh/icon · tên + lý do (+ chọn phân loại) · giá · nút thêm. */
 export function CrossRow({ p, fallbackIcon = 'box' }: { p: Item; fallbackIcon?: string }) {
@@ -26,13 +26,13 @@ export function CrossRow({ p, fallbackIcon = 'box' }: { p: Item; fallbackIcon?: 
       </Link>
       <div className="xrow-main">
         <Link href={`/san-pham/${p.slug}`}><b>{p.name}</b></Link>
-        {list.length > 0 ? <VariantSelect list={list} value={v} onChange={setV} /> : <small>{p.reason}</small>}
+        {list.length > 0 && !p.affiliate ? <VariantSelect list={list} value={v} onChange={setV} /> : <small>{p.reason}</small>}
       </div>
       <div className="xrow-price">
-        <b className={(cur?.price ?? p.price) <= 0 ? 'free' : ''}>{from ? 'Từ ' : ''}{priceLabel(cur?.price ?? p.price)}</b>
-        {!cur && (p.compare_price ?? 0) > p.price && <s>{formatVnd(p.compare_price!)}</s>}
+        <b className={(cur?.price ?? p.price) <= 0 ? 'free' : ''}>{from ? 'Từ ' : ''}{(p.affiliate ? affPrice : priceLabel)(cur?.price ?? p.price)}</b>
+        {!cur && !p.affiliate && (p.compare_price ?? 0) > p.price && <s>{formatVnd(p.compare_price!)}</s>}
       </div>
-      <AddMini id={p.id} digital={p.digital} disabled={!p.in_stock} v={v || undefined}
+      <AddMini id={p.id} aff={p.affiliate} digital={p.digital} disabled={!p.in_stock} v={v || undefined}
         variants={list.length ? 0 : p.variants} need={list.length > 0 && !v} href={`/san-pham/${p.slug}`} />
     </div>
   )

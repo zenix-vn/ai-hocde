@@ -1,3 +1,4 @@
+import { RichText } from '@/components/RichText'
 import type { Row } from '@/lib/api'
 import { dateVN, formatVnd, lines, priceLabel, safeUrl } from '@/lib/text'
 import { rich, resolveIcon, splitLabel } from '@/lib/icons'
@@ -73,7 +74,7 @@ export function FwDetails({ f }: { f: Row }) {
   const files = lines(f.files, 3)
   return (
     <div className="fw-details">
-      {f.summary && <p className="fw-sum" dangerouslySetInnerHTML={{ __html: rich(f.summary) }} />}
+      <RichText className="fw-sum" html={f.summary} />
       {f.warning && <div className="callout warn" dangerouslySetInnerHTML={{ __html: rich(f.warning) }} />}
       {f.guide_url && <div className="callout"><b>Người mới:</b> làm theo <Link href={safeUrl(f.guide_url)}>hướng dẫn từng bước</Link>.</div>}
       {info.length > 0 && (

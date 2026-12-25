@@ -288,3 +288,21 @@
   a.perk { color: inherit; text-decoration: none; }
   a.perk:hover b { color: var(--accent); }
 }
+
+/* Nút "Mua trên Shopee": viền cam dưới nút mua của web; `.main` (affiliate, hoặc web hết hàng) tô đặc. */
+.site .btn-shopee { margin-top: 10px; border: 1px solid #ee4d2d; background: transparent; color: #ee4d2d; font-weight: 700; }
+.site .btn-shopee:hover { background: color-mix(in srgb, #ee4d2d 12%, transparent); }
+.site .btn-shopee.main { background: #ee4d2d; color: #fff; }
+.site .btn-shopee.main:hover { background: #d8431f; }
+.site .mbuy .btn-shopee, .site .pcard .btn-shopee { margin-top: 0; }
+.site .aff-note { margin: 8px 0 12px; }
+.badge-shopee { padding: 3px 8px; border-radius: 6px; background: #ee4d2d; color: #fff; font-size: .72rem; font-weight: 700; }
+
+/* Nội dung soạn thảo hiện trong khung nhỏ (mô tả ngắn, lời giới thiệu…). */
+.rte-view > :first-child { margin-top: 0; }
+.rte-view > :last-child { margin-bottom: 0; }
+.rte-view p { margin: 0 0 .6em; }
+.rte-view ul, .rte-view ol { margin: 0 0 .6em; padding-left: 1.25em; }
+.rte-view img { max-width: 100%; height: auto; }
+.site .pdp-sum { font-size: 1rem; }
+.promo-text.rte-view { white-space: normal; }

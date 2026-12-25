@@ -1,5 +1,6 @@
 'use client'
 
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -159,8 +160,8 @@ export default function Checkout() {
                 <a className="btn btn-ghost btn-sm" href="/api/account/login?next=/thanh-toan"><Icon name="user" /> Đăng nhập</a>
               </div>)}
             {user && (needDep > 0 || preorder) && <p className="muted small"><Icon name="check-circle" /> Đơn sẽ lưu vào tài khoản <b>{user.email}</b> — thông báo hiện ở <Link href="/tai-khoan#thong-bao">trang cá nhân</Link>.</p>}
-            {policy && <p className="muted small">{policy}</p>}
-            {contact && <p className="muted small">{contact}</p>}
+            <RichText className="muted small co-note" html={policy} />
+            <RichText className="muted small co-note" html={contact} />
           </div>
           <aside className="card sum-box">
             <h3>Đơn hàng</h3>

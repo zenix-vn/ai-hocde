@@ -2,11 +2,12 @@
 
 import { useRef, useState } from 'react'
 import { call } from '@/lib/client-api'
+import { RichEditor, StepsEditor } from './RichEditor'
 
 export interface Field {
   name: string
   label: string
-  type: 'text' | 'textarea' | 'html' | 'number' | 'date' | 'checkbox' | 'select' | 'products' | 'image'
+  type: 'text' | 'textarea' | 'html' | 'rich' | 'steps' | 'number' | 'date' | 'checkbox' | 'select' | 'products' | 'image'
   help?: string
   required?: boolean
   pattern?: string
@@ -38,6 +39,17 @@ export function FieldInput({ f, value, onChange, form }: { f: Field; value: unkn
         </select>
         {help}
       </label>
+    )
+  if (f.type === 'rich' || f.type === 'steps')
+    // không dùng <label>: bấm vào nhãn sẽ kích hoạt nút đầu tiên của thanh công cụ
+    return (
+      <div className="rte-field">
+        <span className="rte-label">{f.label}</span>
+        {f.type === 'steps'
+          ? <StepsEditor value={String(v)} onChange={onChange} />
+          : <RichEditor label={f.label} rows={f.rows ?? 4} value={String(v)} onChange={onChange} />}
+        {help}
+      </div>
     )
   if (f.type === 'textarea' || f.type === 'html')
     return (

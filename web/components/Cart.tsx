@@ -136,7 +136,7 @@ export function CartBadge() {
  * `v`: phân loại đang chọn. `pick`: sản phẩm có phân loại — chưa chọn (v rỗng) thì nút báo “Chọn phân loại”,
  * ở thẻ sản phẩm (không có bộ chọn) thì dẫn tới trang chi tiết.
  */
-export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar }: { id: number; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean; v?: number; pick?: boolean; href?: string; bar?: boolean }) {
+export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar, outBar }: { id: number; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean; v?: number; pick?: boolean; href?: string; bar?: boolean; outBar?: ReactNode }) {
   const { add, addMany, items, setQty: setCartQty } = useCart()
   const addons = useAddons()
   const router = useRouter()
@@ -149,7 +149,7 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar
   if (pick && href) return <Link className={`btn btn-ghost btn-block${disabled ? ' is-out' : ''}`} href={href} aria-label={disabled ? 'Hết hàng' : 'Chọn phân loại'}>{!disabled && <Icon name="cart" className="m-only" />}{disabled ? 'Hết hàng' : 'Chọn phân loại'}</Link>
   if (disabled) return <>
     <button className="btn btn-ghost btn-block is-out" disabled>Hết hàng</button>
-    {bar && <BuyBar><button type="button" className="btn btn-ghost mbuy-main" disabled>Tạm hết hàng</button></BuyBar>}
+    {bar && <BuyBar>{outBar ?? <button type="button" className="btn btn-ghost mbuy-main" disabled>Tạm hết hàng</button>}</BuyBar>}
   </>
   if (digital) {
     // Sản phẩm số: mỗi đơn một bản. Miễn phí → đi thẳng tới thanh toán (đơn 0đ có link tải ngay).
@@ -213,12 +213,13 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar
   )
 }
 
-/** Nút nhỏ "+ Thêm" trong danh sách gợi ý (trang mạch, giỏ hàng). */
-export function AddMini({ id, digital, disabled, label = 'Thêm', variants, href, v, need }: { id: number; digital?: boolean; disabled?: boolean; label?: string; variants?: number; href?: string; v?: number; need?: boolean }) {
+/** Nút nhỏ "+ Thêm" trong danh sách gợi ý (trang mạch, giỏ hàng). `aff`: hàng affiliate, chỉ dẫn tới trang sản phẩm. */
+export function AddMini({ id, digital, disabled, label = 'Thêm', variants, href, v, need, aff }: { id: number; digital?: boolean; disabled?: boolean; label?: string; variants?: number; href?: string; v?: number; need?: boolean; aff?: boolean }) {
   const { add, items } = useCart()
   const inCart = items.some((i) => i.id === id && (i.v || 0) === (v || 0))
   const [flash, setFlash] = useState(false)
   useEffect(() => { if (flash) { const t = setTimeout(() => setFlash(false), 1800); return () => clearTimeout(t) } }, [flash])
+  if (aff && href) return <Link className="add-mini" href={href} aria-label="Xem sản phẩm bán trên Shopee">Shopee</Link>
   if (disabled) return <span className="add-mini off">Tạm hết</span>
   if (variants && href) return <Link className="add-mini" href={href} aria-label="Chọn phân loại">Chọn loại</Link>
   if (need) return <span className="add-mini off" title="Chọn phân loại trước">Chọn loại</span>
@@ -234,7 +235,7 @@ export function AddMini({ id, digital, disabled, label = 'Thêm', variants, href
  * Thanh mua cố định dưới đáy màn hình — chỉ hiện trên điện thoại (app/mobile.css), thay cho thanh điều hướng.
  * Nút bên trái: mở trợ lý chat nếu đang bật, không thì Zalo / gọi người bán.
  */
-function BuyBar({ children, tip }: { children: ReactNode; tip?: string }) {
+export function BuyBar({ children, tip }: { children: ReactNode; tip?: string }) {
   const seller = useSeller()
   const contact = seller?.zalo || (seller?.tel ? `tel:${seller.tel}` : '')
   const talk = () => {

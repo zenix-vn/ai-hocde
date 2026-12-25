@@ -1,5 +1,6 @@
 'use client'
 
+import { plainText } from '@/lib/rte'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -127,7 +128,7 @@ export default function FirmwareFinder({ boards, initialQ = '' }: { boards: Row[
                 <div className="bcard-body">
                   <span className="pcard-cat">{[b.chip, b.flash && `flash ${b.flash}`].filter(Boolean).join(' · ')}</span>
                   <h3>{splitLabel(b.name).text}</h3>
-                  <p>{b.summary}</p>
+                  <p>{plainText(b.summary)}</p>
                   {b.firmwares.length > 0 && (
                     <div className="bcard-fws">
                       {b.firmwares.slice(0, 4).map((f: Row) => <span key={f.id} className="fw-pill"><Icon name={resolveIcon(f.icon) || 'chip'} /> {fwShort(f)}</span>)}

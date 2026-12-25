@@ -1,3 +1,5 @@
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { api, type Row } from '@/lib/api'
@@ -13,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const m = await api<Meta>('/api/kb/meta')
   return {
     title: seoTitle(m?.kb_title || 'Kiến thức ESP32, linh kiện cho người mới'),
-    description: m?.kb_lead || 'Bài viết dễ hiểu về mạch ESP32, màn hình, cảm biến, âm thanh, nguồn điện và kỹ năng hàn mạch — có sơ đồ nối dây và ví dụ thực tế.',
+    description: plainText(m?.kb_lead) || 'Bài viết dễ hiểu về mạch ESP32, màn hình, cảm biến, âm thanh, nguồn điện và kỹ năng hàn mạch — có sơ đồ nối dây và ví dụ thực tế.',
     alternates: { canonical: '/kien-thuc' },
   }
 }
@@ -38,7 +40,7 @@ export default async function Knowledge({ searchParams }: { searchParams: SP }) 
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Kiến thức' }]} />
           <KbNav on="kien-thuc" />
           <h1>{m?.kb_title || <>Kiến thức <span>ESP32</span> cho người mới</>}</h1>
-          <p className="lead">{m?.kb_lead || 'Mạch ESP32, màn hình, cảm biến, âm thanh, nguồn điện và kỹ năng hàn — giải thích dễ hiểu, có sơ đồ nối dây và ví dụ thực tế.'}</p>
+          <RichText className="lead" html={m?.kb_lead || 'Mạch ESP32, màn hình, cảm biến, âm thanh, nguồn điện và kỹ năng hàn — giải thích dễ hiểu, có sơ đồ nối dây và ví dụ thực tế.'} />
           {cats.length > 1 && (
             <div className="toc">
               <Link href={href({ cat: '' })} className={!cat ? 'on' : ''}><Icon name="layers" /> Tất cả ({m?.n_articles ?? 0})</Link>

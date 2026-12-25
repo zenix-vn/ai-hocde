@@ -1,3 +1,4 @@
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { api, getSite, type Row } from '@/lib/api'
@@ -46,7 +47,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Cửa hàng' }]} />
           <h1>{s.shop_title || 'Cửa hàng'} <span>AI Học Dễ</span></h1>
-          <p className="lead">{s.shop_lead}</p>
+          <RichText className="lead" html={s.shop_lead} />
           <SellerStrip x={sellerOf(s)} />
           <div className="toc">
             <Link href={href({ c: '' })} className={!c ? 'on' : ''}><Icon name="layers" /> Tất cả</Link>

@@ -128,7 +128,7 @@ export default function Insights() {
           </div>
 
           {tab === 'products' && <Table empty="Chưa có lượt xem / bán sản phẩm nào trong khoảng này."
-            head={['Sản phẩm', 'Khách xem', 'Thêm giỏ', 'Đã bán', 'Doanh thu', 'Chuyển đổi', 'Đánh giá']}
+            head={['Sản phẩm', 'Khách xem', 'Thêm giỏ', 'Bấm Shopee', 'Đã bán', 'Doanh thu', 'Chuyển đổi', 'Đánh giá']}
             rows={d.products.map((r) => [
               <span key="n" className="in-prod">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -136,7 +136,7 @@ export default function Insights() {
                 <span><Link href={`/san-pham/${r.slug}`} target="_blank">{r.name}</Link>{n(r.firmware_id) > 0 && <small>Sản phẩm số</small>}{!n(r.visible) && <small>đang ẩn</small>}</span>
               </span>,
               <span key="v" className="in-num">{fmt(n(r.views))}<Bar v={n(r.views)} max={maxOf(d.products, 'views')} /></span>,
-              fmt(n(r.carts)), <b key="s">{fmt(n(r.sold))}</b>, n(r.revenue) ? formatVnd(n(r.revenue)) : '—',
+              fmt(n(r.carts)), fmt(n(r.shopee)), <b key="s">{fmt(n(r.sold))}</b>, n(r.revenue) ? formatVnd(n(r.revenue)) : '—',
               <span key="c" title="Số đơn / số khách xem">{pct(n(r.orders), n(r.views))}</span>, <Stars key="r" r={r.rating} c={r.reviews} />,
             ])} />}
 

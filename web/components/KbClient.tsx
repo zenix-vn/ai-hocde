@@ -27,7 +27,7 @@ const itemIcon = (it: Row) =>
 export function BuildItems({ items, shopTotal, estTotal, unknown = 0 }: { items: Row[]; shopTotal: number; estTotal: number; unknown?: number }) {
   const { addMany } = useCart()
   const [added, setAdded] = useState(false)
-  const shopLines = items.filter((it) => !it.optional && it.product)
+  const shopLines = items.filter((it) => !it.optional && it.product && !Number(it.product.affiliate))
   const addable = shopLines.filter((it) => !Number(it.product.variant_count) && Number(it.product.in_stock ?? 1))
   const needPick = shopLines.filter((it) => Number(it.product.variant_count) > 0)
   const unpriced = unknown || items.filter((it) => !it.optional && !Number(it.price) && !Number(it.price_hint)).length

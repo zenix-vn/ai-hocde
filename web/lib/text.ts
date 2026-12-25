@@ -28,3 +28,5 @@ export function safeUrl(u: string): string {
 export const formatVnd = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} đ`
 /** Giá hiển thị trên thẻ/trang sản phẩm: 0đ = Miễn phí. */
 export const priceLabel = (n: number) => (n <= 0 ? 'Miễn phí' : formatVnd(n))
+/** Giá hàng affiliate: chỉ là giá tham khảo, 0 = không ghi giá (không phải miễn phí). */
+export const affPrice = (n: number) => (n <= 0 ? 'Giá trên Shopee' : `~${formatVnd(n)}`)

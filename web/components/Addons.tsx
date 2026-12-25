@@ -1,9 +1,10 @@
 'use client'
 
+import { plainText } from '@/lib/rte'
 import Link from 'next/link'
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { Row } from '@/lib/api'
-import { formatVnd, priceLabel } from '@/lib/text'
+import { affPrice, formatVnd, priceLabel } from '@/lib/text'
 import { resolveIcon } from '@/lib/icons'
 import { thumbOf } from '@/lib/img'
 import { AddonContext } from './addonCtx'
@@ -61,6 +62,7 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
         {rows.map(({ a, id, list, s, cur, price }) => {
           const href = `/san-pham/${a.slug}`
           const out = !Number(a.in_stock)
+          const aff = Number(a.affiliate) === 1
           const img = cur?.image || a.image
           const from = list.length > 0 && !cur && new Set(list.map((v) => v.price)).size > 1
           const body = <>
@@ -68,13 +70,13 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={thumbOf(img)} alt={String(a.name)} loading="lazy" />
               : <Icon name={resolveIcon(a.icon) || 'box'} />}</span>
-            <span className="ad-main"><b>{a.name}</b>{a.summary && <small>{a.summary}</small>}</span>
+            <span className="ad-main"><b>{a.name}</b>{a.summary && <small>{plainText(a.summary)}</small>}</span>
             <span className="ad-price">
-              <b>{from ? 'Từ ' : price > 0 && tick ? '+' : ''}{priceLabel(price)}</b>
-              {!cur && Number(a.compare_price) > Number(a.price) && <s>{formatVnd(Number(a.compare_price))}</s>}
+              <b>{from ? 'Từ ' : price > 0 && tick && !aff ? '+' : ''}{(aff ? affPrice : priceLabel)(price)}</b>
+              {!cur && !aff && Number(a.compare_price) > Number(a.price) && <s>{formatVnd(Number(a.compare_price))}</s>}
             </span>
           </>
-          const pick = list.length > 0 && !out && (
+          const pick = list.length > 0 && !out && !aff && (
             <div className={`ad-var${tick && s.on && !cur ? ' need' : ''}`}>
               <VariantSelect list={list} value={s.v} onChange={(v) => c.set(id, tick ? { v, on: v ? true : s.on } : { v })} />
             </div>
@@ -82,7 +84,7 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
           return (
             <li key={id} className={s.on ? 'on' : ''}>
               <div className="ad-top">
-                {tick && !out ? (
+                {tick && !out && !aff ? (
                   <label>
                     <input type="checkbox" checked={s.on} onChange={() => c.set(id, { on: !s.on })} />
                     {body}
@@ -91,7 +93,7 @@ export function AddonList({ addons, tick = true }: { addons: Row[]; tick?: boole
                   <div className="ad-row">
                     {tick && <span className="ad-gap" aria-hidden="true" />}
                     {body}
-                    {!tick || out ? <AddMini id={id} digital={Number(a.firmware_id) > 0} disabled={out} v={s.v || undefined} need={list.length > 0 && !s.v} /> : null}
+                    {!tick || out || aff ? <AddMini id={id} aff={aff} href={href} digital={Number(a.firmware_id) > 0} disabled={out} v={s.v || undefined} need={list.length > 0 && !s.v} /> : null}
                   </div>
                 )}
                 <Link href={href} className="ad-more" aria-label={`Xem ${a.name}`}><Icon name="chevron-right" /></Link>

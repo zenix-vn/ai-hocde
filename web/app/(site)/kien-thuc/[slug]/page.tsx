@@ -1,3 +1,5 @@
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -28,11 +30,11 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
   const a = d.article
   const og = a.cover ? { url: abs(String(a.cover)), alt: String(a.title) } : { url: abs(ogUrl(String(a.slug))), width: 1200, height: 630, alt: String(a.title) }
   return {
-    title: seoTitle(String(a.title)), description: a.summary || undefined, alternates: { canonical: `/kien-thuc/${a.slug}` },
+    title: seoTitle(String(a.title)), description: plainText(a.summary) || undefined, alternates: { canonical: `/kien-thuc/${a.slug}` },
     robots: Number(a.visible) ? undefined : { index: false, follow: false },
     // Không có ảnh bìa → ảnh tự vẽ có tiêu đề bài (app/og/kien-thuc/[slug]) thay ảnh mặc định của site.
-    openGraph: { type: 'article', locale: 'vi_VN', siteName: 'AI Học Dễ', title: a.title, description: a.summary || undefined, images: [og] },
-    twitter: { card: 'summary_large_image', title: a.title, description: a.summary || undefined, images: [og.url] },
+    openGraph: { type: 'article', locale: 'vi_VN', siteName: 'AI Học Dễ', title: a.title, description: plainText(a.summary) || undefined, images: [og] },
+    twitter: { card: 'summary_large_image', title: a.title, description: plainText(a.summary) || undefined, images: [og.url] },
   }
 }
 
@@ -44,7 +46,7 @@ export default async function Article(p: Props) {
   const toc = (a.toc ?? []) as { id: string; text: string }[]
   const updated = String(a.updated_at || '').slice(0, 10).split('-').reverse().join('/')
   const ld = {
-    '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.summary, inLanguage: 'vi',
+    '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: plainText(a.summary), inLanguage: 'vi',
     dateModified: a.updated_at || undefined, datePublished: a.created_at || undefined, url: `https://ai.hocde.vn/kien-thuc/${a.slug}`,
     image: abs(String(a.cover || ogUrl(String(a.slug)))),
     publisher: { '@type': 'Organization', name: 'AI Học Dễ', url: 'https://ai.hocde.vn' },
@@ -60,7 +62,7 @@ export default async function Article(p: Props) {
             <span className="ico"><Icon name={resolveIcon(a.icon) || CAT_ICON[a.category] || 'book'} /></span>
             <h1>{a.title}</h1>
           </div>
-          {a.summary && <p className="lead">{a.summary}</p>}
+          <RichText className="lead" html={a.summary} />
           <div className="meta kb-meta">
             <span>{a.level_name}</span><span>{a.minutes} phút đọc</span>{updated && <span>Cập nhật {updated}</span>}
           </div>

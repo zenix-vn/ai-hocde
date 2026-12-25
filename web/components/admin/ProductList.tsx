@@ -61,6 +61,7 @@ function Badges({ r }: { r: Row }) {
       {n(r.preorder) > 0 && <span className="pl-tag pre">Đặt trước</span>}
       {n(r.featured) > 0 && <span className="pl-tag feat">Nổi bật</span>}
       {n(r.firmware_id) > 0 && <span className="pl-tag fw">Firmware</span>}
+      {!!r.shopee_url && !n(r.firmware_id) && <span className="pl-tag">{r.shopee_mode === 'affiliate' ? 'Affiliate' : 'Shopee'}</span>}
       {off > 0 && <span className="pl-tag sale">−{off}%</span>}
     </>
   )

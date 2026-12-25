@@ -1,5 +1,6 @@
 'use client'
 
+import { RichEditor } from '@/components/admin/RichEditor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, call } from '@/lib/client-api'
 import { Flash } from '@/components/admin/Shell'
@@ -260,7 +261,9 @@ function SettingField({ f, v, saved, errs, set }: { f: Field; v: Vals; saved: Va
     placeholder: f.placeholder ?? (f.default ? `Mặc định: ${f.type === 'money' ? vnd(Number(f.default)) : f.default}` : undefined),
   }
   let control: React.ReactNode
-  if (f.type === 'textarea' || f.type === 'code' || f.type === 'lines') {
+  if (f.type === 'rich') {
+    control = <RichEditor label={f.label} rows={f.rows || 3} value={val} onChange={(x) => set(f.name, x)} />
+  } else if (f.type === 'textarea' || f.type === 'code' || f.type === 'lines') {
     const lines = f.type === 'lines' ? val.split('\n').filter((l) => l.trim()).length : 0
     control = (
       <>

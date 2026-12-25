@@ -1,5 +1,7 @@
 'use client'
 
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -57,7 +59,7 @@ function Modal({ open, onClose, label, className, children }: { open: boolean; o
 
 function GiftCard({ g, onClose }: { g: GiftClaim; onClose: () => void }) {
   const { count } = useCart()
-  const sub = g.kind === 'item' ? 'Quà hiện vật gửi kèm trong hộp hàng' : g.desc
+  const sub = g.kind === 'item' ? 'Quà hiện vật gửi kèm trong hộp hàng' : plainText(g.desc)
   return (
     <div className="gift-won">
       <div className="gift-burst" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>
@@ -68,7 +70,7 @@ function GiftCard({ g, onClose }: { g: GiftClaim; onClose: () => void }) {
         : <span className="gift-ico"><Icon name={g.kind === 'item' ? 'gift' : g.kind === 'ship' ? 'truck' : 'tag'} /></span>}
       <h2>{g.name}</h2>
       {sub !== g.name && <p className="gift-desc">{sub}</p>}
-      {g.description && g.description !== sub && <p className="muted small">{g.description}</p>}
+      {g.description && plainText(g.description) !== sub && <RichText className="muted small" html={g.description} />}
       <ul className="gift-terms">
         <li><Icon name="check-circle" /><span>Quà <b>tự gắn vào đơn</b> khi bạn đặt hàng — không cần nhập mã.</span></li>
         {g.min_subtotal > 0 && <li><Icon name="info" /><span>Áp dụng cho đơn từ {formatVnd(g.min_subtotal)}.</span></li>}
@@ -164,7 +166,7 @@ export function GiftBox({ conf }: { conf: GiftConf }) {
         {phase === 'won' && gift ? <GiftCard g={gift} onClose={close} /> : (
           <div className="gift-closed">
             <h2>{conf.title || 'Bạn có 1 hộp quà!'}</h2>
-            <p className="muted">{conf.lead}</p>
+            <RichText className="muted" html={conf.lead} />
             <button type="button" className={`gift-big${phase === 'shaking' ? ' shake' : ''}`} onClick={openBox} disabled={phase === 'shaking' || phase === 'err'} aria-label="Mở hộp quà">
               <svg viewBox="0 0 120 120" aria-hidden="true">
                 <rect x="18" y="52" width="84" height="56" rx="6" className="gb-box" />
@@ -226,7 +228,7 @@ export function PromoPopup({ p }: { p: PopupConf }) {
           {text && (
             <div className={`promo-over${words ? '' : ' only-btn'}`}>
               {words && p.title && <h2>{p.title}</h2>}
-              {words && p.body && <p className="promo-text">{p.body}</p>}
+              {words && p.body && <RichText className="promo-text" html={p.body} />}
               {button}
             </div>
           )}
@@ -238,7 +240,7 @@ export function PromoPopup({ p }: { p: PopupConf }) {
     <Modal open={open} onClose={close} label={p.title}>
       <div className="promo-body">
         <h2>{p.title}</h2>
-        {p.body && <p className="promo-text">{p.body}</p>}
+        <RichText className="promo-text" html={p.body} />
         {button}
       </div>
     </Modal>

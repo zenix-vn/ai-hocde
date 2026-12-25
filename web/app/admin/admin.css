@@ -1019,3 +1019,35 @@
 .adm .dash-top-n { display: grid; text-align: right; font-size: .82rem; color: var(--a-muted); white-space: nowrap; }
 .adm .dash-top-n b { color: var(--a-text); font-size: .95rem; }
 .adm .dash-top-n small { font-size: .72rem; }
+
+/* Trình soạn thảo trực quan */
+.adm .rte-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.adm .adm-form.cols > .rte-field { grid-column: 1 / -1; }
+.adm .rte-label { font-weight: 600; }
+.adm .rte { border: 1px solid var(--a-line2); border-radius: 10px; background: #0a1022; min-width: 0; }
+.adm .rte:focus-within { border-color: var(--a-brand); }
+.adm .rte-bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 5px; border-bottom: 1px solid var(--a-line2); background: var(--a-panel); border-radius: 10px 10px 0 0; }
+.adm .rte-bar button { min-width: 30px; height: 30px; padding: 0 7px; border: 0; border-radius: 7px; background: none; color: var(--a-text); font: inherit; font-size: .86rem; cursor: pointer; }
+.adm .rte-bar button:hover, .adm .rte-bar button.on { background: rgba(34, 211, 238, .16); }
+.adm .adm-form .rte-bar select { width: auto; height: 30px; padding: 0 8px; font-size: .84rem; }
+.adm .rte-bar .rte-src { margin-left: auto; font-family: ui-monospace, Consolas, monospace; font-size: .76rem; }
+.adm .rte-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--a-line2); }
+.adm .rte textarea.code { display: block; width: 100%; border: 0; border-radius: 0 0 10px 10px; box-shadow: none; }
+.adm .rte-body { max-height: 70vh; overflow: auto; padding: 12px 14px; outline: 0; color: var(--a-text); font-weight: 400; line-height: 1.65; overflow-wrap: anywhere; }
+.adm .rte-body > :first-child { margin-top: 0; }
+.adm .rte-body p { margin: 0 0 .7em; }
+.adm .rte-body h2 { font-size: 1.3rem; margin: 1em 0 .5em; }
+.adm .rte-body h3 { font-size: 1.1rem; margin: .9em 0 .4em; }
+.adm .rte-body ul, .adm .rte-body ol { padding-left: 1.4em; margin: 0 0 .7em; }
+.adm .rte-body a { color: var(--a-brand); text-decoration: underline; }
+.adm .rte-body img { max-width: 100%; height: auto; border-radius: 8px; }
+.adm .rte-body table { width: 100%; border-collapse: collapse; margin: 0 0 .8em; }
+.adm .rte-body td, .adm .rte-body th { border: 1px solid var(--a-line2); padding: 6px 8px; min-width: 40px; }
+.adm .rte-body pre { padding: 10px; border-radius: 8px; background: #050914; font-size: .84rem; white-space: pre-wrap; }
+.adm .rte-body blockquote { margin: 0 0 .8em; padding-left: 12px; border-left: 3px solid var(--a-line2); }
+.adm .rte-body .callout { margin: 0 0 .8em; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(34, 211, 238, .35); background: rgba(34, 211, 238, .08); }
+.adm .rte-body .callout.warn { border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .1); }
+.adm .rte-steps { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.adm .rte-steps fieldset { width: 100%; min-width: 0; margin: 0; border: 1px solid var(--a-line2); border-radius: 12px; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+.adm .rte-step-head { display: flex; align-items: center; gap: 8px; }
+.adm .rte-step-head input { flex: 1; min-width: 0; }
