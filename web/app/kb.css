@@ -64,7 +64,7 @@
   .kb-ask { border-color: var(--accent-line); background: linear-gradient(160deg, var(--accent-soft), var(--surface) 70%); }
 
   .kb-prose { max-width: 780px; }
-  .kb-prose > :first-child { margin-top: 0; }
+  .kb-prose > :first-child, .kb-prose > div:first-child > :first-child { margin-top: 0; }
   .kb-prose h2 { scroll-margin-top: 90px; margin-top: 44px; }
   .kb-prose table, .kb-spec, .kb-pins { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); border-collapse: separate; border-spacing: 0; overflow: hidden; }
   .kb-prose thead th, .kb-pins thead th { background: var(--surface-2); color: var(--text-2); }

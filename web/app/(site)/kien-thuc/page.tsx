@@ -23,7 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Knowledge({ searchParams }: { searchParams: SP }) {
   const { cat = '', level = '', q = '' } = await searchParams
   const qs = new URLSearchParams({ ...(cat && { cat }), ...(level && { level }), ...(q && { q }) })
-  const [m, d] = await Promise.all([api<Meta>('/api/kb/meta'), api<{ articles: Row[] }>(`/api/kb/articles?${qs}`)])
+  const [m, d, tp] = await Promise.all([api<Meta>('/api/kb/meta'), api<{ articles: Row[] }>(`/api/kb/articles?${qs}`), api<{ topics: Row[] }>('/api/kb/topics')])
+  const topics = tp?.topics ?? []
   const list = d?.articles ?? []
   const cats = (m?.categories ?? []).filter((c) => Number(c.n) > 0)
   const href = (over: Record<string, string>) => {
@@ -47,6 +48,11 @@ export default async function Knowledge({ searchParams }: { searchParams: SP }) 
               {cats.map((c) => (
                 <Link key={c.value} href={href({ cat: c.value })} className={cat === c.value ? 'on' : ''}><Icon name={CAT_ICON[c.value] ?? 'book'} /> {c.label} ({c.n})</Link>
               ))}
+            </div>
+          )}
+          {topics.length > 0 && (
+            <div className="toc" role="group" aria-label="Chủ đề">
+              {topics.map((t) => <Link key={t.slug} href={`/chu-de/${t.slug}`}><Icon name="sparkle" /> Chủ đề {t.name} ({t.n})</Link>)}
             </div>
           )}
         </div>

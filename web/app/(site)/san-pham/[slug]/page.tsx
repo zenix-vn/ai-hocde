@@ -85,7 +85,8 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   }
   return (
     <main id="main" className="pdp-page">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      {/* Google báo lỗi Product thiếu cả giá lẫn đánh giá (hàng affiliate chưa ghi giá) → không khai báo. */}
+      {(ld.offers || ld.aggregateRating) && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />}
       <TrackView event="view_item" params={{ currency: 'VND', value: Number(p.price), items: [{ item_id: String(p.id), item_name: String(p.name), item_category: p.category_name || undefined, price: Number(p.price) }] }} />
       <div className="page-head">
         <div className="wrap">

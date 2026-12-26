@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, call } from '@/lib/client-api'
 import { Flash } from '@/components/admin/Shell'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
+import { MailPanel } from '@/components/admin/MailPanel'
 import { suggestPrice } from '@/lib/taobao'
 
 /* Schema do server gửi (server/admin.go → settingGroups). */
@@ -35,7 +36,7 @@ function check(f: Field, v: string): string {
   }
   if (f.type === 'email' && !/^[^\s@]+@[^\s@]+$/.test(v)) return 'Email không hợp lệ.'
   if (f.type === 'url' && !/^https?:\/\//.test(v)) return 'Link phải bắt đầu bằng https://'
-  if (f.name === 'admin_google_emails') {
+  if (f.name === 'admin_google_emails' || f.name === 'mail_admin_to') {
     const bad = v.split('\n').map((l) => l.trim()).find((l) => l && !/^[^\s@]+@[^\s@]+$/.test(l))
     if (bad) return `Dòng “${bad}” không phải email.`
   }
@@ -102,6 +103,8 @@ export default function Settings() {
     for (const n of dirty) body[n] = (v[n] ?? '').trim()
     try {
       await call('/api/admin/settings', { method: 'PUT', json: body, admin: true })
+      // ô mật khẩu: server không trả lại, lưu xong thì xoá trên màn hình và ghi nhớ là đã có
+      for (const { f } of fields) if (f.type === 'password' && f.name in body) { body[`${f.name}_set`] = '1'; body[f.name] = '' }
       setSaved((p) => ({ ...p, ...body })); setV((p) => ({ ...p, ...body })); setSrvErr({})
       toast('ok', `Đã lưu ${dirty.length} thay đổi.`)
     } catch (ex) {
@@ -111,7 +114,7 @@ export default function Settings() {
     } finally {
       setSaving(false)
     }
-  }, [saving, dirty, errs, v, q, toast, groupOf])
+  }, [saving, dirty, errs, v, q, toast, groupOf, fields])
 
   const discard = async () => {
     if (await confirm({ title: 'Bỏ các thay đổi chưa lưu?', text: `${dirty.length} ô sẽ trở về giá trị đang dùng.`, ok: 'Bỏ thay đổi', danger: true })) {
@@ -298,6 +301,9 @@ function SettingField({ f, v, saved, errs, set }: { f: Field; v: Vals; saved: Va
         {f.suffix && <span className="suf">{f.suffix}</span>}
       </span>
     )
+  } else if (f.type === 'password') {
+    control = <input {...common} type="password" autoComplete="new-password" value={val} onChange={(e) => set(f.name, e.target.value)}
+      placeholder={saved[`${f.name}_set`] ? 'Đã lưu, nhập để đổi' : 'Chưa có'} />
   } else {
     const t = f.type === 'email' ? 'email' : f.type === 'url' ? 'url' : f.type === 'tel' ? 'tel' : 'text'
     control = <input {...common} type={t} value={val} onChange={(e) => set(f.name, e.target.value)} />
@@ -317,6 +323,7 @@ function SettingField({ f, v, saved, errs, set }: { f: Field; v: Vals; saved: Va
 
 /* ── xem trước theo nhóm ── */
 function Extra({ g, v }: { g: string; v: Vals }) {
+  if (g === 'mail') return <MailPanel to={(v.mail_admin_to ?? '').split('\n')[0]?.trim() ?? ''} />
   if (g === 'taobao') {
     const rate = Number(v.tb_rate) || 3650, markup = Number(v.tb_markup) || 0, extra = Number(v.tb_extra_vnd) || 0
     return (

@@ -129,7 +129,7 @@ export default function Checkout() {
             <h3>{digital ? 'Thông tin của bạn' : 'Thông tin nhận hàng'}</h3>
             <label>Họ và tên<input type="text" required autoComplete="name" value={f.name} onChange={set('name')} maxLength={80} /></label>
             <label>Số điện thoại<input type="text" required inputMode="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} placeholder="09xxxxxxxx" maxLength={20} /></label>
-            <label>Email (không bắt buộc){digital && <small className="help"> — tải lại bất cứ lúc nào bằng mã đơn + SĐT</small>}<input type="text" inputMode="email" autoComplete="email" value={f.email} onChange={set('email')} maxLength={120} /></label>
+            <label>Email (không bắt buộc)<small className="help"> — để nhận thông báo đơn{digital && '; tải lại bất cứ lúc nào bằng mã đơn + SĐT'}</small><input type="text" inputMode="email" autoComplete="email" value={f.email} onChange={set('email')} maxLength={120} /></label>
             {!digital && <>
               <VnAddress invalid={bad} value={{ province_code: f.province_code, ward_code: f.ward_code, province: f.province, ward: f.ward }}
                 onChange={(v: VnAddr) => { setF((o) => ({ ...o, ...v })); if (bad && (bad === 'province' ? v.province_code : v.ward_code)) { setBad(''); setError('') } }} />

@@ -15,6 +15,7 @@ import { ogUrl } from '@/lib/og-url'
 import Reviews from '@/components/Reviews'
 import Community from '@/components/Community'
 import { sellerOf } from '@/lib/seller'
+import { ABOUT_URL, authorOf, orgRef, viDate } from '@/lib/brand'
 
 type Data = { article: Row; parts: Row[]; products: Row[]; related: Row[]; builds: Row[] }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ xem?: string }> }
@@ -44,12 +45,15 @@ export default async function Article(p: Props) {
   const { article: a, parts, products, related, builds } = d
   const chatOn = site?.settings.chat_on === '1'
   const toc = (a.toc ?? []) as { id: string; text: string }[]
-  const updated = String(a.updated_at || '').slice(0, 10).split('-').reverse().join('/')
+  const posted = viDate(a.published_at), updated = viDate(a.updated_at)
+  const author = authorOf(site?.settings)
+  const sources = (a.sources ?? []) as { title: string; url: string }[]
   const ld = {
     '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: plainText(a.summary), inLanguage: 'vi',
-    dateModified: a.updated_at || undefined, datePublished: a.created_at || undefined, url: `https://ai.hocde.vn/kien-thuc/${a.slug}`,
+    dateModified: a.updated_at || undefined, datePublished: a.published_at || undefined, url: abs(`/kien-thuc/${a.slug}`),
+    mainEntityOfPage: { '@type': 'WebPage', '@id': abs(`/kien-thuc/${a.slug}`) }, author: author.ld,
     image: abs(String(a.cover || ogUrl(String(a.slug)))),
-    publisher: { '@type': 'Organization', name: 'AI Học Dễ', url: 'https://ai.hocde.vn' },
+    publisher: orgRef, citation: sources.length ? sources.map((x) => ({ '@type': 'CreativeWork', name: x.title, url: x.url })) : undefined,
   }
   return (
     <main id="main" className="kb-page">
@@ -64,7 +68,8 @@ export default async function Article(p: Props) {
           </div>
           <RichText className="lead" html={a.summary} />
           <div className="meta kb-meta">
-            <span>{a.level_name}</span><span>{a.minutes} phút đọc</span>{updated && <span>Cập nhật {updated}</span>}
+            <span>{a.level_name}</span><span>{a.minutes} phút đọc</span>{posted && <span>Đăng <time dateTime={a.published_at}>{posted}</time></span>}{updated && <span>Cập nhật <time dateTime={a.updated_at}>{updated}</time></span>}
+            <span>Chịu trách nhiệm: <Link href={ABOUT_URL} rel="author">{author.name}</Link></span>
           </div>
           {toc.length > 1 && <nav className="toc" aria-label="Mục lục">{toc.map((t) => <a key={t.id} href={`#${t.id}`}>{t.text}</a>)}</nav>}
         </div>
@@ -72,7 +77,13 @@ export default async function Article(p: Props) {
 
       <section className="tight">
         <div className="wrap kb-layout">
-          <article className="prose kb-prose" dangerouslySetInnerHTML={{ __html: rich(a.body) }} />
+          <article className="prose kb-prose">
+            <div dangerouslySetInnerHTML={{ __html: rich(a.body) }} />
+            {sources.length > 0 && <>
+              <h2 id="nguon-tham-khao">Nguồn tham khảo</h2>
+              <ul>{sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noopener">{x.title}</a></li>)}</ul>
+            </>}
+          </article>
           <aside className="kb-aside">
             {parts.length > 0 && (
               <div className="card kb-box">

@@ -4,32 +4,38 @@ import { api, getSite, type Row } from '@/lib/api'
 const BASE = 'https://ai.hocde.vn'
 export const dynamic = 'force-dynamic'
 
+type Data = { boards: Row[]; pages: Row[]; products: Row[]; articles?: Row[]; parts?: Row[]; builds?: Row[]; topics?: Row[]; about?: string }
+
+const time = (v: unknown) => { const t = Date.parse(String(v ?? '').replace(' ', 'T')); return isNaN(t) ? 0 : t }
+const date = (t: number) => (t > 0 ? new Date(t) : undefined)
+/** Trang danh sách: ngày sửa là ngày của mục mới sửa nhất trong danh sách. */
+const latest = (...lists: (Row[] | undefined)[]) => Math.max(0, ...lists.flatMap((l) => (l ?? []).map((r) => time(r.updated_at))))
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [site, d] = await Promise.all([
-    getSite(),
-    api<{ boards: Row[]; pages: Row[]; products: Row[]; articles?: Row[]; parts?: Row[]; builds?: Row[] }>('/api/sitemap'),
-  ])
+  const [site, d] = await Promise.all([getSite(), api<Data>('/api/sitemap')])
   const shopOn = site?.settings.shop_enabled !== '0'
+  const products = shopOn ? d?.products ?? [] : []
   const out: MetadataRoute.Sitemap = [
-    { url: `${BASE}/`, changeFrequency: 'weekly', priority: 1 },
-    { url: `${BASE}/firmware`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE}/`, lastModified: date(latest(d?.boards, d?.pages, d?.articles, d?.parts, d?.builds, products)), changeFrequency: 'weekly', priority: 1 },
+    { url: `${BASE}/gioi-thieu`, lastModified: date(time(d?.about)), changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${BASE}/firmware`, lastModified: date(latest(d?.boards)), changeFrequency: 'weekly', priority: 0.9 },
   ]
-  for (const b of d?.boards ?? []) out.push({ url: `${BASE}/mach/${b.slug}`, changeFrequency: 'weekly', priority: 0.8 })
-  for (const p of d?.pages ?? []) {
-    const t = Date.parse(String(p.updated_at).replace(' ', 'T'))
-    out.push({ url: `${BASE}/${p.slug}`, lastModified: isNaN(t) ? undefined : new Date(t), changeFrequency: 'monthly', priority: 0.7 })
+  const add = (base: string, rows: Row[] | undefined, changeFrequency: 'weekly' | 'monthly', priority: number) => {
+    for (const r of rows ?? []) out.push({ url: `${BASE}${base}/${r.slug}`, lastModified: date(time(r.updated_at)), changeFrequency, priority })
   }
-  const lm = (v: unknown) => { const t = Date.parse(String(v ?? '').replace(' ', 'T')); return isNaN(t) ? undefined : new Date(t) }
+  add('/mach', d?.boards, 'weekly', 0.8)
+  add('', d?.pages, 'monthly', 0.7)
+  add('/chu-de', d?.topics, 'weekly', 0.8)
   // Kênh kiến thức: chỉ thêm trang danh sách khi đã có nội dung đang hiện.
   const kb: [string, Row[] | undefined, number][] = [['kien-thuc', d?.articles, 0.7], ['linh-kien', d?.parts, 0.5], ['tu-build', d?.builds, 0.7]]
   for (const [base, rows, pr] of kb) {
     if (!rows?.length) continue
-    out.push({ url: `${BASE}/${base}`, changeFrequency: 'weekly', priority: 0.8 })
-    for (const r of rows) out.push({ url: `${BASE}/${base}/${r.slug}`, lastModified: lm(r.updated_at), changeFrequency: 'monthly', priority: pr })
+    out.push({ url: `${BASE}/${base}`, lastModified: date(latest(rows)), changeFrequency: 'weekly', priority: 0.8 })
+    add(`/${base}`, rows, 'monthly', pr)
   }
   if (shopOn) {
-    out.push({ url: `${BASE}/cua-hang`, changeFrequency: 'daily', priority: 0.8 })
-    for (const p of d?.products ?? []) out.push({ url: `${BASE}/san-pham/${p.slug}`, changeFrequency: 'weekly', priority: 0.6 })
+    out.push({ url: `${BASE}/cua-hang`, lastModified: date(latest(products)), changeFrequency: 'daily', priority: 0.8 })
+    add('/san-pham', products, 'weekly', 0.6)
   }
   return out
 }

@@ -13,6 +13,7 @@ const config: NextConfig = {
     return [
       { source: '/api/:path*', destination: `${API}/api/:path*` },
       { source: '/firmware/:slug/:rest+', destination: `${API}/firmware/:slug/:rest+` },
+      { source: '/:key([0-9a-zA-Z_-]{32}).txt', destination: `${API}/api/indexnow/:key` }, // tệp xác minh IndexNow (server/seo.go)
       { source: '/uploads/:file+', destination: `${API}/uploads/:file+` },
     ]
   },
