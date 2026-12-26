@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
 import { abs, returnPolicyLd, sellerLd, sellerOf, seoTitle } from '@/lib/seller'
 import { SellerBox } from '@/components/Seller'
-import { formatVnd, lines } from '@/lib/text'
+import { formatVnd, lines, preorderWhen } from '@/lib/text'
 import { rich } from '@/lib/icons'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
@@ -118,7 +118,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
               <p className="muted small aff-note">Đây là link tiếp thị liên kết: sản phẩm do người bán khác trên Shopee bán, giao hàng và bảo hành. AI Học Dễ có thể nhận hoa hồng, giá bạn trả không đổi.</p>
               <BuyBar><ShopeeButton p={p} className="btn btn-shopee main mbuy-main" /></BuyBar>
             </> : hasVar ? (
-              <VariantBuy p={p}>{p.summary && <RichText className="lead pdp-sum" html={p.summary} />}</VariantBuy>
+              <VariantBuy p={p}>{p.summary && <RichText className="lead pdp-sum" html={p.summary} />}{!digital && <Preorder p={p} />}</VariantBuy>
             ) : <>
             {p.sku && <div className="muted">Mã: {p.sku}</div>}
             <Price p={p} />
@@ -128,11 +128,11 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
                 {p.in_stock ? <><Icon name="check-circle" /> {p.track_stock && p.stock <= 5 ? `Chỉ còn ${p.stock} sản phẩm` : 'Còn hàng'}</> : 'Hết hàng'}
               </p>}
             {p.summary && <RichText className="lead pdp-sum" html={p.summary} />}
-            <AddToCart id={p.id} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} bar
+            {!digital && <Preorder p={p} />}
+            <AddToCart id={p.id} pre={!digital && Number(p.preorder) === 1} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} bar
               outBar={shopee ? <ShopeeButton p={p} className="btn btn-shopee main mbuy-main" /> : undefined} />
             <ShopeeButton p={p} main={!p.in_stock} />
             </>}
-            {!digital && !aff && <Preorder p={p} />}
             <AddonList addons={addons} tick={!digital && !aff} />
             </AddonScope>
             {!aff && <SellerBox x={seller} digital={digital} />}
@@ -173,13 +173,17 @@ function Preorder({ p }: { p: Row }) {
   const pre = Number(p.preorder) === 1
   const dep = Number(p.deposit) || 0
   if (!pre && dep <= 0) return null
+  const when = preorderWhen(p.preorder_note)
   return (
     <div className="pre-box">
       <div className="pre-head">
         {pre && <span className="badge-pre">Hàng đặt trước</span>}
         {dep > 0 && <b>Đặt cọc {formatVnd(dep)} / sản phẩm</b>}
       </div>
-      {pre && p.preorder_note && <p>{p.preorder_note}</p>}
+      {pre && <>
+        <p><b>Sản phẩm chưa có sẵn để giao ngay.</b> Bạn đặt trước, khi có hàng cửa hàng mới gửi cho bạn.</p>
+        <p>{when ? <><Icon name="clock" /> {when}, chưa tính thời gian vận chuyển.</> : 'Cửa hàng sẽ báo thời gian có hàng sau khi nhận đơn.'}</p>
+      </>}
       {dep > 0 && <p className="muted small">Đặt hàng → chuyển khoản tiền cọc qua mã VietQR → cửa hàng xác nhận và báo vào <Link href="/tai-khoan">trang cá nhân</Link> của bạn. Phần còn lại thanh toán khi nhận hàng.</p>}
     </div>
   )

@@ -14,7 +14,7 @@ import { useSeller } from '@/components/SellerContext'
 import VnAddress, { type VnAddr } from '@/components/VnAddress'
 import { call } from '@/lib/client-api'
 import { gaItems, track } from '@/lib/ga'
-import { formatVnd, priceLabel } from '@/lib/text'
+import { formatVnd, preorderWhen, priceLabel } from '@/lib/text'
 
 const SHIP_KEY = 'aihd-ship'
 const SHIP_FIELDS = ['name', 'phone', 'email', 'address', 'province', 'ward', 'province_code', 'ward_code'] as const
@@ -137,6 +137,16 @@ export default function Checkout() {
               <p className="addr-note">Địa chỉ theo đơn vị hành chính mới (2 cấp, từ 01/07/2025): không cần ghi quận/huyện.</p>
             </>}
             <label>Ghi chú<textarea rows={3} value={f.note} onChange={set('note')} maxLength={500} /></label>
+            {preorder && (
+              <div className="callout dep-box">
+                <b>Đơn có hàng đặt trước, chưa có sẵn để giao ngay.</b>
+                <ul className="dep-steps">
+                  {lines.filter((l) => l.preorder).map((l) => (
+                    <li key={lineKey(l.id, l.v)}><b>{l.name}</b>: {preorderWhen(l.preorder_note) || 'cửa hàng sẽ báo thời gian có hàng sau khi nhận đơn'}</li>
+                  ))}
+                </ul>
+                <p className="muted small">Thời gian trên chưa gồm vận chuyển.</p>
+              </div>)}
             <h3>Thanh toán</h3>
             {free && <div className="callout">Đơn <b>0đ</b> — không cần thanh toán.{digital ? ' Link tải về hiện ngay sau khi bạn bấm xác nhận.' : ' Cửa hàng sẽ liên hệ xác nhận và giao hàng.'}</div>}
             {!free && digital && (bank

@@ -25,6 +25,13 @@ export function safeUrl(u: string): string {
   return s === '' || /^(https?:\/\/|\/|#)/i.test(s) ? s : '#'
 }
 
+/** Thời gian có hàng của hàng đặt trước. Quản trị chỉ gõ số ("10", "6-8") thì hiểu là số ngày. */
+export function preorderWhen(note?: string): string {
+  const s = (note ?? '').trim().replace(/\.$/, '')
+  const m = /^(\d+)(?:\s*[-–]\s*(\d+))?(?:\s*ngày)?$/i.exec(s)
+  return m ? `Dự kiến có hàng sau khoảng ${m[1]}${m[2] ? `–${m[2]}` : ''} ngày kể từ khi đặt` : s
+}
+
 export const formatVnd = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} đ`
 /** Giá hiển thị trên thẻ/trang sản phẩm: 0đ = Miễn phí. */
 export const priceLabel = (n: number) => (n <= 0 ? 'Miễn phí' : formatVnd(n))
