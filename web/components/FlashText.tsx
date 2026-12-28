@@ -4,7 +4,7 @@ import { rich } from '@/lib/icons'
 export function FlashSteps() {
   return (
     <ol className="flash-steps">
-      <li>Mở trang này bằng <b>Chrome</b> trên máy tính hoặc điện thoại Android, cắm mạch bằng cáp USB <b>có truyền dữ liệu</b>.</li>
+      <li>Mở trang này bằng <b>Chrome</b> trên máy tính hoặc điện thoại (Android, iPhone cổng USB-C), cắm mạch bằng cáp USB <b>có truyền dữ liệu</b>.</li>
       <li>Bấm <b>“Kết nối &amp; nạp ngay”</b> và chọn mạch trong danh sách.</li>
       <li>Bấm <b>“Đồng ý”</b> và chờ báo xong. Mạch được xoá sạch rồi nạp bản mới, <b>không rút cáp</b> khi đang nạp.</li>
     </ol>

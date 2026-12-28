@@ -18,7 +18,7 @@ import { discoverPool } from '@/lib/discover'
 import '../home.css'
 
 const STEPS = [
-  { icon: 'usb', t: 'Cắm cáp USB', d: 'Dùng cáp USB có truyền dữ liệu (không phải cáp chỉ sạc) nối mạch với máy tính hoặc điện thoại Android.' },
+  { icon: 'usb', t: 'Cắm cáp USB', d: 'Dùng cáp USB có truyền dữ liệu (không phải cáp chỉ sạc) nối mạch với máy tính hoặc điện thoại (Android, iPhone cổng USB-C).' },
   { icon: 'board', t: 'Chọn đúng mạch', d: 'Mở menu Firmware theo mạch, chọn mạch và màn hình bạn đang có.' },
   { icon: 'bolt', t: 'Bấm “Kết nối & nạp”', d: 'Chọn mạch trong danh sách trình duyệt hiện ra, bấm “Đồng ý” và chờ báo xong.' },
   { icon: 'book', t: 'Làm theo hướng dẫn', d: 'Mỗi firmware có hướng dẫn riêng: cài Wi-Fi, ghép Bluetooth, dùng nút bấm.' },
@@ -94,7 +94,7 @@ export default async function Home() {
             </div>
             <ul className="trust">
               <li><Icon name="check-circle" /> Nạp ngay trên trình duyệt</li>
-              <li><Icon name="globe" /> Chrome trên máy tính, Android</li>
+              <li><Icon name="globe" /> Chrome trên máy tính, điện thoại</li>
               <li><Icon name="book" /> Hướng dẫn tiếng Việt từng bước</li>
             </ul>
           </div>
@@ -202,7 +202,7 @@ export default async function Home() {
 
       <section id="nap-firmware" className={bg('steps')}>
         <div className="wrap">
-          <div className="sec-head"><span className="eyebrow-t">Cách nạp</span><h2>Nạp firmware online trong 4 bước</h2><p>Mở trang bằng Chrome trên máy tính hoặc điện thoại Android, không cần cài phần mềm nạp.</p></div>
+          <div className="sec-head"><span className="eyebrow-t">Cách nạp</span><h2>Nạp firmware online trong 4 bước</h2><p>Mở trang bằng Chrome trên máy tính hoặc điện thoại (Android, iPhone cổng USB-C), không cần cài phần mềm nạp.</p></div>
           <div className="steps m-rail">
             {STEPS.map((st, i) => (
               <div key={i} className="card step">

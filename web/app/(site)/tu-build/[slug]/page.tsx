@@ -80,7 +80,7 @@ export default async function Build(p: Props) {
             {fw && (
               <div className="card bf-fw">
                 <span className="dd-ico"><Icon name="download" /></span>
-                <span><b>Firmware: {fw.name} <small className="muted">v{fw.version}</small></b><small>{plainText(fw.summary) || 'Nạp ngay bằng Chrome trên máy tính hoặc điện thoại Android, không cần cài phần mềm.'}</small></span>
+                <span><b>Firmware: {fw.name} <small className="muted">v{fw.version}</small></b><small>{plainText(fw.summary) || 'Nạp ngay bằng Chrome trên máy tính hoặc điện thoại (Android, iPhone cổng USB-C), không cần cài phần mềm.'}</small></span>
                 <span className="bf-fw-go">
                   <Link className="btn btn-primary btn-sm" href={`/mach/${fw.board_slug}?fw=${fw.slug}`}><Icon name="download" /> Nạp firmware</Link>
                   {(b.guide || fw.guide_url) && <Link className="btn btn-ghost btn-sm" href={b.guide || fw.guide_url}><Icon name="book" /> Hướng dẫn</Link>}

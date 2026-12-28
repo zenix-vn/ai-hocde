@@ -21,7 +21,7 @@ export function SerialBox() {
     <div className="card flash-box">
       <div>
         <SerialStatus />
-        <div className="note">Nạp được bằng <b>Chrome</b> trên máy tính và điện thoại Android (máy tính dùng Edge, Opera cũng được). iPhone, Safari và Firefox chưa nạp được: hãy tải file và nạp bằng công cụ.</div>
+        <div className="note">Nạp được bằng <b>Chrome</b> trên máy tính và điện thoại Android, iPhone cổng USB-C (máy tính dùng Edge, Opera cũng được). Safari và Firefox chưa nạp được: hãy mở lại bằng Chrome.</div>
       </div>
       <Link className="btn btn-ghost" href="/huong-dan/nap-firmware"><Icon name="book" /> Hướng dẫn cho người mới</Link>
     </div>

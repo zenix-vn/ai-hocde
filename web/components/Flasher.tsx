@@ -36,7 +36,7 @@ function defineButton() {
       const ok = flashable()
       const slot = document.createElement('slot')
       slot.name = ok ? 'activate' : window.isSecureContext ? 'unsupported' : 'not-allowed'
-      slot.textContent = ok ? '' : 'Trình duyệt này chưa nạp được. Hãy mở trang bằng Chrome trên máy tính hoặc điện thoại Android.'
+      slot.textContent = ok ? '' : 'Trình duyệt này chưa nạp được. Hãy mở trang bằng Chrome trên máy tính hoặc điện thoại.'
       if (ok) {
         const b = document.createElement('button')
         b.textContent = 'Kết nối & nạp ngay'
@@ -261,24 +261,28 @@ function Flasher() {
 
 /** Cách mở trang này ở nơi nạp được, theo đúng máy khách đang dùng. */
 export function OpenInChrome() {
-  const [at, setAt] = useState<'' | 'app' | 'android' | 'ios' | 'pc'>('')
+  const [at, setAt] = useState<'' | 'app' | 'android' | 'ios' | 'crios' | 'pc'>('')
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     const ua = navigator.userAgent
     setAt(/Android/i.test(ua) ? (inAppBrowser(ua) ? 'app' : 'android')
-      : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : 'pc')
+      : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? (/CriOS/.test(ua) ? 'crios' : 'ios') : 'pc')
   }, [])
   const copy = () => navigator.clipboard?.writeText(location.href).then(() => setCopied(true)).catch(() => {})
-  const chrome = () => { location.href = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end` }
+  const chrome = () => {
+    location.href = at === 'ios' ? location.href.replace(/^http/, 'googlechrome')
+      : `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`
+  }
   return (
     <>
       {at === 'app' && <>Bạn đang xem trong ứng dụng khác (Facebook, Zalo…) nên chưa nạp được. Hãy mở trang này bằng <b>Chrome</b>.</>}
       {at === 'android' && <>Trình duyệt này chưa nạp được. Hãy mở trang này bằng <b>Chrome</b>.</>}
-      {at === 'ios' && <>iPhone và iPad chưa nạp được firmware. Hãy mở link này bằng <b>Chrome trên điện thoại Android</b> hoặc trên máy tính.</>}
+      {at === 'ios' && <>Hãy mở trang này bằng <b>Chrome</b> để nạp. Cần iPhone có cổng USB-C (iPhone 15 trở lên).</>}
+      {at === 'crios' && <>Chrome trên máy này chưa cho trang web dùng cổng USB. Hãy cập nhật Chrome và iOS lên bản mới nhất rồi mở lại. Vẫn chưa được thì nạp bằng điện thoại Android hoặc máy tính.</>}
       {(at === 'pc' || at === '') && <>Trình duyệt này chưa nạp được. Hãy mở trang này bằng <b>Chrome, Edge hoặc Opera</b>.</>}
       {at && (
         <span className="fl-open">
-          {(at === 'app' || at === 'android') && <button type="button" className="btn btn-primary" onClick={chrome}>Mở bằng Chrome</button>}
+          {(at === 'app' || at === 'android' || at === 'ios') && <button type="button" className="btn btn-primary" onClick={chrome}>Mở bằng Chrome</button>}
           <button type="button" className="btn btn-ghost" onClick={copy}><Icon name={copied ? 'check' : 'copy'} /> {copied ? 'Đã sao chép' : 'Sao chép link'}</button>
         </span>
       )}
