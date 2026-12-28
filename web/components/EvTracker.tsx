@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { ev } from '@/lib/ev'
+import { ev, flush } from '@/lib/ev'
 import { FW_EVENT, type FwEvent } from './Nudge'
 
 /*
@@ -44,6 +44,33 @@ export default function EvTracker() {
 
   useEffect(() => {
     ev('pv', { p: path + (qs ? `?${qs}` : ''), r: document.referrer || undefined })
+  }, [path, qs])
+
+  // Thời gian đọc thật: chỉ đếm khi tab đang hiện và khách còn thao tác trong 60 giây gần nhất.
+  // Ẩn tab hoặc đổi trang thì gửi phần vừa đếm; server cộng dồn.
+  useEffect(() => {
+    const p = path + (qs ? `?${qs}` : '')
+    let sec = 0, deep = 0, act = Date.now()
+    const touch = () => { act = Date.now() }
+    const scroll = () => {
+      touch()
+      const h = document.documentElement.scrollHeight - innerHeight
+      deep = Math.max(deep, h > 0 ? Math.min(100, Math.round((scrollY / h) * 100)) : 100)
+    }
+    const t = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - act < 60000) sec++ }, 1000)
+    const send = () => { if (sec >= 3) { ev('read', { p, n: sec, l: String(deep) }); sec = 0 } }
+    const hide = () => { if (document.visibilityState === 'hidden') { send(); flush() } }
+    const bye = () => { send(); flush() }
+    addEventListener('scroll', scroll, { passive: true })
+    addEventListener('pointerdown', touch)
+    addEventListener('keydown', touch)
+    addEventListener('pagehide', bye)
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      clearInterval(t); send()
+      removeEventListener('scroll', scroll); removeEventListener('pointerdown', touch); removeEventListener('keydown', touch)
+      removeEventListener('pagehide', bye); document.removeEventListener('visibilitychange', hide)
+    }
   }, [path, qs])
 
   useEffect(() => {

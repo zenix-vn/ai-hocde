@@ -16,6 +16,7 @@ import Crumb from '@/components/Crumb'
 import BoardArt from '@/components/BoardArt'
 import HashToFw from '@/components/HashToFw'
 import { GroupStrip } from '@/components/Nudge'
+import ForYou from '@/components/ForYou'
 import { CrossPanel, RelatedGroups } from '@/components/Cross'
 import { byRole, loadGraph, slim, suggest } from '@/lib/cross'
 import '../../../board.css'
@@ -120,6 +121,9 @@ export default async function Board({ params, searchParams }: Props) {
           </div>
         </div>
       </section>
+
+      <ForYou key={cur?.id ?? 0} place="board" ctx={cur ? `firmware:${cur.id}` : `board:${b.id}`} title="Khách xem trang này còn quan tâm"
+        exclude={[...topIds, ...more.flatMap((x) => x.items.map((i) => i.id))].map(Number)} />
 
       {cur && (
         <section className="tight bpdp-more">

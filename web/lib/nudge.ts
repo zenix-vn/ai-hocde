@@ -7,7 +7,7 @@ import { ev } from './ev'
  *  - Ghi nhật ký nudge_view / nudge_click / nudge_close, nhãn "vị trí|loại" (loại: account | group).
  *  - Việc khách định làm trước khi đăng nhập (lưu đơn, theo dõi firmware) giữ trong sessionStorage để làm tiếp khi quay lại.
  */
-export type NudgeKind = 'account' | 'group'
+export type NudgeKind = 'account' | 'group' | 'cart' | 'follow' | 'product'
 export interface NudgeMe { user: { email: string; name: string } | null; google: boolean }
 export type Intent = { k: 'order'; code: string } | { k: 'follow'; id: number }
 
@@ -27,6 +27,15 @@ export const joined = () => store.get(JOINED) === '1'
 export const setJoined = () => store.set(JOINED, '1')
 
 export const nudgeEv = (what: 'view' | 'click' | 'close', place: string, kind: NudgeKind) => ev(`nudge_${what}`, { l: `${place}|${kind}` })
+
+// Mỗi loại lời mời trong thẻ: thấy 3 lần mà không bấm → nghỉ 30 ngày, nhường chỗ cho loại khác.
+const TIRED = 'aihd_nudge_n'
+type Count = Partial<Record<NudgeKind, { n: number; at: number }>>
+const counts = (): Count => { try { return JSON.parse(store.get(TIRED) || '{}') ?? {} } catch { return {} } }
+export function shown(k: NudgeKind) { const c = counts(); c[k] = { n: (tired(k) ? 0 : freshCount(c, k)) + 1, at: Date.now() }; store.set(TIRED, JSON.stringify(c)) }
+export function acted(k: NudgeKind) { const c = counts(); delete c[k]; store.set(TIRED, JSON.stringify(c)) }
+export const tired = (k: NudgeKind) => freshCount(counts(), k) >= 3
+const freshCount = (c: Count, k: NudgeKind) => (c[k] && Date.now() - c[k]!.at < 30 * DAY ? c[k]!.n : 0)
 
 let mePromise: Promise<NudgeMe> | null = null
 /** Tài khoản hiện tại; hỏi server một lần mỗi lần tải trang. */

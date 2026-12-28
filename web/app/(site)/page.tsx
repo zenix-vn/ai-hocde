@@ -13,6 +13,7 @@ import { ArticleCard, BuildCard } from '@/components/Kb'
 import { sellerOf } from '@/lib/seller'
 import Community from '@/components/Community'
 import Discover from '@/components/Discover'
+import ForYou from '@/components/ForYou'
 import { discoverPool } from '@/lib/discover'
 import '../home.css'
 
@@ -126,6 +127,8 @@ export default async function Home() {
           </div>
         </div>
       )}
+
+      {showShop && <ForYou place="home" title="Dành cho bạn" need="history" recent />}
 
       {showShop && (
         <section id="cua-hang" className={['shop-home', bg('shop')].filter(Boolean).join(' ')}>

@@ -6,6 +6,7 @@ import { resolveIcon, splitLabel } from '@/lib/icons'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
+import ForYou from '@/components/ForYou'
 import { loadGraph } from '@/lib/cross'
 import { sellerOf } from '@/lib/seller'
 import { SellerStrip } from '@/components/Seller'
@@ -57,6 +58,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
           </div>
         </div>
       </div>
+      {!c && !q && !mach && !loai && !sort && <ForYou place="shop" title="Dành cho bạn" need="history" recent />}
       <section className="tight">
         <div className="wrap">
           <form className="shop-bar" action="/cua-hang" method="get" role="search">

@@ -1,9 +1,15 @@
 'use client'
 
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { call } from '@/lib/client-api'
-import { DAY, getMe, inAppBrowser, joined, loginHere, nudgeEv, setIntent, setJoined, snooze, snoozed, store, takeIntent, type NudgeKind, type NudgeMe } from '@/lib/nudge'
+import { acted, DAY, getMe, inAppBrowser, joined, loginHere, nudgeEv, setIntent, setJoined, shown, snooze, snoozed, store, takeIntent, tired, type NudgeKind, type NudgeMe } from '@/lib/nudge'
+import { splitLabel } from '@/lib/icons'
+import { thumbOf } from '@/lib/img'
+import { getPersonal, type PCard } from '@/lib/personal'
+import { affPrice, priceLabel } from '@/lib/text'
+import { useCart } from './Cart'
 import { Icon } from './Icon'
 import { Modal, noPromo } from './Promo'
 import { useSeller } from './SellerContext'
@@ -202,20 +208,43 @@ export function AfterFw({ id }: { id?: number }) {
 const SEEN = 'aihd_nudge_seen', DAY1 = 'aihd_day1', PV = 'aihd_pv'
 const today = () => new Date().toLocaleDateString('en-CA')
 
+/** Món trong thẻ: chọn theo việc khách đang làm dở, việc nào gần mua hàng hơn thì mời trước. */
+type Card = { k: 'cart'; n: number } | { k: 'follow'; id: number; name: string } | { k: 'product'; p: PCard } | { k: 'account' } | { k: 'group' }
+
 export function NudgeCard() {
   const path = usePathname() || '/'
   const x = useSeller()
+  const { count, ready, items } = useCart()
   const ref = useRef<HTMLElement>(null)
-  const [kind, setKind] = useState<NudgeKind | null>(null)
+  const [card, setCard] = useState<Card | null>(null)
+  const [me, setMe] = useState<NudgeMe | null>(null)
+  const [done, setDone] = useState('')
   const group = !!x?.community
+  const cart = useRef({ count, items })
+  cart.current = { count, items }
+
+  // Đăng nhập từ thẻ "báo bản mới" rồi quay lại: bật theo dõi luôn (trang mạch/đơn hàng đã có AfterFw lo).
+  useEffect(() => {
+    if (/^\/(mach|don-hang)\//.test(location.pathname) || store.get('aihd_intent', 'session') === null) return
+    let id = 0
+    getMe().then(async (m) => {
+      if (!m.user || !takeIntent((i) => { if (i.k === 'follow') id = i.id; return i.k === 'follow' })) return
+      try { await post('/api/account/follows', { firmware_id: id, on: true }); setDone('Đã bật báo bản mới. Thông báo sẽ nằm trong trang cá nhân.') }
+      catch (e) { setDone((e as Error).message) }
+      setCard({ k: 'follow', id, name: '' })
+    })
+  }, [])
 
   useEffect(() => {
-    setKind(null)
+    if (!ready) return
+    setCard(null)
     if (!store.get(DAY1)) store.set(DAY1, today())
     const pv = Number(store.get(PV, 'session') || 0) + 1
     store.set(PV, String(pv), 'session')
     if (noPromo(path) || snoozed()) return
-    if (pv < 4 && store.get(DAY1) === today()) return
+    const back = store.get(DAY1) !== today()
+    const inCart = cart.current.count > 0
+    if (!back && pv < (inCart ? 3 : 4)) return
     if (Date.now() - Number(store.get(SEEN) || 0) < 2 * DAY) return
     let live = true
     let t: ReturnType<typeof setTimeout>
@@ -223,26 +252,58 @@ export function NudgeCard() {
     const attempt = async () => {
       if (!live) return
       if (document.visibilityState !== 'visible' || document.querySelector('dialog[open], ewt-install-dialog, .gift-fab-wrap, .gift-chip, .nudge-fw')) { t = setTimeout(attempt, 3000); return }
-      const me = await getMe()
+      const [m, d] = await Promise.all([getMe(), getPersonal({ n: 0 }).catch(() => null)])
       if (!live) return
-      if (!me.user && me.google) setKind('account')
-      else if (group && !joined()) setKind('group')
+      setMe(m)
+      const canLogin = !m.user && m.google
+      const r = d?.resume
+      const list: (Card | false | null | undefined)[] = [
+        cart.current.count > 0 && { k: 'cart', n: cart.current.count },
+        !!d?.fw && !d.fw.following && (!!m.user || canLogin) && { k: 'follow', id: d.fw.id, name: d.fw.name },
+        back && r && path !== `/san-pham/${r.slug}` && !cart.current.items.some((i) => i.id === r.id) && { k: 'product', p: r },
+        canLogin && { k: 'account' },
+        group && !joined() && { k: 'group' },
+      ]
+      setCard((list.filter(Boolean) as Card[]).find((c) => !tired(c.k)) ?? null)
     }
     t = setTimeout(attempt, 12000)
     return () => { live = false; clearTimeout(t) }
-  }, [path, group])
+  }, [path, group, ready])
 
-  useSeen(ref, !!kind, () => { nudgeEv('view', 'card', kind!); store.set(SEEN, String(Date.now())) })
-  if (!kind) return null
-  const close = () => { nudgeEv('close', 'card', kind); snooze(); setKind(null) }
+  useSeen(ref, !!card, () => { nudgeEv('view', 'card', card!.k); shown(card!.k); store.set(SEEN, String(Date.now())) })
+  if (!card) return null
+  const close = () => { nudgeEv('close', 'card', card.k); snooze(); setCard(null) }
+  const click = () => { nudgeEv('click', 'card', card.k); acted(card.k) }
+  const follow = async () => {
+    if (card.k !== 'follow') return
+    click()
+    try { await post('/api/account/follows', { firmware_id: card.id, on: true }); setDone('Đã bật. Có bản mới bạn sẽ thấy ở trang cá nhân.') }
+    catch (e) { setDone((e as Error).message) }
+  }
   return (
     <div className="nudge-card-wrap">
       <aside ref={ref} className="nudge nudge-card" aria-label="Gợi ý">
-        <CloseBtn onClick={close} />
-        {kind === 'account' ? <>
+        <CloseBtn onClick={done ? () => setCard(null) : close} />
+        {done ? <div className="nudge-txt" role="status"><p>{done}</p></div>
+        : card.k === 'cart' ? <>
+          <span className="nudge-ico"><Icon name="cart" /></span>
+          <div className="nudge-txt"><b>Giỏ hàng của bạn còn {card.n} món</b><p>Đặt hàng không cần tài khoản.</p></div>
+          <Link className="btn btn-primary" href="/gio-hang" onClick={click}>Xem giỏ hàng</Link>
+        </> : card.k === 'follow' ? <>
+          <span className="nudge-ico"><Icon name="bell" /></span>
+          <div className="nudge-txt"><b>Báo khi {splitLabel(card.name).text} có bản mới?</b><p>Bạn đã nạp hoặc tải firmware này. Có bản mới, thông báo sẽ nằm trong trang cá nhân.</p></div>
+          {me?.user
+            ? <button type="button" className="btn btn-primary" onClick={follow}>Báo cho tôi</button>
+            : <a className="btn btn-primary" href={loginHere()} onClick={() => { click(); setIntent({ k: 'follow', id: card.id }) }}>Báo cho tôi</a>}
+        </> : card.k === 'product' ? <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {card.p.image ? <img className="nudge-pic" src={thumbOf(card.p.image)} alt="" /> : <span className="nudge-ico"><Icon name="box" /></span>}
+          <div className="nudge-txt"><b>Xem tiếp {splitLabel(card.p.name).text}?</b><p>{Number(card.p.affiliate) ? affPrice(Number(card.p.price)) : priceLabel(Number(card.p.price))}</p></div>
+          <Link className="btn btn-primary" href={`/san-pham/${card.p.slug}`} onClick={click}>Xem sản phẩm</Link>
+        </> : card.k === 'account' ? <>
           <span className="nudge-ico"><Icon name="user" /></span>
           <div className="nudge-txt"><b>Đăng nhập để đỡ phải nhớ</b><p>Lưu đơn hàng, địa chỉ giao và nhận thông báo khi firmware bạn dùng có bản mới.</p></div>
-          <a className="btn btn-primary" href={loginHere()} onClick={() => nudgeEv('click', 'card', 'account')}>Đăng nhập bằng Google</a>
+          <a className="btn btn-primary" href={loginHere()} onClick={click}>Đăng nhập bằng Google</a>
         </> : <>
           <span className="nudge-ico fb"><Icon name="users" /></span>
           <div className="nudge-txt"><b>{x?.communityName || 'Cộng đồng Maker Việt Nam'}</b><p>Hỏi lỗi, xem mọi người đang làm gì và khoe sản phẩm của bạn.</p></div>

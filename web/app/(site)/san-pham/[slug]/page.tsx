@@ -22,6 +22,7 @@ import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
 import { bundle, byRole, firmwaresFor, loadGraph, roleOf, slim, suggest } from '@/lib/cross'
 import Reviews from '@/components/Reviews'
 import { GroupStrip } from '@/components/Nudge'
+import ForYou from '@/components/ForYou'
 import { ExpandMobile } from '@/components/Mobile'
 
 const OG_DEFAULT = '/og-default.png'
@@ -155,6 +156,8 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
         {pack.length > 0 && <div className="wrap" style={{ marginTop: 40 }}><Bundle main={slim({ ...p, role, reason: '', variants })} items={pack.map(slim)} /></div>}
         </VariantScope>
         {fws.length > 0 && <div className="wrap" id="firmware" style={{ marginTop: 40 }}><FirmwareList fws={fws} /></div>}
+        <ForYou place="product" ctx={`product:${p.id}`} title="Có thể bạn cũng cần"
+          exclude={[...pack, ...addons, ...hw.flatMap((h) => h.items), ...(groups.length ? groups.flatMap((x) => x.items) : related)].map((x) => Number(x.id))} />
         <div className="wrap" style={{ marginTop: 40 }}><Reviews type="product" id={Number(p.id)} title={digital ? 'Đánh giá firmware' : 'Đánh giá sản phẩm'} /></div>
         <div className="wrap" style={{ marginTop: 40 }}>
           {groups.length > 0
