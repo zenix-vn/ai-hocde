@@ -2,6 +2,7 @@ import { plainText } from '@/lib/rte'
 import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
 import { abs, returnPolicyLd, sellerLd, sellerOf, seoTitle } from '@/lib/seller'
@@ -69,6 +70,8 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const specs = lines(p.specs, 2)
   const gallery = String(p.gallery || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean)
   const images = [p.image, ...gallery].filter(Boolean).map((u) => abs(String(u)))
+  // Sửa nhanh đổi ảnh / phân loại / mua kèm → dựng lại khối mua hàng (state bên trong khởi tạo theo dữ liệu lần đầu).
+  const shape = JSON.stringify([p.image, gallery, p.opt1_name, p.opt2_name, variants.map((v) => [v.id, v.opt1, v.opt2, v.image]), [...addonIds], pack.map((x) => x.id)])
   const url = abs(`/san-pham/${p.slug}`)
   const avail = Number(p.preorder) === 1 ? 'https://schema.org/PreOrder' : p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
   // Người bán, đổi trả, phí giao — chỉ cho hàng vật lý (firmware là sản phẩm số).
@@ -87,6 +90,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   }
   return (
     <main id="main" className="pdp-page">
+      <EditTarget res="products" id={Number(p.id)} />
       {/* Google báo lỗi Product thiếu cả giá lẫn đánh giá (hàng affiliate chưa ghi giá) → không khai báo. */}
       {(ld.offers || ld.aggregateRating) && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />}
       <TrackView event="view_item" params={{ currency: 'VND', value: Number(p.price), items: [{ item_id: String(p.id), item_name: String(p.name), item_category: p.category_name || undefined, price: Number(p.price) }] }} />
@@ -100,7 +104,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
         </div>
       </div>
       <section className="tight">
-        <VariantScope p={p} variants={variants}>
+        <VariantScope key={shape} p={p} variants={variants}>
         <div className="wrap pdp">
           <div>
             <ProductGallery p={p} images={[p.image, ...gallery].filter(Boolean)} />

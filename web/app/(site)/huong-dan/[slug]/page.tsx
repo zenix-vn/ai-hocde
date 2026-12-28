@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, type Row } from '@/lib/api'
 import { FlasherScript } from '@/components/Client'
@@ -21,6 +22,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (!p) notFound()
   return (
     <main id="main">
+      <EditTarget res="pages" id={Number(p.id)} />
       {String(p.body).includes('esp-web-install-button') && <FlasherScript />}
       <div dangerouslySetInnerHTML={{ __html: cms(p.body) }} />
       <div className="wrap"><AfterFw /><GroupStrip place="guide" /></div>

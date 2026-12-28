@@ -5,6 +5,7 @@ import Community from '@/components/Community'
 import { sellerOf } from '@/lib/seller'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
 import { resolveIcon, rich } from '@/lib/icons'
@@ -48,6 +49,7 @@ export default async function Build(p: Props) {
   } : null
   return (
     <main id="main" className="kb-page">
+      <EditTarget res="builds" id={Number(b.id)} />
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />}
       <PreviewBar hidden={!Number(b.visible)} />
       <div className="page-head">

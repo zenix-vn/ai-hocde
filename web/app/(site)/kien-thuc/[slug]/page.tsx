@@ -2,6 +2,7 @@ import { plainText } from '@/lib/rte'
 import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
 import { resolveIcon, rich } from '@/lib/icons'
@@ -57,6 +58,7 @@ export default async function Article(p: Props) {
   }
   return (
     <main id="main" className="kb-page">
+      <EditTarget res="articles" id={Number(a.id)} />
       {Number(a.visible) ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} /> : null}
       <PreviewBar hidden={!Number(a.visible)} />
       <div className="page-head">

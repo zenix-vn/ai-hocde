@@ -156,7 +156,7 @@ const splitVals = (s: string) => [...new Set(s.split(/[,;\n]/).map((x) => x.trim
  * Phân loại sản phẩm (biến thể): tối đa 2 nhóm, mỗi tổ hợp có giá, giá gốc, tồn, SKU, ảnh riêng.
  * Lưu cả bộ một lần; server đồng bộ giá thấp nhất + tổng tồn về sản phẩm (gọi onSynced để form chính cập nhật theo).
  */
-export function VariantsPanel({ id, basePrice, onSynced }: { id: number; basePrice: number; onSynced: (row: Record<string, unknown>) => void }) {
+export function VariantsPanel({ id, basePrice, onSynced, onDirty }: { id: number; basePrice: number; onSynced: (row: Record<string, unknown>) => void; onDirty?: (on: boolean) => void }) {
   const { toast, confirm } = useUi()
   const [n1, setN1] = useState('')
   const [n2, setN2] = useState('')
@@ -181,8 +181,9 @@ export function VariantsPanel({ id, basePrice, onSynced }: { id: number; basePri
   }, [id, toast])
   useEffect(load, [load])
 
-  if (digital) return null
   const dirty = saved !== '' && snapV(n1, n2, rows) !== saved
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty])
+  if (digital) return null
   const set = (i: number, k: keyof VRow, val: string | number) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: val } : r)))
 
   // Sinh tổ hợp còn thiếu từ hai ô giá trị (giữ nguyên dòng đã có).

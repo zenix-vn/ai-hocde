@@ -3,6 +3,7 @@ import { RichText } from '@/components/RichText'
 import { affPrice } from '@/lib/text'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
 import { resolveIcon, rich } from '@/lib/icons'
@@ -41,6 +42,7 @@ export default async function Part(p: Props) {
   const hint = priceHint(x)
   return (
     <main id="main" className="kb-page">
+      <EditTarget res="parts" id={Number(x.id)} />
       <PreviewBar hidden={!Number(x.visible)} />
       <div className="page-head">
         <div className="wrap">

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { call } from '@/lib/client-api'
+import { ADMIN_FLAG, setAdminFlag } from '@/lib/admin-flag'
 import { LogoMark } from '../Icon'
 import { Icon, UiProvider } from './ui'
 
@@ -65,7 +66,7 @@ function GoogleG() {
   )
 }
 
-function Login({ opts, err, onDone }: { opts: { google: boolean; password: boolean }; err: string; onDone: () => void }) {
+function Login({ opts, err, onDone, framed }: { opts: { google: boolean; password: boolean }; err: string; onDone: () => void; framed?: boolean }) {
   const [pw, setPw] = useState('')
   const [show, setShow] = useState(false)
   const [msg, setMsg] = useState(err)
@@ -101,7 +102,7 @@ function Login({ opts, err, onDone }: { opts: { google: boolean; password: boole
           <h1>Chào mừng trở lại</h1>
           <p>Đăng nhập để vào trang quản trị.</p>
           {msg && <div className="callout warn" role="alert">{msg}</div>}
-          {opts.google && <a className="adm-gbtn" href="/api/admin/auth/google/start"><GoogleG />Đăng nhập bằng Google</a>}
+          {opts.google && <a className="adm-gbtn" href="/api/admin/auth/google/start" target={framed ? '_blank' : undefined}><GoogleG />Đăng nhập bằng Google</a>}
           {opts.google && opts.password && <div className="adm-or">hoặc dùng mật khẩu</div>}
           {opts.password && (
             <form onSubmit={login} className="adm-form" style={{ display: 'grid', gap: 14 }}>
@@ -129,22 +130,29 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [pendingRv, setPendingRv] = useState(0)
   const [opts, setOpts] = useState<{ google: boolean; password: boolean }>({ google: false, password: true })
   const path = usePathname()
+  const quick = path.startsWith('/admin/sua-nhanh/') // khung trong ngăn kéo “Sửa nhanh” của trang khách: không menu
+  const [seen, setSeen] = useState(false) // đã từng vào được (hết phiên giữa chừng thì giữ nguyên form)
 
   useEffect(() => {
     const e = new URLSearchParams(location.search).get('error')
     if (e) setErr(ERRORS[e] ?? 'Đăng nhập Google không thành công.')
     call<typeof opts>('/api/admin/auth/options').then(setOpts).catch(() => {})
-    call('/api/admin/me', { admin: true }).then(() => setState('in')).catch(() => setState('out'))
-    const out = () => setState('out')
+    const me = () => call('/api/admin/me', { admin: true }).then(() => setState('in')).catch(() => setState('out'))
+    me()
+    const out = () => { setAdminFlag(false); setState('out') }
+    const other = (e: StorageEvent) => { if (e.key === ADMIN_FLAG && e.newValue) me() } // vừa đăng nhập ở tab khác
     window.addEventListener('admin-401', out)
-    return () => window.removeEventListener('admin-401', out)
+    window.addEventListener('storage', other)
+    return () => { window.removeEventListener('admin-401', out); window.removeEventListener('storage', other) }
   }, [])
+  // Báo cho trang khách biết có thể hiện nút “Sửa nhanh” (components/QuickEdit.tsx).
+  useEffect(() => { if (state === 'in') { setAdminFlag(true); setSeen(true) } }, [state])
 
   useEffect(() => { setOpen(false) }, [path])
   useEffect(() => {
-    if (state !== 'in') return
+    if (state !== 'in' || quick) return
     call<{ new_orders: number; pending_reviews?: number }>('/api/admin/dashboard', { admin: true }).then((d) => { setNewOrders(d.new_orders); setPendingRv(d.pending_reviews ?? 0) }).catch(() => {})
-  }, [state, path])
+  }, [state, path, quick])
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
@@ -152,10 +160,17 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   async function logout() {
     await call('/api/admin/logout', { method: 'POST', admin: true }).catch(() => {})
+    setAdminFlag(false)
     setState('out')
   }
 
   if (state === 'loading') return <div className="adm-boot"><span className="adm-spin" role="status" aria-label="Đang tải" /></div>
+  if (quick) return (
+    <UiProvider>
+      {state === 'out' && <Login framed opts={opts} err={err} onDone={() => { setErr(''); setState('in') }} />}
+      {(state === 'in' || seen) && <div hidden={state === 'out'}>{children}</div>}
+    </UiProvider>
+  )
   if (state === 'out') return <Login opts={opts} err={err} onDone={() => { setErr(''); setState('in') }} />
 
   const isOn = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'))
