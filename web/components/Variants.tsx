@@ -8,6 +8,7 @@ import { ShopeeButton } from './Shopee'
 import { shopeeUrl } from '@/lib/shopee'
 import { ProductImage } from './ProductCard'
 import { thumbOf } from '@/lib/img'
+import { openLightbox } from './Lightbox'
 import { Icon } from './Icon'
 
 export interface Variant { id: number; opt1: string; opt2: string; name: string; sku: string; price: number; compare_price: number; stock?: number; in_stock: boolean; image: string }
@@ -62,7 +63,12 @@ export function ProductGallery({ p, images }: { p: Row; images: string[] }) {
           const dx = t.clientX - s.x, dy = t.clientY - s.y
           if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { s.moved = true; go(dx < 0 ? 1 : -1) }
         }}
-        onClick={(e) => { if (touch.current?.moved) { e.preventDefault(); touch.current = null } }}>
+        onClick={(e) => {
+          if (touch.current?.moved) { e.preventDefault(); touch.current = null; return }
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return // mở tab mới như link thường
+          e.preventDefault()
+          openLightbox(all.map((src, i) => ({ src, alt: all.length > 1 ? `${p.name} — ảnh ${i + 1}` : String(p.name) })), idx)
+        }}>
         <ProductImage p={{ ...p, image: cur }} size="lg" />
         {all.length > 1 && <span className="pgal-count m-only" aria-hidden="true">{idx + 1}/{all.length}</span>}
       </a>

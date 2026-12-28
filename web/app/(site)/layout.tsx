@@ -9,6 +9,7 @@ import '../community.css'
 import '../nudge.css'
 import '../foryou.css'
 import '../quickedit.css'
+import '../lightbox.css'
 import { api, getSite, type Row } from '@/lib/api'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
@@ -20,6 +21,7 @@ import { CartToast, MobileTabBar } from '@/components/Mobile'
 import Script from 'next/script'
 import { Suspense } from 'react'
 import EvTracker from '@/components/EvTracker'
+import Lightbox from '@/components/Lightbox'
 import { QuickEditHost } from '@/components/QuickEdit'
 import { InAppLogin, NudgeCard } from '@/components/Nudge'
 import { sellerOf } from '@/lib/seller'
@@ -50,6 +52,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <NudgeCard />
         <InAppLogin />
         <QuickEditHost />
+        <Lightbox />
         <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} desc={siteDesc(s)} categories={categories} seller={seller} />
         {shopOn && site?.promo?.gift && <GiftBox conf={site.promo.gift} />}
         {site?.promo?.popup && <PromoPopup p={site.promo.popup} />}

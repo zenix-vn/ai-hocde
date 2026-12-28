@@ -23,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     <main id="main">
       <EditTarget res="pages" id={Number(p.id)} />
       {String(p.body).includes('esp-web-install-button') && <FlasherScript />}
-      <div dangerouslySetInnerHTML={{ __html: cms(p.body) }} />
+      <div className="cms" dangerouslySetInnerHTML={{ __html: cms(p.body) }} />
     </main>
   )
 }
