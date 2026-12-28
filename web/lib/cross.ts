@@ -167,7 +167,7 @@ export function suggest(g: Graph, ctx: Ctx, opt: { exclude?: number[]; roles?: R
       const own = role !== 'firmware' && fws.size > 0 && F.size > 0
       score = own ? 0 : 40
       const bn = boardName(g, bHit)
-      reason = role === 'firmware' ? `Chạy trên ${bn}` : role === 'kit' ? `Trọn bộ, gồm mạch ${bn}` : role === 'device' ? `Dùng ngay · mạch ${bn}` : role === 'board' ? `Mạch ${bn}` : `Vừa ${bn}`
+      reason = role === 'firmware' ? `Chạy trên ${bn}` : role === 'kit' ? (/^$|không màn/i.test(String(g.boardById.get(bHit)?.display ?? '')) ? 'Trọn bộ, gồm mạch' : 'Trọn bộ, gồm mạch và màn hình') : role === 'device' ? `Dùng ngay · mạch ${bn}` : role === 'board' ? `Mạch ${bn}` : `Vừa ${bn}`
     }
     if (score <= 0) continue
     if (role === 'kit') score += 6
