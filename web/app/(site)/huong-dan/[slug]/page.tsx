@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { api, type Row } from '@/lib/api'
 import { FlasherScript } from '@/components/Client'
+import { AfterFw, GroupStrip } from '@/components/Nudge'
 import { cms } from '@/lib/icons'
 import { seoTitle } from '@/lib/seller'
 
@@ -22,6 +23,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     <main id="main">
       {String(p.body).includes('esp-web-install-button') && <FlasherScript />}
       <div dangerouslySetInnerHTML={{ __html: cms(p.body) }} />
+      <div className="wrap"><AfterFw /><GroupStrip place="guide" /></div>
     </main>
   )
 }

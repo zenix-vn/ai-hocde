@@ -6,6 +6,7 @@ import { FlasherScript } from './Client'
 import { safeUrl } from '@/lib/text'
 import { rich, splitLabel } from '@/lib/icons'
 import { Icon } from './Icon'
+import { AfterFw } from './Nudge'
 import '@/app/shop.css'
 
 export interface Deliver {
@@ -89,6 +90,7 @@ export default function FwDelivery({ d }: { d: Deliver }) {
           {d.checksums && <p className="sum" style={{ whiteSpace: 'pre-line' }}>{d.checksums}</p>}
         </details>
       )}
+      <AfterFw id={d.id} />
     </div>
   )
 }

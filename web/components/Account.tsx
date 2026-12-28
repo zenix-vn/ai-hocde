@@ -139,7 +139,7 @@ export default function Account() {
           <button role="tab" type="button" aria-selected={tab === 'ship'} onClick={() => pick('ship')}><Icon name="truck" /> Giao hàng</button>
           <button role="tab" type="button" aria-selected={tab === 'devices'} onClick={() => pick('devices')}><Icon name="robot" /> Thiết bị</button>
         </div>
-        {tab === 'devices' ? <Devices enabled={me.devices} /> : tab === 'notices' ? <Notices onSeen={seen} /> : tab === 'ship' ? <Ship /> : <Orders />}
+        {tab === 'devices' ? <Devices enabled={me.devices} /> : tab === 'notices' ? <><Notices onSeen={seen} /><Follows /></> : tab === 'ship' ? <Ship /> : <Orders />}
       </div></section>
     </main>
   )
@@ -167,6 +167,7 @@ function SignIn({ google, err }: { google: boolean; err: string }) {
           <li><Icon name="calendar" /><div><b>Gói cước &amp; lượt dùng</b><span>Biết còn bao nhiêu lượt hôm nay, gói hết hạn khi nào.</span></div></li>
           <li><Icon name="mic" /><div><b>Lịch sử hội thoại</b><span>Xem lại thiết bị đã nghe và trả lời gì.</span></div></li>
           <li><Icon name="download" /><div><b>Đơn hàng &amp; firmware</b><span>Tải lại firmware đã mua bất cứ lúc nào.</span></div></li>
+          <li><Icon name="bell" /><div><b>Báo bản mới</b><span>Theo dõi firmware bạn dùng, có bản mới là thấy thông báo.</span></div></li>
         </ul>
       </div></section>
     </main>
@@ -528,7 +529,7 @@ const when = (iso: string) => {
   const d = new Date(iso)
   return isNaN(+d) ? '' : ago(Math.floor(+d / 1000))
 }
-const NOTICE_ICON: Record<string, string> = { deposit_paid: 'check-circle', deposit_missing: 'alert', status_shipping: 'truck', status_done: 'check-circle', status_cancelled: 'close', review_reply: 'chat' }
+const NOTICE_ICON: Record<string, string> = { deposit_paid: 'check-circle', deposit_missing: 'alert', status_shipping: 'truck', status_done: 'check-circle', status_cancelled: 'close', review_reply: 'chat', fw_update: 'bolt' }
 
 function Notices({ onSeen }: { onSeen: () => void }) {
   const [list, setList] = useState<Notice[] | null>(null)
@@ -547,7 +548,7 @@ function Notices({ onSeen }: { onSeen: () => void }) {
   if (!list.length) return (
     <div className="card empty dev-empty">
       <Icon name="bell" size={40} />
-      <p><b>Chưa có thông báo nào.</b><br />Khi cửa hàng xác nhận tiền cọc, xác nhận đơn hay gửi hàng, bạn sẽ thấy ở đây.</p>
+      <p><b>Chưa có thông báo nào.</b><br />Khi cửa hàng xác nhận tiền cọc, xác nhận đơn, gửi hàng, hoặc firmware bạn theo dõi có bản mới, bạn sẽ thấy ở đây.</p>
     </div>
   )
   return (
@@ -556,7 +557,7 @@ function Notices({ onSeen }: { onSeen: () => void }) {
         <li key={n.id} className={`card ntf k-${n.kind}${n.read_at ? '' : ' unread'}`}>
           <span className="ntf-ico"><Icon name={NOTICE_ICON[n.kind] ?? 'bell'} /></span>
           <div className="ntf-main">
-            {n.link && n.kind === 'review_reply' ? <Link className="ntf-link" href={n.link}><b>{n.title}</b></Link> : <b>{n.title}</b>}
+            {n.link && (n.kind === 'review_reply' || n.kind === 'fw_update') ? <Link className="ntf-link" href={n.link}><b>{n.title}</b></Link> : <b>{n.title}</b>}
             {n.body && <p>{n.body}</p>}
             <span className="muted small">{when(n.created_at)}{n.code && <> · đơn <span className="mono">{n.code}</span></>}</span>
           </div>
@@ -564,6 +565,34 @@ function Notices({ onSeen }: { onSeen: () => void }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Firmware đang theo dõi (bật ở trang mạch sau khi nạp/tải); bỏ theo dõi tại đây. */
+function Follows() {
+  const [list, setList] = useState<{ id: number; name: string; version: string; slug: string; board: string; board_name: string }[]>([])
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    call<{ items: typeof list | null }>('/api/account/follows').then((r) => setList(r.items ?? [])).catch((e) => setErr((e as Error).message))
+  }, [])
+  async function off(id: number) {
+    try { await call('/api/account/follows', { method: 'POST', headers: W, json: { firmware_id: id, on: false } }); setList((l) => l.filter((f) => f.id !== id)) }
+    catch (e) { setErr((e as Error).message) }
+  }
+  if (!list.length && !err) return null
+  return (
+    <div className="card" style={{ marginTop: 18 }}>
+      <h3>Firmware đang theo dõi</h3>
+      {err && <div className="callout warn" role="alert">{err}</div>}
+      <table><tbody>
+        {list.map((f) => (
+          <tr key={f.id}>
+            <td><Link href={`/mach/${f.board}?fw=${f.slug}`}>{f.name}</Link><br /><span className="muted small">{f.board_name}{f.version && ` · v${f.version}`}</span></td>
+            <td style={{ textAlign: 'right' }}><button type="button" className="btn btn-ghost btn-sm" onClick={() => off(f.id)}>Bỏ theo dõi</button></td>
+          </tr>
+        ))}
+      </tbody></table>
+    </div>
   )
 }
 

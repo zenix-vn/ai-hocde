@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { ev } from '@/lib/ev'
+import { FW_EVENT, type FwEvent } from './Nudge'
 
 /*
  * Theo dõi chung cho phần site khách: lượt xem trang (mỗi lần đổi trang), bấm vào phần tử có data-ev
@@ -10,6 +11,31 @@ import { ev } from '@/lib/ev'
  *   <a data-ev="download" data-ev-t="firmware" data-ev-id="12" data-ev-l="bin">
  */
 let lastFlash: { t: string; id: number } | null = null
+
+const tellFw = (d: FwEvent) => window.dispatchEvent(new CustomEvent<FwEvent>(FW_EVENT, { detail: d }))
+
+type FlashDialog = HTMLElement & { _installState?: { state?: string; message?: string } }
+
+/**
+ * Theo dõi một hộp thoại nạp. esp-web-tools (bản tự host 10.5.2) không phát sự kiện tiến trình ra ngoài, chỉ giữ ở
+ * thuộc tính _installState → đọc định kỳ tới khi hộp thoại đóng. Nâng cấp thư viện thì kiểm tra lại tên thuộc tính này.
+ */
+function watchFlash(dlg: FlashDialog) {
+  const target = lastFlash
+  lastFlash = null
+  let last = '' // kết quả của lượt nạp gần nhất trong hộp thoại
+  const t = setInterval(() => {
+    const st = dlg._installState
+    const s = st?.state ?? ''
+    if (s === 'finished' && last !== 'ok') { last = 'ok'; ev('flash_ok', { ...target }) }
+    else if (s === 'error' && last !== 'err') { last = 'err'; ev('flash_err', { ...target, l: String(st?.message ?? '').slice(0, 100) }) }
+    else if (s && s !== 'finished' && s !== 'error') last = '' // nạp lại
+    if (!dlg.isConnected) {
+      clearInterval(t)
+      if (last) tellFw({ s: last as 'ok' | 'err', id: target?.id })
+    }
+  }, 250)
+}
 
 export default function EvTracker() {
   const path = usePathname()
@@ -29,17 +55,15 @@ export default function EvTracker() {
       const id = Number(el.dataset.evId) || undefined
       if (k === 'flash' && t && id) lastFlash = { t, id }
       ev(k, { t, id, l: el.dataset.evL || undefined })
-    }
-    // esp-web-tools phát "state-changed" trên hộp thoại nạp (không nổi bọt) → bắt ở pha capture
-    const onState = (e: Event) => {
-      const s = (e as CustomEvent<{ state?: string; message?: string }>).detail?.state
-      if (!lastFlash || (s !== 'finished' && s !== 'error')) return
-      ev(s === 'finished' ? 'flash_ok' : 'flash_err', { ...lastFlash, l: s === 'error' ? String((e as CustomEvent<{ message?: string }>).detail?.message ?? '').slice(0, 100) : undefined })
-      if (s === 'finished') lastFlash = null
+      if (k === 'download' && t === 'firmware') tellFw({ s: 'download', id })
     }
     document.addEventListener('click', onClick, true)
-    document.addEventListener('state-changed', onState, true)
-    return () => { document.removeEventListener('click', onClick, true); document.removeEventListener('state-changed', onState, true) }
+    // hộp thoại nạp được gắn thẳng vào <body>
+    const mo = new MutationObserver((ms) => {
+      for (const m of ms) for (const el of m.addedNodes) if ((el as Element).localName === 'ewt-install-dialog') watchFlash(el as FlashDialog)
+    })
+    mo.observe(document.body, { childList: true })
+    return () => { document.removeEventListener('click', onClick, true); mo.disconnect() }
   }, [])
   return null
 }

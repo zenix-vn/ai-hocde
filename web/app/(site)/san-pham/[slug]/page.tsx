@@ -21,6 +21,7 @@ import { ProductGallery, VariantBuy, VariantScope, type Variant } from '@/compon
 import { CrossPanel, FirmwareList, RelatedGroups } from '@/components/Cross'
 import { bundle, byRole, firmwaresFor, loadGraph, roleOf, slim, suggest } from '@/lib/cross'
 import Reviews from '@/components/Reviews'
+import { GroupStrip } from '@/components/Nudge'
 import { ExpandMobile } from '@/components/Mobile'
 
 const OG_DEFAULT = '/og-default.png'
@@ -163,6 +164,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
                 <div className="grid g4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div></>
             )}
         </div>
+        <div className="wrap"><GroupStrip place="product" /></div>
       </section>
     </main>
   )

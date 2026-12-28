@@ -4,6 +4,7 @@ import { dateVN, formatVnd, lines, priceLabel, safeUrl } from '@/lib/text'
 import { rich, resolveIcon, splitLabel } from '@/lib/icons'
 import { SerialStatus } from './Client'
 import { Icon } from './Icon'
+import { AfterFw } from './Nudge'
 import Link from 'next/link'
 import { AddToCart } from './Cart'
 import '@/app/shop.css'
@@ -64,6 +65,7 @@ export function FwBuyBox({ f }: { f: Row }) {
           })}
         </div>
       )}
+      <AfterFw id={Number(f.id)} />
     </div>
   )
 }

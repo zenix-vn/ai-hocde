@@ -18,14 +18,15 @@ type Row = Record<string, string | number>
 interface Data {
   days: number; kpi: Record<string, number>; prev: Record<string, number>; daily: Day[]; funnel: Record<string, number>
   products: Row[]; firmwares: Row[]; boards: Row[]; builds: Row[]; articles: Row[]
-  searches: Row[]; zero_searches: Row[]; ai_goals: Row[]; sources: Row[]; devices: Row[]; pages: Row[]; tracking_since: number
+  searches: Row[]; zero_searches: Row[]; ai_goals: Row[]; sources: Row[]; devices: Row[]; pages: Row[]; nudges?: Row[] | null; tracking_since: number
 }
 
 const RANGES = [7, 30, 90, 365]
 const TABS = [
   ['products', 'Sản phẩm'], ['firmwares', 'Firmware'], ['boards', 'Mạch'], ['builds', 'Công thức build'],
-  ['articles', 'Bài viết'], ['search', 'Tìm kiếm'], ['sources', 'Nguồn & thiết bị'],
+  ['articles', 'Bài viết'], ['search', 'Tìm kiếm'], ['sources', 'Nguồn & thiết bị'], ['nudges', 'Lời mời'],
 ] as const
+const PLACE: Record<string, string> = { order: 'Trang đơn hàng', flash_ok: 'Sau khi nạp xong', flash_err: 'Sau khi nạp lỗi', download: 'Sau khi tải file', board: 'Cuối trang mạch', guide: 'Cuối trang hướng dẫn', product: 'Cuối trang sản phẩm', card: 'Thẻ cho khách quay lại' }
 const DEV: Record<string, string> = { desktop: 'Máy tính', mobile: 'Điện thoại', tablet: 'Máy tính bảng' }
 
 const n = (v: unknown) => Number(v) || 0
@@ -185,6 +186,15 @@ export default function Insights() {
               <Table empty="Không có — mọi lượt tìm đều có kết quả." head={['Từ khoá', 'Lượt tìm']}
                 rows={d.zero_searches.map((r) => [String(r.q), fmt(n(r.n))])} /></div>
           </div>}
+
+          {tab === 'nudges' && <>
+            <p className="muted small">Mỗi số là số khách khác nhau. Đăng ký được tính cho lời mời khách bấm gần nhất trong 30 phút trước khi đăng ký.</p>
+            <Table empty="Chưa có lời mời nào được xem trong khoảng này." head={['Vị trí', 'Mời', 'Khách thấy', 'Bấm', 'Tỷ lệ bấm', 'Tắt', 'Đăng ký mới']}
+              rows={(d.nudges ?? []).map((r) => {
+                const [place, kind] = String(r.label).split('|')
+                return [PLACE[place] ?? place, kind === 'account' ? 'Đăng nhập' : 'Nhóm Facebook', fmt(n(r.views)), <b key="c">{fmt(n(r.clicks))}</b>, pct(n(r.clicks), n(r.views)), fmt(n(r.closes)), kind === 'account' ? fmt(n(r.signups)) : '—']
+              })} />
+          </>}
 
           {tab === 'sources' && <div className="in-two">
             <div><h3 className="in-h3">Nguồn truy cập</h3>

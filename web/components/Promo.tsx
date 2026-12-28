@@ -28,7 +28,7 @@ const HIDE_KEY = 'aihd_gift_hide'     // sessionStorage: khách bấm × ẩn h�
 const DAY = 86400000
 
 const browsing = (p: string) => p === '/cua-hang' || p.startsWith('/san-pham/') || p === '/tim-kiem'
-const noPromo = (p: string) => /^\/(gio-hang|thanh-toan|don-hang|tai-khoan|tra-cuu-don-hang)/.test(p)
+export const noPromo = (p: string) => /^\/(gio-hang|thanh-toan|don-hang|tai-khoan|tra-cuu-don-hang)/.test(p)
 
 function untilText(iso: string) {
   const d = new Date(iso)
@@ -38,7 +38,7 @@ function untilText(iso: string) {
 }
 
 /** Hộp thoại dùng <dialog> gốc: Esc/bấm nền để đóng, giữ focus bên trong. */
-function Modal({ open, onClose, label, className, children }: { open: boolean; onClose: () => void; label: string; className?: string; children: React.ReactNode }) {
+export function Modal({ open, onClose, label, className, children }: { open: boolean; onClose: () => void; label: string; className?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current

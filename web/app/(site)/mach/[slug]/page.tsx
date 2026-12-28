@@ -15,6 +15,7 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import BoardArt from '@/components/BoardArt'
 import HashToFw from '@/components/HashToFw'
+import { GroupStrip } from '@/components/Nudge'
 import { CrossPanel, RelatedGroups } from '@/components/Cross'
 import { byRole, loadGraph, slim, suggest } from '@/lib/cross'
 import '../../../board.css'
@@ -153,6 +154,7 @@ export default async function Board({ params, searchParams }: Props) {
         </section>
       )}
 
+      <div className="wrap"><GroupStrip place="board" /></div>
     </main>
   )
 }
