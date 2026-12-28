@@ -147,3 +147,25 @@ apply('install-button.js', [
     ('str', 'i.innerText="Connect"', 'i.innerText="Kết nối"', 1),
     ('str', 'alert(`Error: ${e.message}`)', 'alert(`Lỗi: ${e.message}`)', 1),
 ])
+
+# ── mở lõi nạp cho trình nạp riêng của site (web/lib/flasher.ts) ──
+# Tên lớp đã bị rút gọn nên dò theo chỗ dùng trong hàm nạp gốc, không ghi cứng.
+def expose(fname):
+    p = D / fname
+    s = p.read_text(encoding='utf-8')
+    if ' as ESPLoader' in s:
+        print('BỎ QUA (đã mở lõi nạp)', fname); return
+    def one(pat):
+        m = set(re.findall(pat, s))
+        if len(m) != 1:
+            sys.exit(f'{fname}: /{pat}/ khớp {m or "0 lần"} (mong 1)')
+        return m.pop()
+    names = f'{one(r"l=new ([\w$]+)\(e\),d=e\.getInfo\(\)")} as Transport,' \
+            f'{one(r"h=new ([\w$]+)\({transport:l")} as ESPLoader,{one(r"await ([\w$]+)\(l,h\)")} as resetBoard'
+    old = ' as EwtInstallDialog}'
+    if s.count(old) != 1:
+        sys.exit(f'{fname}: không thấy dòng export')
+    p.write_text(s.replace(old, f' as EwtInstallDialog,{names}}}'), encoding='utf-8')
+    print('OK', fname, names)
+
+expose('install-dialog-ChRWE6GU.js')

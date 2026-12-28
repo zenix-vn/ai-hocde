@@ -3,6 +3,8 @@ import type { Row } from '@/lib/api'
 import { dateVN, formatVnd, lines, priceLabel, safeUrl } from '@/lib/text'
 import { rich, resolveIcon, splitLabel } from '@/lib/icons'
 import { SerialStatus } from './Client'
+import { OpenInChrome } from './Flasher'
+import { FlashNote, FlashSteps } from './FlashText'
 import { Icon } from './Icon'
 import { AfterFw } from './Nudge'
 import Link from 'next/link'
@@ -19,7 +21,7 @@ export function SerialBox() {
     <div className="card flash-box">
       <div>
         <SerialStatus />
-        <div className="note">Nạp trên web cần Chrome, Edge hoặc Opera trên máy tính. Safari, Firefox và điện thoại chưa hỗ trợ Web Serial — khi đó hãy tải file và nạp bằng công cụ.</div>
+        <div className="note">Nạp được bằng <b>Chrome</b> trên máy tính và điện thoại Android (máy tính dùng Edge, Opera cũng được). iPhone, Safari và Firefox chưa nạp được: hãy tải file và nạp bằng công cụ.</div>
       </div>
       <Link className="btn btn-ghost" href="/huong-dan/nap-firmware"><Icon name="book" /> Hướng dẫn cho người mới</Link>
     </div>
@@ -36,15 +38,12 @@ export function FwBuyBox({ f }: { f: Row }) {
         <section className="flash-panel" aria-label="Nạp firmware trên trình duyệt">
           <div className="flash-head"><span className="flash-ico"><Icon name="bolt" /></span>
             <div><b>Nạp ngay trên trình duyệt</b><small>Không cần tải file hay cài phần mềm</small></div></div>
-          <ol className="flash-steps">
-            <li>Cắm mạch vào máy tính bằng cáp USB <b>có truyền dữ liệu</b>.</li>
-            <li>Bấm <b>“Kết nối &amp; nạp ngay”</b>, chọn cổng của mạch (<code>USB</code>, <code>COM</code> hoặc <code>ttyACM</code>).</li>
-            <li>Đợi thanh tiến trình chạy hết. <b>Không rút cáp</b> khi đang nạp.</li>
-          </ol>
+          <FlashSteps />
           <esp-web-install-button manifest={safeUrl(f.manifest)}>
             <button slot="activate" className="btn btn-primary btn-lg btn-block" data-ev="flash" data-ev-t="firmware" data-ev-id={f.id}><Icon name="bolt" /> Kết nối &amp; nạp ngay</button>
-            <div slot="unsupported" className="callout warn">Trình duyệt này chưa nạp được. Hãy mở trang bằng <b>Chrome, Edge hoặc Opera trên máy tính</b>, hoặc tải file bên dưới.</div>
+            <div slot="unsupported" className="callout warn"><OpenInChrome /></div>
             <div slot="not-allowed" className="callout warn">Cần mở trang bằng HTTPS để nạp.</div>
+            <FlashNote warning={f.warning} note={f.erase_note} />
           </esp-web-install-button>
           {f.erase_note && <p className="note" dangerouslySetInnerHTML={{ __html: rich(f.erase_note) }} />}
         </section>

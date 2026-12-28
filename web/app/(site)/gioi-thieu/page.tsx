@@ -39,7 +39,7 @@ export default async function About() {
 
           <h2 id="lam-duoc-gi">Bạn làm được gì ở đây</h2>
           <ul>
-            <li><Link href="/firmware">Nạp firmware ESP32</Link> không cần cài phần mềm, dùng Chrome, Edge hoặc Opera trên máy tính.</li>
+            <li><Link href="/firmware">Nạp firmware ESP32</Link> không cần cài phần mềm, dùng Chrome trên máy tính hoặc điện thoại Android.</li>
             <li><Link href="/kien-thuc">Học về mạch, màn hình, cảm biến, âm thanh, nguồn</Link> qua các bài viết cho người mới.</li>
             <li><Link href="/tu-build">Làm theo công thức build</Link> như đồng hồ để bàn, trạm thời tiết mini, trợ lý AI XiaoZhi.</li>
           </ul>

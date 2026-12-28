@@ -980,4 +980,4 @@
           height: calc(var(--ewt-vv-height, 100dvh) - 112px);
         }
       }
-    `],e([g()],ln.prototype,"_client",void 0),e([g()],ln.prototype,"_state",void 0),e([g()],ln.prototype,"_installErase",void 0),e([g()],ln.prototype,"_installConfirmed",void 0),e([g()],ln.prototype,"_installState",void 0),e([g()],ln.prototype,"_provisionForce",void 0),e([g()],ln.prototype,"_error",void 0),e([g()],ln.prototype,"_busy",void 0),e([g()],ln.prototype,"_ssids",void 0),e([g()],ln.prototype,"_selectedSsid",void 0),customElements.define("ewt-install-dialog",ln);export{ln as EwtInstallDialog};
+    `],e([g()],ln.prototype,"_client",void 0),e([g()],ln.prototype,"_state",void 0),e([g()],ln.prototype,"_installErase",void 0),e([g()],ln.prototype,"_installConfirmed",void 0),e([g()],ln.prototype,"_installState",void 0),e([g()],ln.prototype,"_provisionForce",void 0),e([g()],ln.prototype,"_error",void 0),e([g()],ln.prototype,"_busy",void 0),e([g()],ln.prototype,"_ssids",void 0),e([g()],ln.prototype,"_selectedSsid",void 0),customElements.define("ewt-install-dialog",ln);export{ln as EwtInstallDialog,Zs as Transport,ra as ESPLoader,rn as resetBoard};

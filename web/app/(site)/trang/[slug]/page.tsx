@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, type Row } from '@/lib/api'
-import { FlasherScript } from '@/components/Client'
+import { FlasherScript } from '@/components/Flasher'
 import { cms } from '@/lib/icons'
 import { seoTitle } from '@/lib/seller'
 

@@ -7,7 +7,7 @@ import '../../board.css'
 
 export const metadata = {
   title: 'Tải & nạp firmware ESP32 theo mạch',
-  description: 'Tìm firmware ESP32 theo mạch và màn hình, nạp ngay trên Chrome/Edge — không cần cài phần mềm.',
+  description: 'Tìm firmware ESP32 theo mạch và màn hình, nạp ngay bằng Chrome trên máy tính hoặc điện thoại Android, không cần cài phần mềm.',
 }
 
 /** Chỉ gửi xuống trình duyệt những trường cần cho thẻ và tìm kiếm. */
