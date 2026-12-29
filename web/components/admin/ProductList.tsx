@@ -12,16 +12,16 @@ import { Empty, Icon } from './ui'
  * lọc nhanh theo trạng thái + danh mục, chuyển Lưới (xem ảnh) / Danh sách (gọn, nhiều dòng).
  */
 
-type Row = Record<string, unknown>
+export type Row = Record<string, unknown>
 type View = 'grid' | 'list'
 type Filter = 'all' | 'on' | 'off' | 'out' | 'low' | 'pre'
 
 const VIEW_KEY = 'aihd_adm_pview'
-const n = (v: unknown) => Number(v) || 0
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
+export const n = (v: unknown) => Number(v) || 0
+export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
 
 /** Tồn kho hiển thị: sản phẩm số / đặt trước / không theo dõi / số lượng (cộng cả phân loại). */
-function stockOf(r: Row): { label: string; tone: 'ok' | 'low' | 'out' | 'mute' | 'pre'; qty: number | null } {
+export function stockOf(r: Row): { label: string; tone: 'ok' | 'low' | 'out' | 'mute' | 'pre'; qty: number | null } {
   if (n(r.firmware_id) > 0) return { label: 'Sản phẩm số', tone: 'mute', qty: null }
   if (n(r.preorder)) return { label: n(r.deposit) ? `Đặt trước · cọc ${formatVnd(n(r.deposit))}` : 'Hàng đặt trước', tone: 'pre', qty: null }
   if (!n(r.track_stock)) return { label: 'Không giới hạn', tone: 'mute', qty: null }
@@ -30,7 +30,7 @@ function stockOf(r: Row): { label: string; tone: 'ok' | 'low' | 'out' | 'mute' |
   return { label: `Còn ${q}`, tone: q <= 5 ? 'low' : 'ok', qty: q }
 }
 
-function Price({ r }: { r: Row }) {
+export function Price({ r }: { r: Row }) {
   const vc = n(r.variant_count)
   const lo = vc ? n(r.v_min) : n(r.price)
   const hi = vc ? n(r.v_max) : lo
@@ -44,11 +44,11 @@ function Price({ r }: { r: Row }) {
   )
 }
 
-function Thumb({ r, big }: { r: Row; big?: boolean }) {
+export function Thumb({ r, big }: { r: Row; big?: boolean }) {
   const img = String(r.image || '')
   if (img) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className="pl-img" src={big ? img : thumbOf(img)} alt="" loading="lazy" />
+    return <img className="pl-img" src={big ? img : thumbOf(img)} alt="" loading="lazy" draggable={false} />
   }
   return <span className="pl-img ph" aria-hidden="true"><SiteIcon name={String(r.icon || 'box')} size={big ? 56 : 28} /></span>
 }

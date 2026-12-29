@@ -8,6 +8,7 @@ import { formatVnd } from '@/lib/text'
 import { Flash } from '@/components/admin/Shell'
 import { Empty, Icon, Skeleton, useUi } from '@/components/admin/ui'
 import ProductList from '@/components/admin/ProductList'
+import FeaturedList from '@/components/admin/FeaturedList'
 
 interface Schema { key: string; title: string; one: string; list: { name: string; label: string }[] }
 type Row = Record<string, unknown>
@@ -20,6 +21,12 @@ export default function List() {
   const [labels, setLabels] = useState<Record<string, Record<string, string>>>({})
   const [err, setErr] = useState('')
   const [q, setQ] = useState('')
+  const [tab, setTab] = useState<'all' | 'noi-bat'>('all') // chỉ dùng ở Sản phẩm; nhớ trong địa chỉ (?tab=noi-bat)
+  useEffect(() => { setTab(res === 'products' && new URLSearchParams(location.search).get('tab') === 'noi-bat' ? 'noi-bat' : 'all') }, [res])
+  const pickTab = (t: 'all' | 'noi-bat') => {
+    setTab(t)
+    window.history.replaceState(null, '', t === 'all' ? location.pathname : `${location.pathname}?tab=${t}`)
+  }
 
   const load = useCallback(() => {
     setErr('')
@@ -78,7 +85,20 @@ export default function List() {
         <Link className="btn btn-primary" href={`/admin/${res}/new`}><Icon n="plus" />Thêm {schema.one}</Link>
       </div>
       {err && <Flash kind="warn">{err}</Flash>}
-      {res === 'products' ? <ProductList rows={rows} labels={labels} onDelete={del} /> : <>
+      {res === 'products' ? <>
+        <div className="pl-tabs" role="tablist" aria-label="Sản phẩm">
+          <button type="button" role="tab" aria-selected={tab === 'all'} onClick={() => pickTab('all')}><Icon n="box" />Tất cả sản phẩm</button>
+          <button type="button" role="tab" aria-selected={tab === 'noi-bat'} onClick={() => pickTab('noi-bat')}><Icon n="star" />Nổi bật <span>{rows.filter((r) => Number(r.featured)).length}</span></button>
+        </div>
+        {/* Giữ cả hai tab để không mất bộ lọc và thứ tự đang xếp dở khi chuyển qua lại. */}
+        <div role="tabpanel" hidden={tab !== 'all'}><ProductList rows={rows} labels={labels} onDelete={del} /></div>
+        <div role="tabpanel" hidden={tab !== 'noi-bat'}>
+          <FeaturedList rows={rows} onReload={load} onSaved={(ids) => setRows((p) => p && p.map((r) => {
+            const k = ids.indexOf(Number(r.id)) + 1
+            return { ...r, featured: k ? 1 : 0, featured_pos: k }
+          }))} />
+        </div>
+      </> : <>
       {rows.length > 6 && (
         <div className="shop-bar">
           <input className="search" type="search" placeholder={`Tìm trong ${schema.title.toLowerCase()}…`} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm kiếm" />

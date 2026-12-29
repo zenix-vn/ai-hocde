@@ -783,6 +783,39 @@
   .adm .pl-bar .pl-cat { flex: 1; }
 }
 
+/* tab Tất cả / Nổi bật; lưới xếp thứ tự trang chủ */
+.adm .pl-tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--a-line2); }
+.adm .pl-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--a-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.adm .pl-tabs button:hover { color: var(--a-text); }
+.adm .pl-tabs button[aria-selected=true] { color: var(--a-text); border-bottom-color: var(--a-brand); }
+.adm .pl-tabs button span { font-size: .76rem; padding: 0 7px; border-radius: 999px; background: var(--a-panel2); }
+.adm .ft-bar { position: sticky; top: 60px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; margin-bottom: 6px; background: var(--a-bg); }
+.adm .ft-bar p { flex: 1 1 320px; margin: 0; color: var(--a-muted); font-size: .9rem; }
+.adm .ft-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; }
+.adm .ft-card { cursor: grab; }
+.adm .ft-card:hover { transform: none; }
+.adm .ft-card .pl-media .pl-img { position: absolute; inset: 0; } /* ảnh dọc không kéo cao thẻ */
+.adm .ft-card.drag { opacity: .45; border: 1px dashed var(--a-brand); }
+.adm .ft-no { position: absolute; top: 8px; left: 8px; min-width: 30px; height: 30px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px; background: var(--a-brand); color: #06222b; font-weight: 800; }
+.adm .ft-act { display: flex; gap: 6px; padding-top: 6px; }
+.adm .ft-act .btn { padding-left: 10px; padding-right: 10px; justify-content: center; }
+.adm .ft-act select { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--a-line2); border-radius: 8px; background: var(--a-panel2); color: var(--a-text); font: inherit; font-size: .88rem; }
+.adm .ft-add h2 { margin: 0 0 12px; font-size: 1.05rem; }
+.adm .ft-add ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px 20px; margin: 12px 0 0; padding: 0; list-style: none; }
+.adm .ft-add li { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.adm .ft-add li > .pl-img { width: 52px; height: 52px; flex: none; border-radius: 8px; object-fit: contain; background: #fff; }
+.adm .ft-add li > .pl-img.ph { background: var(--a-panel2); }
+.adm .ft-name { flex: 1; min-width: 0; }
+.adm .ft-name b { display: block; font-size: .9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .adm .ft-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .adm .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .adm .ft-act { flex-wrap: wrap; gap: 4px; }
+  .adm .ft-act select { flex: 1 1 100%; order: -1; }
+  .adm .ft-act .btn { flex: 1; }
+  .adm .ft-add ul { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ───────── Xuất sang Shopee ───────── */
 .adm .sp { display: grid; gap: 16px; padding-bottom: 80px; }
 .adm .sp .adm-head { margin-bottom: 0; }

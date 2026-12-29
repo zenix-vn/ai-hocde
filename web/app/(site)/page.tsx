@@ -16,6 +16,7 @@ import Discover from '@/components/Discover'
 import ForYou from '@/components/ForYou'
 import { discoverPool } from '@/lib/discover'
 import '../home.css'
+import { homeShelf } from '@/lib/shelf'
 
 const STEPS = [
   { icon: 'usb', t: 'Cắm cáp USB', d: 'Dùng cáp USB có truyền dữ liệu (không phải cáp chỉ sạc) nối mạch với máy tính hoặc điện thoại (Android, iPhone cổng USB-C).' },
@@ -50,10 +51,7 @@ export default async function Home() {
   ])
   const s = site?.settings ?? {}
   const { boards = [], latest = [] } = home ?? {}
-  // Kệ hàng trang chủ: sản phẩm "nổi bật" lên trước, còn hàng trước hết hàng, tối đa 8.
-  const products = [...(shop?.products ?? [])]
-    .sort((a, b) => (b.featured - a.featured) || (b.in_stock - a.in_stock))
-    .slice(0, 8)
+  const products = homeShelf(shop?.products ?? [])
   const categories = cats?.categories ?? []
   const videos = lines(s.home_videos, 3)
   const faq = (s.home_faq ?? '').split(/\r?\n\s*\r?\n/).map((x) => x.trim()).filter(Boolean)
