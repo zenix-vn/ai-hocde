@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { call } from '@/lib/client-api'
+import { ApiError, call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
-import { STATUS_LABEL } from '@/lib/status'
+import { nextStatus, STATUS_LABEL } from '@/lib/status'
 import { orderFull, orderSummary, type OrderItem } from '@/lib/order-items'
 import { Flash } from '@/components/admin/Shell'
 import { Pager } from '@/components/admin/Pager'
@@ -33,6 +33,8 @@ export default function Orders() {
   const [err, setErr] = useState('')
   const [sel, setSel] = useState<Set<number>>(new Set())
   const [busy, setBusy] = useState(false)
+  const [moving, setMoving] = useState<Set<number>>(new Set())
+  const inFlight = useRef(new Set<number>()) // chặn bấm đúp trước khi nút kịp khoá
   const [report, setReport] = useState<SpxReport | null>(null)
   const { toast, confirm } = useUi()
 
@@ -78,6 +80,21 @@ export default function Orders() {
   const toggleAll = () => setSel(allOn ? new Set() : new Set(pickable.map((o) => o.id)))
   const ids = visible.filter((o) => sel.has(o.id)).map((o) => o.id)
 
+  // Chuyển đơn sang bước kế tiếp. Dòng ở nguyên chỗ (kể cả khi không còn khớp tab) để bấm liền tay không trúng nhầm đơn khác.
+  async function advance(o: O, to: string) {
+    if (inFlight.current.has(o.id)) return
+    inFlight.current.add(o.id)
+    setMoving((s) => new Set(s).add(o.id))
+    try {
+      await call(`/api/admin/orders/${o.id}`, { method: 'PATCH', json: { status: to, from_status: o.status }, admin: true })
+      setRows((l) => l && l.map((x) => (x.id === o.id ? { ...x, status: to } : x)))
+      toast('ok', `${o.code}: đã chuyển sang “${STATUS_LABEL[to]}”.`)
+      window.dispatchEvent(new Event('aihd-orders'))
+    } catch (e) {
+      toast('warn', (e as Error).message)
+      if (e instanceof ApiError && e.status === 409) load()
+    } finally { inFlight.current.delete(o.id); setMoving((s) => { const n = new Set(s); n.delete(o.id); return n }) }
+  }
   async function doExport() {
     setBusy(true)
     try {
@@ -144,8 +161,9 @@ export default function Orders() {
               <th>Mã đơn</th><th>Khách</th><th>Sản phẩm</th><th>Thanh toán</th><th style={{ textAlign: 'right' }}>Tổng</th><th>Trạng thái</th><th>Ngày</th>
             </tr></thead>
             <tbody>
-              {rows.map((o) => (
-                <tr key={o.id} className={sel.has(o.id) ? 'sel' : undefined}>
+              {rows.map((o) => {
+                const to = nextStatus(o.status, o.physical > 0)
+                return <tr key={o.id} className={sel.has(o.id) ? 'sel' : undefined}>
                   <td className="spx-ck">{shippable(o) && <input type="checkbox" checked={sel.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Chọn đơn ${o.code}`} />}</td>
                   <td>
                     <Link className="rowlink" href={`/admin/orders/${o.id}`}>{o.code}</Link>
@@ -157,10 +175,11 @@ export default function Orders() {
                   <td>{o.payment_method === 'bank' ? 'Chuyển khoản' : o.payment_method === 'free' ? 'Miễn phí' : 'COD'}<br /><span className={`badge ${o.payment_status}`}>{o.payment_status === 'paid' ? 'đã thu' : 'chưa thu'}</span>{o.payment_status !== 'paid' && o.paid_claimed_at && o.status !== 'cancelled' ? <> <span className="badge new">KH báo đã chuyển</span></> : null}
                     {!!o.deposit && o.status !== 'cancelled' && <><br /><span className={`badge ${o.deposit_status === 'paid' ? 'paid' : o.deposit_status === 'claimed' ? 'new' : ''}`} style={{ marginTop: 3 }} title={`Cọc ${formatVnd(o.deposit)}`}>{o.deposit_status === 'paid' ? 'đã nhận cọc' : o.deposit_status === 'claimed' ? 'KH báo đã cọc' : 'chờ cọc'}</span></>}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600 }}>{formatVnd(o.total)}</td>
-                  <td><span className={`badge ${o.status}`}>{STATUS_LABEL[o.status] ?? o.status}</span></td>
+                  <td><span className={`badge ${o.status}`}>{STATUS_LABEL[o.status] ?? o.status}</span>
+                    {to && <><br /><button type="button" className="od-next" disabled={moving.has(o.id)} onClick={() => advance(o, to)} title={`Chuyển đơn ${o.code} sang “${STATUS_LABEL[to]}”`}>→ {STATUS_LABEL[to]}</button></>}</td>
                   <td className="muted">{new Date(o.created_at).toLocaleString('vi-VN')}</td>
                 </tr>
-              ))}
+              })}
               {rows.length === 0 && <tr><td colSpan={8}><Empty icon="🧾" title={status === 'new' && !q && !spx ? 'Không có đơn chờ xác nhận' : 'Không có đơn nào'}>{status ? <button type="button" className="linkbtn" onClick={() => filter({ status: '' })}>{q ? 'Tìm trong tất cả đơn' : 'Xem tất cả đơn'}</button> : 'Thử đổi bộ lọc hoặc từ khoá.'}</Empty></td></tr>}
             </tbody>
           </table>

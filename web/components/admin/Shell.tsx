@@ -151,7 +151,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { setOpen(false) }, [path])
   useEffect(() => {
     if (state !== 'in' || quick) return
-    call<{ new_orders: number; pending_reviews?: number }>('/api/admin/dashboard', { admin: true }).then((d) => { setNewOrders(d.new_orders); setPendingRv(d.pending_reviews ?? 0) }).catch(() => {})
+    const count = () => { call<{ new_orders: number; pending_reviews?: number }>('/api/admin/dashboard', { admin: true }).then((d) => { setNewOrders(d.new_orders); setPendingRv(d.pending_reviews ?? 0) }).catch(() => {}) }
+    count()
+    window.addEventListener('aihd-orders', count) // danh sách đơn vừa đổi trạng thái
+    return () => window.removeEventListener('aihd-orders', count)
   }, [state, path, quick])
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''

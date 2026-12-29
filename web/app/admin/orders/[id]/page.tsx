@@ -88,7 +88,7 @@ export default function OrderDetail() {
           <h3>Xử lý</h3>
           {!cancelled && (
             <div className="chips">
-              {(['confirmed', 'shipping', 'done'] as const).filter((s) => s !== o.status).map((s) => (
+              {(['new', 'confirmed', 'shipping', 'done'] as const).filter((s) => s !== o.status).map((s) => (
                 <button key={s} className="btn btn-ghost btn-sm" onClick={() => patch({ status: s }, `Đã chuyển sang “${STATUS_LABEL[s]}”.`)}>→ {STATUS_LABEL[s]}</button>
               ))}
               <button className="btn btn-danger btn-sm"

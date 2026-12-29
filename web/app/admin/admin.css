@@ -504,6 +504,9 @@
 .adm .adm-table .spx-ck input{width:17px;height:17px;accent-color:var(--a-brand);cursor:pointer;vertical-align:middle}
 .adm .adm-table tr.sel td{background:rgba(34,211,238,.06)}
 .adm .adm-table .od-items{min-width:150px;max-width:280px;line-height:1.45}
+.adm .od-next{margin-top:6px;padding:4px 10px;border:1px solid var(--a-line2);border-radius:8px;background:transparent;color:var(--a-text);font:inherit;font-size:.78rem;font-weight:600;white-space:nowrap;cursor:pointer}
+.adm .od-next:hover:not(:disabled){border-color:var(--a-brand);color:var(--a-brand)}
+.adm .od-next:disabled{opacity:.5;cursor:wait}
 .adm .adm-pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;font-size:.88rem}
 .adm .adm-pager .sp{flex:1}
 .adm .adm-pager-n{display:inline-flex;align-items:center;gap:6px}
