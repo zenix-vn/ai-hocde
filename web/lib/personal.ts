@@ -2,7 +2,7 @@ import { call } from './client-api'
 import { dropQueue } from './ev'
 
 /** Gợi ý riêng (server/personal.go). Khách tắt được: cookie aihd_np=1 → không gửi nhật ký, server không đọc lịch sử. */
-export interface PCard { id: number; slug: string; name: string; icon: string; image: string; price: number; price_max?: number; compare_price: number; affiliate: number; variant_count: number; preorder: number; in_stock: number; reason?: string; why?: string }
+export interface PCard { id: number; slug: string; name: string; icon: string; image: string; card_image?: string; price: number; price_max?: number; compare_price: number; affiliate: number; variant_count: number; preorder: number; in_stock: number; reason?: string; why?: string }
 export interface Personal {
   personal: boolean; seg: 'new' | 'shopper' | 'maker' | 'buyer'
   items: PCard[]; recent: PCard[]; resume: PCard | null; fw: { id: number; name: string; following: boolean } | null

@@ -86,7 +86,7 @@ function Cards({ place, list, recent }: { place: string; list: PCard[]; recent?:
           <li key={p.id}>
             <Link href={`/san-pham/${p.slug}`} prefetch={false} className="fy-card" onClick={() => ev('rec_click', { t: 'product', id: p.id, l: `${place}|${recent ? 'recent' : p.why}` })}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <span className="fy-pic">{p.image ? <img src={thumbOf(p.image)} alt="" loading="lazy" decoding="async" /> : <Icon name={resolveIcon(p.icon) || 'box'} />}</span>
+              <span className="fy-pic">{p.image ? <img className={p.card_image ? 'framed' : undefined} src={thumbOf(p.card_image || p.image)} alt="" loading="lazy" decoding="async" /> : <Icon name={resolveIcon(p.icon) || 'box'} />}</span>
               <span className="fy-txt">
                 <b>{splitLabel(p.name).text}</b>
                 <span className="fy-price">{Number(p.affiliate) ? affPrice(Number(p.price)) : `${from ? 'Từ ' : ''}${priceLabel(Number(p.price))}`}</span>

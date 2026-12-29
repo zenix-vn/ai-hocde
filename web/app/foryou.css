@@ -12,6 +12,7 @@
   .fy-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .fy-pic { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-2); color: var(--text-3); }
   .fy-pic img { width: 100%; height: 100%; object-fit: cover; }
+  .fy-row:has(.framed) .fy-pic { aspect-ratio: 1 / 1; } /* ảnh có khung thương hiệu: không cắt */
   .fy-pic .i { width: 34px; height: 34px; }
   .fy-txt { display: flex; flex-direction: column; gap: 4px; padding: 11px 13px 13px; min-width: 0; }
   .fy-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .94rem; line-height: 1.35; }

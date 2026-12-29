@@ -15,8 +15,8 @@ import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 interface Config { dark: string; accent: string; tagline: string; topics: boolean; note: string }
 type Mode = '' | 'cover' | 'off'
 interface Item { id: number; name: string; image: string; visible: number; featured: number; mode: Mode; url: string; err: string; pending: boolean }
-interface State { on: boolean; page: boolean; config: Config; defaults: Config; items: Item[]; pending: number }
-interface Draft { on: boolean; page: boolean; config: Config }
+interface State { on: boolean; page: boolean; rec: boolean; config: Config; defaults: Config; items: Item[]; pending: number }
+interface Draft { on: boolean; page: boolean; rec: boolean; config: Config }
 
 const PRESETS: { name: string; dark: string; accent: string }[] = [
   { name: 'Xanh lá', dark: '#0b4a2c', accent: '#7ed321' },
@@ -42,7 +42,7 @@ export default function Branding() {
 
   const load = useCallback(() => call<State>('/api/admin/branding', { admin: true }).then((s) => {
     setSt(s); setErr('')
-    setD((old) => old ?? { on: s.on, page: s.page, config: s.config })
+    setD((old) => old ?? { on: s.on, page: s.page, rec: s.rec, config: s.config })
     setPid((old) => old || s.items[0]?.id || 0)
   }).catch((e) => setErr((e as Error).message)), [])
   useEffect(() => { load() }, [load])
@@ -88,7 +88,7 @@ export default function Branding() {
   if (!st || !d) return <><div className="adm-head"><h1>Branding Studio</h1></div><Skeleton /></>
 
   const set = (c: Partial<Config>) => setD({ ...d, config: { ...d.config, ...c } })
-  const dirty = JSON.stringify([d.on, d.page, d.config]) !== JSON.stringify([st.on, st.page, st.config])
+  const dirty = JSON.stringify([d.on, d.page, d.rec, d.config]) !== JSON.stringify([st.on, st.page, st.rec, st.config])
   const use = st.items.filter((x) => x.mode !== 'off')
   const done = use.length - st.pending
 
@@ -96,7 +96,7 @@ export default function Branding() {
     setBusy(true)
     try {
       const s = await call<State>('/api/admin/branding', { method: 'PUT', json: d, admin: true })
-      setSt(s); setD({ on: s.on, page: s.page, config: s.config })
+      setSt(s); setD({ on: s.on, page: s.page, rec: s.rec, config: s.config })
       toast('ok', !s.on ? 'Đã tắt khung, trang khách dùng lại ảnh gốc.' : s.pending ? `Đã lưu, đang ghép lại ${s.pending} ảnh.` : 'Đã lưu.')
     } catch (e) { toast('warn', (e as Error).message) }
     setBusy(false)
@@ -118,7 +118,7 @@ export default function Branding() {
       <div className="adm-head">
         <h1>Branding Studio</h1>
         <span className="sp" />
-        {dirty && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setD({ on: st.on, page: st.page, config: st.config })}><Icon n="undo" />Hoàn tác</button>}
+        {dirty && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setD({ on: st.on, page: st.page, rec: st.rec, config: st.config })}><Icon n="undo" />Hoàn tác</button>}
         <button type="button" className="btn btn-primary" disabled={!dirty || busy} onClick={save}><Icon n="save" />{busy ? 'Đang lưu…' : 'Lưu và áp dụng'}</button>
       </div>
       <p className="muted br-lead">Tự ghép khung thương hiệu vào ảnh chính của mọi sản phẩm, kể cả sản phẩm thêm sau này. Ảnh gốc giữ nguyên: Google, Shopee và khung xem ảnh lớn vẫn dùng ảnh gốc.</p>
@@ -137,6 +137,7 @@ export default function Branding() {
         <section className="card br-set">
           <label className="br-check"><input type="checkbox" checked={d.on} onChange={(e) => setD({ ...d, on: e.target.checked })} /><span><b>Tự động thêm khung</b><small>Dùng ở thẻ sản phẩm và ảnh khi chia sẻ link.</small></span></label>
           <label className="br-check"><input type="checkbox" checked={d.page} disabled={!d.on} onChange={(e) => setD({ ...d, page: e.target.checked })} /><span><b>Dùng cả ở trang chi tiết sản phẩm</b><small>Ô ảnh lớn hiện ảnh có khung, bấm vào vẫn xem ảnh gốc.</small></span></label>
+          <label className="br-check"><input type="checkbox" checked={d.rec} disabled={!d.on} onChange={(e) => setD({ ...d, rec: e.target.checked })} /><span><b>Dùng cả ở “Dành cho bạn” và “Bạn đã xem”</b><small>Áp dụng cho mọi dải gợi ý riêng, kể cả ở trang sản phẩm và trang mạch.</small></span></label>
 
           <fieldset>
             <legend>Màu khung</legend>
