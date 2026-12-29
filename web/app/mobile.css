@@ -330,6 +330,7 @@
     .mbuy-add.done { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
     .mbuy-buy { flex: 1.15 1 0; min-width: 0; font-weight: 800 !important; font-size: 1rem !important; }
     .mbuy-main { flex: 1; min-width: 0; }
+    .mbuy-shopee, .mbuy-shopee .i { color: #ee4d2d; text-decoration: none; }
     .mbuy-tip {
       position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px;
       background: #0f172a; color: #fde68a; font-size: .84rem; font-weight: 600; white-space: nowrap; box-shadow: 0 8px 24px rgba(0, 0, 0, .3);

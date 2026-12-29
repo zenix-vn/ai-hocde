@@ -135,8 +135,9 @@ export function CartBadge() {
 /**
  * `v`: phân loại đang chọn. `pick`: sản phẩm có phân loại — chưa chọn (v rỗng) thì nút báo “Chọn phân loại”,
  * ở thẻ sản phẩm (không có bộ chọn) thì dẫn tới trang chi tiết. `pre`: hàng đặt trước, nút mua ghi “Đặt trước”.
+ * `barExtra`: ô phụ (vd. Shopee) cạnh “Tư vấn” ở thanh mua dưới đáy khi còn hàng; `outBar`: thay cả thanh khi hết hàng.
  */
-export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar, outBar, pre }: { id: number; pre?: boolean; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean; v?: number; pick?: boolean; href?: string; bar?: boolean; outBar?: ReactNode }) {
+export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar, outBar, barExtra, pre }: { id: number; pre?: boolean; disabled?: boolean; big?: boolean; digital?: boolean; free?: boolean; v?: number; pick?: boolean; href?: string; bar?: boolean; outBar?: ReactNode; barExtra?: ReactNode }) {
   const { add, addMany, items, setQty: setCartQty } = useCart()
   const addons = useAddons()
   const router = useRouter()
@@ -204,6 +205,7 @@ export function AddToCart({ id, disabled, big, digital, free, v, pick, href, bar
       {/* Mua ngay: thêm vào giỏ rồi chuyển thẳng tới trang thanh toán. */}
       {big && <button type="button" className="btn btn-primary btn-block btn-buy" disabled={blocked} onClick={() => { put(); router.push('/thanh-toan') }}>{pre ? 'Đặt trước' : 'Mua ngay'}</button>}
       {bar && <BuyBar tip={blocked && tipOn ? tip : ''}>
+        {barExtra}
         <button type="button" className={`btn mbuy-add${done ? ' done' : ''}`} onClick={() => { if (blocked) nudge(); else { put(); setDone(true) } }}>
           <Icon name={done ? 'check' : 'cart'} /><span>{done ? 'Đã thêm' : n > 1 ? `Thêm ${n} món` : 'Thêm vào giỏ'}</span>
         </button>

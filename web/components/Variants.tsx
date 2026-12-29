@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Row } from '@/lib/api'
 import { formatVnd, priceLabel } from '@/lib/text'
 import { AddToCart } from './Cart'
-import { ShopeeButton } from './Shopee'
+import { ShopeeBarButton, ShopeeButton } from './Shopee'
 import { shopeeUrl } from '@/lib/shopee'
 import { ProductImage } from './ProductCard'
 import { productMedia } from '@/lib/video'
@@ -127,7 +127,7 @@ export function VariantBuy({ p, children }: { p: Row; children?: ReactNode }) {
       </div>
       {missing.length > 0 && <p className="muted small vhint">Chọn {missing.join(' và ')} để thêm vào giỏ.</p>}
       <AddToCart id={Number(p.id)} pre={Number(p.preorder) === 1} big pick bar v={picked?.id} disabled={picked ? !picked.in_stock : !anyStock}
-        outBar={shopeeUrl(p) ? <ShopeeButton p={p} className="btn btn-shopee main mbuy-main" /> : undefined} />
+        outBar={shopeeUrl(p) ? <ShopeeButton p={p} className="btn btn-shopee main mbuy-main" /> : undefined} barExtra={<ShopeeBarButton p={p} />} />
       <ShopeeButton p={p} main={picked ? !picked.in_stock : !anyStock} />
     </>
   )

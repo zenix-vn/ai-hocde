@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
 import { STATUS_LABEL } from '@/lib/status'
+import { orderFull, orderSummary, type OrderItem } from '@/lib/order-items'
 import { Flash } from '@/components/admin/Shell'
 import { Empty, Skeleton, useUi } from '@/components/admin/ui'
 import { SpxImportButton } from '@/components/admin/SpxImport'
@@ -14,6 +15,7 @@ interface O {
   id: number; code: string; status: string; customer_name: string; phone: string; province: string
   payment_method: string; payment_status: string; total: number; created_at: string; digital: number; physical: number; paid_claimed_at: string
   deposit?: number; deposit_status?: string
+  items?: OrderItem[]
   spx_exported_at: string; spx_created_at: string; spx_tracking: string; spx_status?: string; spx_status_at?: string
 }
 
@@ -124,7 +126,7 @@ export default function Orders() {
           <table className="adm-table">
             <thead><tr>
               <th className="spx-ck"><input type="checkbox" checked={allOn} onChange={toggleAll} disabled={pickable.length === 0} aria-label="Chọn tất cả đơn cần giao" title="Chọn tất cả đơn có hàng cần giao" /></th>
-              <th>Mã đơn</th><th>Khách</th><th>Thanh toán</th><th style={{ textAlign: 'right' }}>Tổng</th><th>Trạng thái</th><th>Ngày</th>
+              <th>Mã đơn</th><th>Khách</th><th>Sản phẩm</th><th>Thanh toán</th><th style={{ textAlign: 'right' }}>Tổng</th><th>Trạng thái</th><th>Ngày</th>
             </tr></thead>
             <tbody>
               {rows.map((o) => (
@@ -136,6 +138,7 @@ export default function Orders() {
                     {o.physical > 0 && <SpxBadge o={o} />}
                   </td>
                   <td>{o.customer_name}<br /><small className="muted">{o.phone}{o.province ? ` · ${o.province}` : ''}</small></td>
+                  <td className="od-items" title={orderFull(o.items ?? [])}>{orderSummary(o.items ?? []) || '—'}</td>
                   <td>{o.payment_method === 'bank' ? 'Chuyển khoản' : o.payment_method === 'free' ? 'Miễn phí' : 'COD'}<br /><span className={`badge ${o.payment_status}`}>{o.payment_status === 'paid' ? 'đã thu' : 'chưa thu'}</span>{o.payment_status !== 'paid' && o.paid_claimed_at && o.status !== 'cancelled' ? <> <span className="badge new">KH báo đã chuyển</span></> : null}
                     {!!o.deposit && o.status !== 'cancelled' && <><br /><span className={`badge ${o.deposit_status === 'paid' ? 'paid' : o.deposit_status === 'claimed' ? 'new' : ''}`} style={{ marginTop: 3 }} title={`Cọc ${formatVnd(o.deposit)}`}>{o.deposit_status === 'paid' ? 'đã nhận cọc' : o.deposit_status === 'claimed' ? 'KH báo đã cọc' : 'chờ cọc'}</span></>}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600 }}>{formatVnd(o.total)}</td>
@@ -143,7 +146,7 @@ export default function Orders() {
                   <td className="muted">{new Date(o.created_at).toLocaleString('vi-VN')}</td>
                 </tr>
               ))}
-              {rows.length === 0 && <tr><td colSpan={7}><Empty icon="🧾" title="Không có đơn nào">Thử đổi bộ lọc hoặc từ khoá.</Empty></td></tr>}
+              {rows.length === 0 && <tr><td colSpan={8}><Empty icon="🧾" title="Không có đơn nào">Thử đổi bộ lọc hoặc từ khoá.</Empty></td></tr>}
             </tbody>
           </table>
         </div>

@@ -503,6 +503,7 @@
 .adm .adm-table .spx-ck{width:34px;padding-right:0}
 .adm .adm-table .spx-ck input{width:17px;height:17px;accent-color:var(--a-brand);cursor:pointer;vertical-align:middle}
 .adm .adm-table tr.sel td{background:rgba(34,211,238,.06)}
+.adm .adm-table .od-items{min-width:150px;max-width:280px;line-height:1.45}
 .adm .badge.spx{margin-top:3px;background:rgba(238,77,45,.13);color:#ff8a65;font-weight:600}
 .adm .badge.spx.on{background:rgba(52,211,153,.14);color:var(--a-ok)}
 .spx-report{position:relative}

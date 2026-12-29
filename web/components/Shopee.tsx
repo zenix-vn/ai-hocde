@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { Row } from '@/lib/api'
 import { track } from '@/lib/ga'
 import { isAff, shopeeUrl } from '@/lib/shopee'
@@ -9,7 +10,7 @@ import { Icon } from './Icon'
  * Nút mở Shopee ở tab mới (trên điện thoại mở thẳng ứng dụng Shopee) và ghi một lượt bấm.
  * Link thẳng, không chuyển hướng qua site để không làm hỏng việc mở ứng dụng / ghi nhận hoa hồng.
  */
-export function ShopeeButton({ p, main, className, label = 'Mua trên Shopee' }: { p: Row; main?: boolean; className?: string; label?: string }) {
+export function ShopeeButton({ p, main, className, label = 'Mua trên Shopee' }: { p: Row; main?: boolean; className?: string; label?: ReactNode }) {
   const url = shopeeUrl(p)
   if (!url) return null
   return (
@@ -20,3 +21,6 @@ export function ShopeeButton({ p, main, className, label = 'Mua trên Shopee' }:
     </a>
   )
 }
+
+/** Ô Shopee nhỏ ở thanh mua dưới đáy (điện thoại), cạnh ô “Tư vấn”. */
+export const ShopeeBarButton = ({ p }: { p: Row }) => <ShopeeButton p={p} className="mbuy-talk mbuy-shopee" label={<span>Shopee</span>} />

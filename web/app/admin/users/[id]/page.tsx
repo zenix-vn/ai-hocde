@@ -16,7 +16,7 @@ const KIND: Record<string, string> = {
   pv: 'Xem', cart: 'Thêm vào giỏ', checkout: 'Vào thanh toán', flash: 'Bấm nạp', flash_ok: 'Nạp xong', flash_err: 'Nạp lỗi',
   download: 'Tải file', build_cart: 'Thêm cả bộ build vào giỏ', build_ai: 'Nhờ AI gợi ý build', search: 'Tìm kiếm',
   chat_open: 'Mở trợ lý AI', chat_question: 'Hỏi trợ lý AI', gift_open: 'Mở hộp quà', gift_win: 'Trúng quà',
-  popup_view: 'Thấy popup', community: 'Bấm vào nhóm Facebook', video: 'Xem video', popup_click: 'Bấm popup', signup: 'Đăng ký tài khoản', login: 'Đăng nhập',
+  popup_view: 'Thấy popup', community: 'Bấm vào nhóm Facebook', video: 'Xem video', shopee: 'Bấm Mua trên Shopee', popup_click: 'Bấm popup', signup: 'Đăng ký tài khoản', login: 'Đăng nhập',
   nudge_view: 'Thấy lời mời', nudge_click: 'Bấm lời mời', nudge_close: 'Tắt lời mời',
   read: 'Đọc trang', rec_view: 'Thấy gợi ý riêng', rec_click: 'Bấm gợi ý riêng', order: 'Đặt hàng',
 }

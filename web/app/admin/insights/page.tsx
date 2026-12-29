@@ -217,6 +217,7 @@ export default function Insights() {
             <div><h3 className="in-h3">Nguồn truy cập</h3>
               <p className="muted small">Lượt bấm vào nhóm cộng đồng Facebook: <b>{fmt(n(k.community))}</b> (kỳ trước {fmt(n(p.community))})</p>
               <p className="muted small">Lượt bấm xem video YouTube (sản phẩm, firmware, bài viết): <b>{fmt(n(k.videos))}</b> (kỳ trước {fmt(n(p.videos))})</p>
+              <p className="muted small">Lượt bấm “Mua trên Shopee”: <b>{fmt(n(k.shopee))}</b> (kỳ trước {fmt(n(p.shopee))})</p>
               <Table empty="Chưa có — khách vào thẳng hoặc chưa đủ dữ liệu." head={['Nguồn', 'Khách']}
                 rows={d.sources.map((r) => [String(r.source), <span key="v" className="in-num">{fmt(n(r.visitors))}<Bar v={n(r.visitors)} max={maxOf(d.sources, 'visitors')} /></span>])} /></div>
             <div><h3 className="in-h3">Thiết bị</h3>

@@ -13,7 +13,7 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import ProductCard, { Price } from '@/components/ProductCard'
 import { AddToCart, BuyBar } from '@/components/Cart'
-import { ShopeeButton } from '@/components/Shopee'
+import { ShopeeBarButton, ShopeeButton } from '@/components/Shopee'
 import { isAff, shopeeUrl } from '@/lib/shopee'
 import Bundle from '@/components/Bundle'
 import TrackView from '@/components/TrackView'
@@ -136,7 +136,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
             {p.summary && <RichText className="lead pdp-sum" html={p.summary} />}
             {!digital && <Preorder p={p} />}
             <AddToCart id={p.id} pre={!digital && Number(p.preorder) === 1} disabled={!p.in_stock} big={!(p.firmware_id > 0)} digital={p.firmware_id > 0} free={p.price <= 0} bar
-              outBar={shopee ? <ShopeeButton p={p} className="btn btn-shopee main mbuy-main" /> : undefined} />
+              outBar={shopee ? <ShopeeButton p={p} className="btn btn-shopee main mbuy-main" /> : undefined} barExtra={<ShopeeBarButton p={p} />} />
             <ShopeeButton p={p} main={!p.in_stock} />
             </>}
             <AddonList addons={addons} tick={!digital && !aff} />
