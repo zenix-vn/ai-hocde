@@ -43,7 +43,9 @@ const SUGGEST = ['đồng hồ', 'dẫn đường Waze', 'ESP32-C3', 'màn 3.5',
 /** Tìm một lần trên cả cửa hàng, bài viết, bài học, firmware và mạch (không dấu: "dong ho" khớp "Đồng hồ"). */
 export default async function Search({ searchParams }: { searchParams: SP }) {
   const q = String((await searchParams).q ?? '').trim().slice(0, 80)
-  const [g, c] = await Promise.all([loadGraph().catch(() => null), searchContent(q)])
+  const [g, found] = await Promise.all([loadGraph().catch(() => null), searchContent(q)])
+  const c = found ?? { articles: [], lessons: [], builds: [], parts: [], pages: [] }
+  const lost = !found || !g // chưa tải đủ: đừng báo nhầm là không có kết quả, đừng ghi vào thống kê
   const prods: Row[] = q && g ? g.products.filter((p) => matches(q, [p.name, p.summary, p.sku, p.category_name, ROLES[p.role as Role]?.many])) : []
   const fws: Row[] = q && g ? g.firmwares.filter((f) => matches(q, [f.name, plain(f.summary), f.board_name, f.board_chip, f.board_display, f.slug])) : []
   const boards: Row[] = q && g ? g.boards.filter((b) => matches(q, [b.name, b.summary, b.chip, b.display, b.slug])) : []
@@ -56,7 +58,7 @@ export default async function Search({ searchParams }: { searchParams: SP }) {
   prods.sort((a, b) => Number(Number(a.firmware_id) > 0) - Number(Number(b.firmware_id) > 0) || Number(b.in_stock) - Number(a.in_stock))
   return (
     <main id="main">
-      {q && <EvOnce k="search" l={q} n={total} />}
+      {q && !lost && <EvOnce k="search" l={q} n={total} />}
       <div className="page-head slim">
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Tìm kiếm' }]} />
@@ -65,13 +67,14 @@ export default async function Search({ searchParams }: { searchParams: SP }) {
             <div className="field-search"><Icon name="search" /><input type="search" name="q" defaultValue={q} placeholder="Sản phẩm, firmware, bài viết, linh kiện…" aria-label="Từ khoá" autoFocus={!q} /></div>
             <button className="btn btn-primary">Tìm</button>
           </form>
-          {q && <p className="muted" style={{ marginTop: 12 }}>{total ? `${total} kết quả` : 'Không có kết quả.'}</p>}
+          {q && <p className="muted" style={{ marginTop: 12 }}>{total ? `${total} kết quả` : lost ? '' : 'Không có kết quả.'}</p>}
+          {q && lost && <p className="muted">Một phần kết quả chưa tải được. <a href={`/tim-kiem?q=${encodeURIComponent(q)}`}>Thử lại</a></p>}
           {groups.length > 1 && <nav className="toc sr-jump" aria-label="Nhóm kết quả">{groups.map(([id, t, n]) => <a key={id} href={`#${id}`}>{t} ({n})</a>)}</nav>}
         </div>
       </div>
       <section className="tight">
         <div className="wrap">
-          {(!q || !total) && (
+          {(!q || (!total && !lost)) && (
             <div className="card empty">
               <p style={{ marginTop: 0 }}>{q ? 'Thử từ khoá ngắn hơn, hoặc gõ tên chip / màn hình (vd. “C3”, “ST7789”).' : 'Gõ tên sản phẩm, firmware, mạch hoặc điều bạn muốn tìm hiểu.'}</p>
               <div className="toc" style={{ justifyContent: 'center' }}>
