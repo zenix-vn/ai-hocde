@@ -49,16 +49,16 @@ export default function Dashboard() {
 
       <div className="adm-stats">
         {stat('/admin/orders?status=new', 'cart', d.new_orders, d.claimed > 0 ? `Đơn chờ xác nhận · ${d.claimed} đã báo chuyển khoản` : 'Đơn chờ xác nhận', d.new_orders > 0 ? 'warn' : '')}
-        {stat('/admin/orders', 'money', formatVnd(d.revenue_30d), 'Doanh thu 30 ngày (không tính đơn huỷ)', 'ok')}
+        {stat('/admin/orders?status=all', 'money', formatVnd(d.revenue_30d), 'Doanh thu 30 ngày (không tính đơn huỷ)', 'ok')}
         {stat('/admin/products', 'box', d.counts.products, 'Sản phẩm')}
-        {stat('/admin/orders', 'cart', d.counts.orders, 'Tổng số đơn', 'vio')}
+        {stat('/admin/orders?status=all', 'cart', d.counts.orders, 'Tổng số đơn', 'vio')}
       </div>
 
       {ins && <Overview ins={ins} metric={metric} setMetric={setMetric} />}
 
       <div className="adm-cols">
         <div className="card">
-          <div className="adm-card-h"><h3>Đơn hàng mới nhất</h3><Link className="small" href="/admin/orders">Xem tất cả →</Link></div>
+          <div className="adm-card-h"><h3>Đơn hàng mới nhất</h3><Link className="small" href="/admin/orders?status=all">Xem tất cả →</Link></div>
           {orders.length === 0 ? <Empty icon="🧾" title="Chưa có đơn hàng" /> : (
             <div className="tbl-wrap" style={{ border: 0, background: 'none' }}>
               <table><tbody>

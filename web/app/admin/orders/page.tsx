@@ -1,12 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { call } from '@/lib/client-api'
 import { formatVnd } from '@/lib/text'
 import { STATUS_LABEL } from '@/lib/status'
 import { orderFull, orderSummary, type OrderItem } from '@/lib/order-items'
 import { Flash } from '@/components/admin/Shell'
+import { Pager } from '@/components/admin/Pager'
 import { Empty, Skeleton, useUi } from '@/components/admin/ui'
 import { SpxImportButton } from '@/components/admin/SpxImport'
 import { exportSpx, markSpx, SpxBadge, SpxReportBox, type SpxReport, type SpxStage } from '@/components/admin/Spx'
@@ -22,9 +23,12 @@ interface O {
 const SPX_FILTERS: [string, string][] = [['', 'Tất cả'], ['todo', 'Cần tạo đơn SPX'], ['created', 'Đã tạo đơn, chưa giao xong']]
 
 export default function Orders() {
-  const [status, setStatus] = useState('')
-  const [spx, setSpx] = useState('')
-  const [q, setQ] = useState('')
+  // Bộ lọc nằm trên địa chỉ (?status=&spx=&q=&page=) để quay lại từ trang chi tiết vẫn đúng chỗ. status rỗng = tất cả.
+  const [f, setF] = useState<{ status: string; spx: string; q: string; page: number } | null>(null)
+  const { status, spx, q, page } = f ?? { status: 'new', spx: '', q: '', page: 1 }
+  const filter = (x: Partial<{ status: string; spx: string; q: string }>) => setF({ status, spx, q, ...x, page: 1 })
+  const [info, setInfo] = useState({ total: 0, pages: 1, per: 50 })
+  const seq = useRef(0)
   const [rows, setRows] = useState<O[] | null>(null)
   const [err, setErr] = useState('')
   const [sel, setSel] = useState<Set<number>>(new Set())
@@ -34,26 +38,37 @@ export default function Orders() {
 
   useEffect(() => {
     const p = new URLSearchParams(location.search)
-    setStatus(p.get('status') ?? '')
-    setSpx(p.get('spx') ?? '')
+    const s = p.get('status'), x = p.get('spx') ?? ''
+    // Mặc định mở "Chờ xác nhận"; có lọc SPX trên địa chỉ mà không ghi trạng thái thì lấy tất cả.
+    setF({ status: s === 'all' ? '' : s && s in STATUS_LABEL ? s : x ? '' : 'new', spx: x, q: p.get('q') ?? '', page: Math.max(1, Number(p.get('page')) || 1) })
   }, [])
   const load = useCallback(() => {
     const p = new URLSearchParams()
     if (status) p.set('status', status)
     if (spx) p.set('spx', spx)
     if (q) p.set('q', q)
-    return call<{ orders: O[] }>(`/api/admin/orders?${p}`, { admin: true })
+    if (page > 1) p.set('page', String(page))
+    const url = new URLSearchParams(p)
+    if (!status) url.set('status', 'all')
+    history.replaceState(history.state, '', `${location.pathname}?${url}`)
+    const me = ++seq.current
+    return call<{ orders: O[]; total: number; page: number; pages: number; per_page: number }>(`/api/admin/orders?${p}`, { admin: true })
       .then((d) => {
-        setRows(d.orders); setErr('')
+        if (me !== seq.current) return // đã đổi bộ lọc / trang trong lúc chờ
+        setRows(d.orders); setErr(''); setInfo({ total: d.total, pages: d.pages, per: d.per_page })
+        if (d.page !== page) setF((o) => o && { ...o, page: d.page })
         const ids = new Set(d.orders.map((o) => o.id))
         setSel((s) => new Set([...s].filter((id) => ids.has(id)))) // bỏ chọn đơn không còn trong danh sách
       })
-      .catch((e) => setErr(e.message))
-  }, [status, spx, q])
+      .catch((e) => { if (me === seq.current) setErr(e.message) })
+  }, [status, spx, q, page])
+  const ready = !!f
   useEffect(() => {
+    if (!ready) return
     const t = setTimeout(load, 200)
     return () => clearTimeout(t)
-  }, [load])
+  }, [load, ready])
+  const goPage = (n: number) => { setF({ status, spx, q, page: n }); window.scrollTo({ top: 0 }) }
 
   const shippable = (o: O) => o.physical > 0 && o.status !== 'cancelled'
   const visible = rows ?? []
@@ -90,23 +105,23 @@ export default function Orders() {
 
   return (
     <>
-      <div className="adm-head"><h1>Đơn hàng</h1>{rows && <span className="badge" style={{ alignSelf: 'center' }}>{rows.length}</span>}
+      <div className="adm-head"><h1>Đơn hàng</h1>{rows && <span className="badge" style={{ alignSelf: 'center' }}>{info.total}</span>}
         <span className="sp" /><SpxImportButton onDone={load} /></div>
       {err && <Flash kind="warn">{err}</Flash>}
       {report && <SpxReportBox r={report} onClose={() => setReport(null)} />}
       <div className="adm-seg" role="tablist" aria-label="Lọc theo trạng thái">
         {[['', 'Tất cả'], ...Object.entries(STATUS_LABEL)].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={status === k} className={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>
+          <button key={k} role="tab" aria-selected={status === k} className={status === k ? 'on' : ''} onClick={() => filter({ status: k })}>{l}</button>
         ))}
       </div>
       <div className="adm-seg spx-seg" role="tablist" aria-label="Lọc theo giao hàng SPX">
         <span className="spx-seg-l">Giao SPX</span>
         {SPX_FILTERS.map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={spx === k} className={spx === k ? 'on' : ''} onClick={() => setSpx(k)}>{l}</button>
+          <button key={k} role="tab" aria-selected={spx === k} className={spx === k ? 'on' : ''} onClick={() => filter({ spx: k, ...(k && status === 'new' ? { status: '' } : {}) })}>{l}</button>
         ))}
       </div>
       <div className="shop-bar">
-        <input className="search" type="search" placeholder="Tìm mã đơn, SĐT, tên, mã vận đơn…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm đơn hàng" />
+        <input className="search" type="search" placeholder="Tìm mã đơn, SĐT, tên, mã vận đơn…" value={q} onChange={(e) => filter({ q: e.target.value })} aria-label="Tìm đơn hàng" />
       </div>
       {ids.length > 0 && (
         <div className="spx-bulk" role="toolbar" aria-label="Thao tác với đơn đã chọn">
@@ -146,11 +161,12 @@ export default function Orders() {
                   <td className="muted">{new Date(o.created_at).toLocaleString('vi-VN')}</td>
                 </tr>
               ))}
-              {rows.length === 0 && <tr><td colSpan={8}><Empty icon="🧾" title="Không có đơn nào">Thử đổi bộ lọc hoặc từ khoá.</Empty></td></tr>}
+              {rows.length === 0 && <tr><td colSpan={8}><Empty icon="🧾" title={status === 'new' && !q && !spx ? 'Không có đơn chờ xác nhận' : 'Không có đơn nào'}>{status ? <button type="button" className="linkbtn" onClick={() => filter({ status: '' })}>{q ? 'Tìm trong tất cả đơn' : 'Xem tất cả đơn'}</button> : 'Thử đổi bộ lọc hoặc từ khoá.'}</Empty></td></tr>}
             </tbody>
           </table>
         </div>
       )}
+      {rows && <Pager page={page} pages={info.pages} total={info.total} per={info.per} unit="đơn" onGo={goPage} />}
     </>
   )
 }
