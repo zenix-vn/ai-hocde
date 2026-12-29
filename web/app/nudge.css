@@ -1,0 +1,40 @@
+/* Lời mời đăng nhập / vào nhóm Facebook (components/Nudge.tsx) */
+.site {
+  .nudge { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); }
+  .nudge-gap { margin: 0 0 18px; }
+  .nudge-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--surface-2, rgba(127, 127, 127, .14)); color: var(--ok); }
+  .nudge-ico .i { width: 21px; height: 21px; }
+  .nudge-ico.fb { background: #1877f2; color: #fff; }
+  .nudge.warn .nudge-ico { color: var(--warn); }
+  .nudge-txt { flex: 1 1 240px; min-width: 0; }
+  .nudge-txt b { display: block; line-height: 1.35; }
+  .nudge-txt p { margin: 3px 0 0; color: var(--text-2); font-size: .92rem; line-height: 1.5; }
+  .nudge-txt .nudge-err { color: var(--bad); }
+  .nudge-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .nudge .btn { white-space: normal; text-align: center; }
+  .nudge .nudge-fb { border-color: rgba(24, 119, 242, .55); }
+  .nudge-link { padding: 8px 0; font-size: .92rem; }
+  .nudge-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-3); cursor: pointer; }
+  .nudge-x:hover { color: var(--text); background: rgba(127, 127, 127, .16); }
+  .nudge-x .i { width: 14px; height: 14px; }
+  .nudge:has(.nudge-x) .nudge-txt { padding-right: 22px; }
+  .nudge-strip { margin: 36px 0; }
+  .nudge-fw { margin-top: 14px; }
+  .nudge-inapp p { margin: 0; }
+  .nudge-url { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: .85rem; }
+
+  /* Máy tính: thẻ nổi góc trái (chat ở góc phải). Hộp quà cùng góc → nhường hộp quà. */
+  @media (min-width: 761px) {
+    .nudge-card { position: fixed; left: 20px; bottom: 20px; z-index: 57; width: min(360px, calc(100vw - 120px)); box-sizing: border-box; align-items: flex-start; box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .45); animation: gift-in .35s ease-out; }
+    .nudge-card .nudge-txt { flex-basis: 200px; }
+    .nudge-card .btn { width: 100%; box-sizing: border-box; }
+    &:has(.gift-fab-wrap) .nudge-card, &:has(.gift-chip) .nudge-card { display: none; }
+  }
+  /* Điện thoại: nằm trong trang, ngay trước chân trang. */
+  @media (max-width: 760px) {
+    .nudge-card-wrap { padding: 8px 16px 24px; }
+    .nudge > .btn, .nudge-act { width: 100%; box-sizing: border-box; }
+    .nudge-act .btn { flex: 1 1 100%; box-sizing: border-box; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .site .nudge-card { animation: none; } }

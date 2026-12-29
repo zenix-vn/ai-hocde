@@ -1,7 +1,8 @@
 /** Tìm kiếm tiếng Việt không dấu: "dong ho" khớp "Đồng hồ". Dùng được cả ở server lẫn trình duyệt. */
+import { plainText } from './rte'
 
 export function plain(html: string | null | undefined): string {
-  return String(html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+  return plainText(html)
 }
 
 export function norm(s: string | null | undefined): string {

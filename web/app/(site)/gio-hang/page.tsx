@@ -9,7 +9,7 @@ import { useSeller } from '@/components/SellerContext'
 import CartCross from '@/components/CartCross'
 import { CouponBox, DiscountRow, GiftRow } from '@/components/Coupon'
 import { lineKey } from '@/components/Cart'
-import { formatVnd, priceLabel } from '@/lib/text'
+import { formatVnd, preorderWhen, priceLabel } from '@/lib/text'
 import { resolveIcon } from '@/lib/icons'
 import { thumbOf } from '@/lib/img'
 
@@ -41,7 +41,7 @@ export default function CartPage() {
                     <Link href={`/san-pham/${l.slug}`}><b>{l.name}</b></Link>
                     {l.variant && <div className="cl-var">Phân loại: {l.variant}</div>}
                     <div className="muted">{priceLabel(l.price)}{l.digital && ' · sản phẩm số'}</div>
-                    {(l.preorder || !!l.deposit) && <div className="cl-pre">{l.preorder && <span className="badge-pre">Đặt trước</span>}{!!l.deposit && <span className="muted small">Cọc {formatVnd(l.deposit)}/sp</span>}{l.preorder_note && <span className="muted small">{l.preorder_note}</span>}</div>}
+                    {(l.preorder || !!l.deposit) && <div className="cl-pre">{l.preorder && <span className="badge-pre">Đặt trước</span>}{!!l.deposit && <span className="muted small">Cọc {formatVnd(l.deposit)}/sp</span>}{l.preorder && <span className="muted small">Chưa có sẵn để giao ngay. {preorderWhen(l.preorder_note)}</span>}</div>}
                     {l.problem && <div className="err">{l.problem}</div>}
                   </div>
                   {l.digital ? <div className="muted small" style={{ minWidth: 70 }}>1 bản</div> : <div className="qty" role="group" aria-label="Số lượng">

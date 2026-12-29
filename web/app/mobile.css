@@ -145,6 +145,7 @@
       background: var(--accent); color: var(--accent-ink); border: 0; box-shadow: 0 4px 12px -4px var(--accent-line);
       .i { width: 18px; height: 18px; }
     }
+    .pcard-body > .btn.btn-shopee { background: #ee4d2d; color: #fff; }
     .pcard .add-row { flex-direction: row; }
     .pcard .add-row > a.btn:not(:first-child), .pcard .is-out { display: none; }
 
@@ -266,7 +267,7 @@
       .pdp .stock { margin: 4px 0 10px; font-size: .86rem; }
       .pdp .lead { font-size: .94rem !important; line-height: 1.6; }
       /* nút mua nằm ở thanh dưới đáy; ở đây chỉ còn ô số lượng */
-      .pdp .add-row > .btn, .pdp .add-row > a.btn, .pdp .btn.is-out { display: none; }
+      .pdp .add-row > .btn, .pdp .add-row > a.btn, .pdp .btn.is-out, .pdp .btn-block.btn-shopee.main { display: none; }
       .pdp .add-row:not(.buy) { display: none; }
       .pdp .add-row.buy { display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; margin-top: 12px; }
       .pdp .add-row.buy::before { content: "Số lượng"; font-size: .9rem; font-weight: 600; color: var(--text-2); }

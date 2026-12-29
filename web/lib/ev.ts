@@ -17,7 +17,10 @@ function vid(): string {
   return v
 }
 
-function flush() {
+/** Bỏ các sự kiện chưa gửi (khách vừa tắt theo dõi). */
+export function dropQueue() { queue = []; if (timer) { clearTimeout(timer); timer = null } }
+
+export function flush() {
   if (timer) { clearTimeout(timer); timer = null }
   if (!queue.length) return
   const body = JSON.stringify({ vid: vid(), ev: queue.splice(0, 20) })
@@ -30,6 +33,7 @@ function flush() {
 export function ev(k: string, x: Omit<Ev, 'k'> = {}) {
   if (typeof window === 'undefined') return
   if (navigator.webdriver) return
+  if (/(?:^|;\s*)aihd_np=1/.test(document.cookie)) return // khách đã tắt theo dõi (components/ForYou.tsx)
   queue.push({ k, p: location.pathname + location.search, ...x })
   if (queue.length >= 10) flush()
   else if (!timer) timer = setTimeout(flush, 1500)

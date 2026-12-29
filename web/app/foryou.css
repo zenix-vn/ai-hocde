@@ -1,0 +1,34 @@
+/* Gợi ý riêng cho khách (components/ForYou.tsx) */
+.site {
+  .fy { padding: 28px 0; }
+  .fy-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-bottom: 14px; }
+  .fy-h.sub { margin-top: 24px; }
+  .fy-h h2 { margin: 0; font-size: 1.2rem; }
+  .fy-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .fy-row.recent { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .fy-row > li { margin: 0; min-width: 0; }
+  .fy-card { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
+  .fy-card:hover { border-color: var(--accent); text-decoration: none; }
+  .fy-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .fy-pic { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-2); color: var(--text-3); }
+  .fy-pic img { width: 100%; height: 100%; object-fit: cover; }
+  .fy-pic .i { width: 34px; height: 34px; }
+  .fy-txt { display: flex; flex-direction: column; gap: 4px; padding: 11px 13px 13px; min-width: 0; }
+  .fy-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .94rem; line-height: 1.35; }
+  .fy-price { font-weight: 700; color: var(--link); font-size: .94rem; }
+  .fy-txt small { color: var(--text-3); font-size: .8rem; line-height: 1.35; }
+  details.fy-why { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: .84rem; color: var(--text-3); }
+  details.fy-why summary { padding: 4px 0; font-size: inherit; font-weight: 500; color: var(--text-3); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  details.fy-why summary::after { display: none; }
+  details.fy-why[open] { flex-basis: 100%; order: 3; }
+  .fy-why > div { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-2); }
+  .fy-why p { margin: 0 0 10px; }
+  @media (max-width: 760px) {
+    .fy { padding: 20px 0; }
+    .fy-row, .fy-row.recent { display: flex; gap: 10px; margin: 0 -16px; padding: 0 16px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; }
+    .fy-row > li { flex: 0 0 44%; scroll-snap-align: start; }
+    .fy-row.recent > li { flex-basis: 34%; }
+  }
+  /* món gợi lại trong thẻ lời mời */
+  .nudge-pic { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; background: var(--surface-2); }
+}

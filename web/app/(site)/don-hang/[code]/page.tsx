@@ -8,6 +8,7 @@ import { formatVnd, priceLabel } from '@/lib/text'
 import FwDelivery, { type Deliver } from '@/components/FwDelivery'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
+import { SaveOrder } from '@/components/Nudge'
 import { bankName, vietqrUrl } from '@/lib/vietqr'
 import { STATUS_LABEL } from '@/lib/status'
 
@@ -20,7 +21,7 @@ export default function OrderPage() {
   const sp = useSearchParams()
   const phone = sp.get('phone') ?? ''
   const isNew = sp.get('new') === '1'
-  const [data, setData] = useState<{ order: Order; items: { name: string; price: number; qty: number; firmware_id: number }[]; payment: Pay; digital: boolean; entitled: boolean; claimed: boolean; deliver?: Deliver[]; tracking_url?: string; deposit?: Dep | null } | null>(null)
+  const [data, setData] = useState<{ order: Order; items: { name: string; price: number; qty: number; firmware_id: number }[]; payment: Pay; digital: boolean; linked?: boolean; entitled: boolean; claimed: boolean; deliver?: Deliver[]; tracking_url?: string; deposit?: Dep | null } | null>(null)
   const [err, setErr] = useState('')
   const [claiming, setClaiming] = useState(false)
   const [depBusy, setDepBusy] = useState(false)
@@ -124,6 +125,7 @@ export default function OrderPage() {
               <div className="grid" style={{ gap: 14 }}>{data.deliver.map((d, i) => <FwDelivery key={i} d={d} />)}</div>
             </div>
           )}
+          {o.status !== 'cancelled' && <SaveOrder code={o.code} phone={phone} linked={!!data.linked} digital={digital} />}
           <div className="card">
             <h3>Sản phẩm</h3>
             <table><tbody>

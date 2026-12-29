@@ -167,7 +167,7 @@ export function suggest(g: Graph, ctx: Ctx, opt: { exclude?: number[]; roles?: R
       const own = role !== 'firmware' && fws.size > 0 && F.size > 0
       score = own ? 0 : 40
       const bn = boardName(g, bHit)
-      reason = role === 'firmware' ? `Chạy trên ${bn}` : role === 'kit' ? `Trọn bộ, gồm mạch ${bn}` : role === 'device' ? `Dùng ngay · mạch ${bn}` : role === 'board' ? `Mạch ${bn}` : `Vừa ${bn}`
+      reason = role === 'firmware' ? `Chạy trên ${bn}` : role === 'kit' ? (/^$|không màn/i.test(String(g.boardById.get(bHit)?.display ?? '')) ? 'Trọn bộ, gồm mạch' : 'Trọn bộ, gồm mạch và màn hình') : role === 'device' ? `Dùng ngay · mạch ${bn}` : role === 'board' ? `Mạch ${bn}` : `Vừa ${bn}`
     }
     if (score <= 0) continue
     if (role === 'kit') score += 6
@@ -200,7 +200,7 @@ export function bundle(picks: Pick[], self: Row | null, max = 3): Pick[] {
   const out: Pick[] = []
   for (const p of picks) {
     if (out.length >= max) break
-    if (!Number(p.in_stock) || used.has(p.role)) continue
+    if (!Number(p.in_stock) || Number(p.affiliate) === 1 || used.has(p.role)) continue
     if (p.role === 'firmware' && Number(p.price) <= 0) continue // firmware miễn phí: đã có lời mời nạp riêng
     out.push(p); used.add(p.role)
     if (MAIN.includes(p.role)) MAIN.forEach((r) => used.add(r))
@@ -211,7 +211,7 @@ export function bundle(picks: Pick[], self: Row | null, max = 3): Pick[] {
 /** Phiên bản gọn gửi xuống trình duyệt. */
 export const slim = (p: Row) => ({
   id: Number(p.id), slug: p.slug, name: p.name, icon: p.icon, image: p.image, price: Number(p.price), compare_price: Number(p.compare_price ?? 0),
-  in_stock: Number(p.in_stock), digital: Number(p.firmware_id) > 0, role: p.role as Role, reason: p.reason ?? '', variants: Number(p.variant_count ?? 0),
+  in_stock: Number(p.in_stock), digital: Number(p.firmware_id) > 0, affiliate: Number(p.affiliate) === 1, role: p.role as Role, reason: p.reason ?? '', variants: Number(p.variant_count ?? 0),
   /** Phân loại rút gọn để chọn ngay trong dòng gợi ý (không phải rời trang). */
   vlist: ((p.variants ?? []) as Row[]).map(vlite),
 })

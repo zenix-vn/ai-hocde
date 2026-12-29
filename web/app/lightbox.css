@@ -1,0 +1,29 @@
+/* Khung xem ảnh toàn màn hình — components/Lightbox.tsx */
+.site {
+  main :is(.prose, .rte-view, .cms) img, main .kb-part-img, .pgal-main { cursor: zoom-in; }
+  main a:not(.pgal-main) img { cursor: inherit; }
+  .lb { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: rgba(5, 8, 18, .94); color: #eef1ff; animation: lb-in .16s ease; }
+  .lb::backdrop { background: none; }
+  .lb-pane { position: absolute; inset: 0; display: flex; overflow: auto; padding: 60px 76px; overscroll-behavior: contain; touch-action: pinch-zoom; }
+  .lb-pane img { margin: auto; flex: none; max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 6px; background: #fff; cursor: zoom-in; user-select: none; }
+  .lb-pane.zoomed { padding: 0; touch-action: auto; }
+  .lb-pane.zoomed img { border-radius: 0; cursor: zoom-out; }
+  .lb-bad { margin: auto; }
+  .lb button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(22, 28, 48, .82); color: inherit; cursor: pointer; }
+  .lb button:hover { background: rgba(60, 72, 112, .95); }
+  .lb button:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px; }
+  .lb button .i { width: 20px; height: 20px; }
+  .lb-top { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 12px; display: flex; align-items: center; gap: 8px; }
+  .lb-n { padding: 6px 12px; border-radius: 99px; background: rgba(22, 28, 48, .82); font-size: .88rem; font-variant-numeric: tabular-nums; }
+  .lb .lb-nav { position: absolute; top: 50%; margin-top: -22px; }
+  .lb .lb-nav.next { right: 14px; }
+  .lb .lb-nav.prev { left: 14px; transform: scaleX(-1); }
+  .lb-cap { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(720px, calc(100% - 24px)); margin: 0; padding: 6px 14px; border-radius: 10px; background: rgba(22, 28, 48, .82); font-size: .88rem; line-height: 1.45; text-align: center; pointer-events: none; }
+  @media (max-width: 760px) {
+    .lb-pane { padding: 60px 0 84px; }
+    .lb-pane img { border-radius: 0; }
+    .lb .lb-nav { top: auto; bottom: 90px; margin: 0; }
+  }
+}
+@keyframes lb-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .site .lb { animation: none; } }

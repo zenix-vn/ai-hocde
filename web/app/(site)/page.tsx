@@ -1,3 +1,5 @@
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { api, getSite, type Row } from '@/lib/api'
 import { dateVN, formatVnd, lines } from '@/lib/text'
@@ -10,12 +12,15 @@ import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard } from '@/components/Kb'
 import { sellerOf } from '@/lib/seller'
 import Community from '@/components/Community'
+import Discover from '@/components/Discover'
+import ForYou from '@/components/ForYou'
+import { discoverPool } from '@/lib/discover'
 import '../home.css'
 
 const STEPS = [
-  { icon: 'usb', t: 'Cắm cáp USB', d: 'Dùng cáp USB có truyền dữ liệu (không phải cáp chỉ sạc) nối mạch với máy tính.' },
+  { icon: 'usb', t: 'Cắm cáp USB', d: 'Dùng cáp USB có truyền dữ liệu (không phải cáp chỉ sạc) nối mạch với máy tính hoặc điện thoại (Android, iPhone cổng USB-C).' },
   { icon: 'board', t: 'Chọn đúng mạch', d: 'Mở menu Firmware theo mạch, chọn mạch và màn hình bạn đang có.' },
-  { icon: 'bolt', t: 'Bấm “Kết nối & nạp”', d: 'Chọn cổng COM / USB hiện ra trên trình duyệt và chờ thanh tiến trình chạy hết.' },
+  { icon: 'bolt', t: 'Bấm “Kết nối & nạp”', d: 'Chọn mạch trong danh sách trình duyệt hiện ra, bấm “Đồng ý” và chờ báo xong.' },
   { icon: 'book', t: 'Làm theo hướng dẫn', d: 'Mỗi firmware có hướng dẫn riêng: cài Wi-Fi, ghép Bluetooth, dùng nút bấm.' },
 ]
 
@@ -34,13 +39,14 @@ function perksOf(s: Record<string, string>): Perk[] {
 }
 
 export default async function Home() {
-  const [site, home, shop, cats, kbB, kbA] = await Promise.all([
+  const [site, home, shop, cats, kbB, kbA, kbP] = await Promise.all([
     getSite(),
     api<{ boards: Row[]; latest: Row[]; featured: Row[] }>('/api/home'),
     api<{ products: Row[] }>('/api/shop/products').catch(() => null),
     api<{ categories: Row[] }>('/api/shop/categories').catch(() => null),
     api<{ builds: Row[] }>('/api/builds').catch(() => null),
     api<{ articles: Row[] }>('/api/kb/articles').catch(() => null),
+    api<{ parts: Row[] }>('/api/kb/parts').catch(() => null),
   ])
   const s = site?.settings ?? {}
   const { boards = [], latest = [] } = home ?? {}
@@ -58,6 +64,10 @@ export default async function Home() {
   const builds = (kbB?.builds ?? []).slice(0, 3)
   const articles = (kbA?.articles ?? []).slice(0, builds.length ? 4 : 6)
   const showKb = builds.length > 0 || articles.length > 0
+  const pool = discoverPool({
+    menu: site?.menu ?? [], builds: kbB?.builds ?? [], articles: kbA?.articles ?? [], parts: kbP?.parts ?? [],
+    products: shopOn ? shop?.products ?? [] : [], latest, boards,
+  })
   const order = [showShop && 'shop', 'boards', showKb && 'kb', 'steps', videos.length > 0 && 'video', faq.length > 0 && 'faq'].filter(Boolean)
   const bg = (k: string) => (order.indexOf(k) % 2 ? 'alt' : undefined)
   const faqLd = faq.length ? {
@@ -70,6 +80,7 @@ export default async function Home() {
   return (
     <main id="main" className="home-page">
       {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, '\\u003c') }} />}
+      {pool.length >= 4 && <Discover pool={pool} />}
       <div className="hero">
         <div className="wrap hero-grid">
           <div>
@@ -83,7 +94,7 @@ export default async function Home() {
             </div>
             <ul className="trust">
               <li><Icon name="check-circle" /> Nạp ngay trên trình duyệt</li>
-              <li><Icon name="globe" /> Chrome, Edge, Opera</li>
+              <li><Icon name="globe" /> Chrome trên máy tính, điện thoại</li>
               <li><Icon name="book" /> Hướng dẫn tiếng Việt từng bước</li>
             </ul>
           </div>
@@ -116,6 +127,8 @@ export default async function Home() {
           </div>
         </div>
       )}
+
+      {showShop && <ForYou place="home" title="Dành cho bạn" need="history" recent />}
 
       {showShop && (
         <section id="cua-hang" className={['shop-home', bg('shop')].filter(Boolean).join(' ')}>
@@ -153,14 +166,14 @@ export default async function Home() {
 
       <section id="chon-mach" className={bg('boards')}>
         <div className="wrap">
-          <div className="sec-head"><span className="eyebrow-t">Bắt đầu</span><h2>{s.home_boards_title}</h2><p>{s.home_boards_lead}</p></div>
+          <div className="sec-head"><span className="eyebrow-t">Bắt đầu</span><h2>{s.home_boards_title}</h2><RichText html={s.home_boards_lead} /></div>
           <div className="grid g3 boards">
             {boards.map((b) => (
               <Link key={b.id} className="card board" href={`/mach/${b.slug}`}>
                 <div className="ico"><Icon name={resolveIcon(b.icon) || 'board'} /></div>
                 <h3>{splitLabel(b.name).text}</h3>
                 <div className="chips"><Badges b={b} /></div>
-                <p>{b.summary}</p>
+                <p>{plainText(b.summary)}</p>
                 <div className={`go ${b.n ? 'ok' : 'soon'}`}>
                   <span>{b.n ? `${b.n} firmware · Nạp ngay` : 'Sắp có firmware'}</span>
                   <Icon name="arrow-right" />
@@ -189,7 +202,7 @@ export default async function Home() {
 
       <section id="nap-firmware" className={bg('steps')}>
         <div className="wrap">
-          <div className="sec-head"><span className="eyebrow-t">Cách nạp</span><h2>Nạp firmware online trong 4 bước</h2><p>Dùng chuẩn Web Serial của trình duyệt — không cần cài phần mềm nạp.</p></div>
+          <div className="sec-head"><span className="eyebrow-t">Cách nạp</span><h2>Nạp firmware online trong 4 bước</h2><p>Mở trang bằng Chrome trên máy tính hoặc điện thoại (Android, iPhone cổng USB-C), không cần cài phần mềm nạp.</p></div>
           <div className="steps m-rail">
             {STEPS.map((st, i) => (
               <div key={i} className="card step">

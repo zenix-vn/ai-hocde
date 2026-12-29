@@ -1,3 +1,4 @@
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { api, getSite, type Row } from '@/lib/api'
@@ -5,6 +6,7 @@ import { resolveIcon, splitLabel } from '@/lib/icons'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import ProductCard from '@/components/ProductCard'
+import ForYou from '@/components/ForYou'
 import { loadGraph } from '@/lib/cross'
 import { sellerOf } from '@/lib/seller'
 import { SellerStrip } from '@/components/Seller'
@@ -46,7 +48,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Cửa hàng' }]} />
           <h1>{s.shop_title || 'Cửa hàng'} <span>AI Học Dễ</span></h1>
-          <p className="lead">{s.shop_lead}</p>
+          <RichText className="lead" html={s.shop_lead} />
           <SellerStrip x={sellerOf(s)} />
           <div className="toc">
             <Link href={href({ c: '' })} className={!c ? 'on' : ''}><Icon name="layers" /> Tất cả</Link>
@@ -56,6 +58,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
           </div>
         </div>
       </div>
+      {!c && !q && !mach && !loai && !sort && <ForYou place="shop" title="Dành cho bạn" need="history" recent />}
       <section className="tight">
         <div className="wrap">
           <form className="shop-bar" action="/cua-hang" method="get" role="search">

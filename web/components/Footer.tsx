@@ -4,14 +4,14 @@ import { deemoji, rich } from '@/lib/icons'
 import type { Seller } from '@/lib/seller'
 import { FooterContact } from './Seller'
 
-export default function Footer({ siteName, footerHtml, shopOn, tagline, categories = [], seller }: { siteName: string; footerHtml: string; shopOn: boolean; tagline?: string; categories?: { slug: string; name: string }[]; seller?: Seller }) {
+export default function Footer({ siteName, footerHtml, shopOn, desc, categories = [], seller }: { siteName: string; footerHtml: string; shopOn: boolean; desc: string; categories?: { slug: string; name: string }[]; seller?: Seller }) {
   return (
     <footer className="site-foot">
       <div className="wrap">
         <div className="foot-grid">
           <div className="foot-brand">
             <Link className="logo" href="/" aria-label={siteName}><LogoMark size={30} /><span>{siteName}</span></Link>
-            <p>{tagline || 'Robot AI & firmware ESP32 cho người mới.'}</p>
+            <p>{desc}</p>
           </div>
           <div>
             <h3>Firmware</h3>
@@ -36,6 +36,7 @@ export default function Footer({ siteName, footerHtml, shopOn, tagline, categori
           <div>
             <h3>Hỗ trợ</h3>
             <ul>
+              <li><Link href="/gioi-thieu">Giới thiệu</Link></li>
               <li><Link href="/tai-khoan">Tài khoản &amp; thiết bị</Link></li>
               <li><Link href="/#hoi-dap">Câu hỏi thường gặp</Link></li>
               <li><Link href="/#video">Video hướng dẫn</Link></li>

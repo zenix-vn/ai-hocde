@@ -211,7 +211,7 @@ export default function Reviews({ type, id, title }: { type: ReviewType; id: num
       ))}
       {msg && <div className={`callout ${msg.ok ? 'ok' : 'warn'} rv-msg`} role="status">{msg.text}</div>}
 
-      {(d.items.length > 0 || star) && (
+      {(d.items.length > 0 || star > 0) && (
         <div className="rv-tools">
           {star > 0 && <button type="button" className="chip on" onClick={() => setStar(0)}>{star} sao <Icon name="close" size={12} /></button>}
           <span className="rv-sort">

@@ -18,14 +18,19 @@ type Row = Record<string, string | number>
 interface Data {
   days: number; kpi: Record<string, number>; prev: Record<string, number>; daily: Day[]; funnel: Record<string, number>
   products: Row[]; firmwares: Row[]; boards: Row[]; builds: Row[]; articles: Row[]
-  searches: Row[]; zero_searches: Row[]; ai_goals: Row[]; sources: Row[]; devices: Row[]; pages: Row[]; tracking_since: number
+  searches: Row[]; zero_searches: Row[]; ai_goals: Row[]; sources: Row[]; devices: Row[]; pages: Row[]; nudges?: Row[] | null; recs?: Row[] | null; rec_places?: Row[] | null; tracking_since: number
 }
 
 const RANGES = [7, 30, 90, 365]
 const TABS = [
   ['products', 'Sản phẩm'], ['firmwares', 'Firmware'], ['boards', 'Mạch'], ['builds', 'Công thức build'],
-  ['articles', 'Bài viết'], ['search', 'Tìm kiếm'], ['sources', 'Nguồn & thiết bị'],
+  ['articles', 'Bài viết'], ['search', 'Tìm kiếm'], ['sources', 'Nguồn & thiết bị'], ['nudges', 'Lời mời'], ['recs', 'Gợi ý riêng'],
 ] as const
+const PLACE: Record<string, string> = { order: 'Trang đơn hàng', flash_ok: 'Sau khi nạp xong', flash_err: 'Sau khi nạp lỗi', download: 'Sau khi tải file', board: 'Cuối trang mạch', guide: 'Cuối trang hướng dẫn', product: 'Cuối trang sản phẩm', card: 'Thẻ cho khách quay lại' }
+const INVITE: Record<string, string> = { account: 'Đăng nhập', group: 'Nhóm Facebook', cart: 'Giỏ hàng còn món', follow: 'Báo bản firmware mới', product: 'Xem tiếp sản phẩm' }
+const REC_PLACE: Record<string, string> = { home: 'Trang chủ', shop: 'Cửa hàng', product: 'Trang sản phẩm', board: 'Trang mạch' }
+const WHY: Record<string, string> = { co_product: 'Hay xem cùng sản phẩm', co_firmware: 'Hay xem cùng firmware', link: 'Mua kèm (đặt tay)', board: 'Cùng mạch', category: 'Cùng danh mục', popular: 'Nhiều khách quan tâm', recent: 'Đã xem' }
+const mmss = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} phút ${s % 60} giây` : `${s} giây`)
 const DEV: Record<string, string> = { desktop: 'Máy tính', mobile: 'Điện thoại', tablet: 'Máy tính bảng' }
 
 const n = (v: unknown) => Number(v) || 0
@@ -128,7 +133,7 @@ export default function Insights() {
           </div>
 
           {tab === 'products' && <Table empty="Chưa có lượt xem / bán sản phẩm nào trong khoảng này."
-            head={['Sản phẩm', 'Khách xem', 'Thêm giỏ', 'Đã bán', 'Doanh thu', 'Chuyển đổi', 'Đánh giá']}
+            head={['Sản phẩm', 'Khách xem', 'Đọc trung bình', 'Thêm giỏ', 'Bấm Shopee', 'Đã bán', 'Doanh thu', 'Chuyển đổi', 'Đánh giá']}
             rows={d.products.map((r) => [
               <span key="n" className="in-prod">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -136,7 +141,8 @@ export default function Insights() {
                 <span><Link href={`/san-pham/${r.slug}`} target="_blank">{r.name}</Link>{n(r.firmware_id) > 0 && <small>Sản phẩm số</small>}{!n(r.visible) && <small>đang ẩn</small>}</span>
               </span>,
               <span key="v" className="in-num">{fmt(n(r.views))}<Bar v={n(r.views)} max={maxOf(d.products, 'views')} /></span>,
-              fmt(n(r.carts)), <b key="s">{fmt(n(r.sold))}</b>, n(r.revenue) ? formatVnd(n(r.revenue)) : '—',
+              n(r.read_sec) ? mmss(n(r.read_sec)) : '—',
+              fmt(n(r.carts)), fmt(n(r.shopee)), <b key="s">{fmt(n(r.sold))}</b>, n(r.revenue) ? formatVnd(n(r.revenue)) : '—',
               <span key="c" title="Số đơn / số khách xem">{pct(n(r.orders), n(r.views))}</span>, <Stars key="r" r={r.rating} c={r.reviews} />,
             ])} />}
 
@@ -185,6 +191,27 @@ export default function Insights() {
               <Table empty="Không có — mọi lượt tìm đều có kết quả." head={['Từ khoá', 'Lượt tìm']}
                 rows={d.zero_searches.map((r) => [String(r.q), fmt(n(r.n))])} /></div>
           </div>}
+
+          {tab === 'nudges' && <>
+            <p className="muted small">Mỗi số là số khách khác nhau. Đăng ký được tính cho lời mời khách bấm gần nhất trong 30 phút trước khi đăng ký.</p>
+            <Table empty="Chưa có lời mời nào được xem trong khoảng này." head={['Vị trí', 'Mời', 'Khách thấy', 'Bấm', 'Tỷ lệ bấm', 'Tắt', 'Đăng ký mới']}
+              rows={(d.nudges ?? []).map((r) => {
+                const [place, kind] = String(r.label).split('|')
+                return [PLACE[place] ?? place, INVITE[kind] ?? kind, fmt(n(r.views)), <b key="c">{fmt(n(r.clicks))}</b>, pct(n(r.clicks), n(r.views)), fmt(n(r.closes)), kind === 'account' || kind === 'follow' ? fmt(n(r.signups)) : '—']
+              })} />
+          </>}
+
+          {tab === 'recs' && <>
+            <p className="muted small">Mỗi số là số khách khác nhau. Thêm giỏ và đặt hàng chỉ tính đúng món khách đã bấm (trong 24 giờ và 7 ngày).</p>
+            <Table empty="Chưa có dải gợi ý nào được xem trong khoảng này." head={['Vị trí', 'Khách thấy', 'Bấm', 'Tỷ lệ bấm']}
+              rows={(d.rec_places ?? []).map((r) => {
+                const clicks = (d.recs ?? []).filter((x) => x.place === r.place).reduce((a, x) => a + n(x.clicks), 0)
+                return [REC_PLACE[String(r.place)] ?? r.place, fmt(n(r.views)), <b key="c">{fmt(clicks)}</b>, pct(clicks, n(r.views))]
+              })} />
+            {(d.recs ?? []).length > 0 && <><h3 className="in-h3">Lý do gợi ý nào hiệu quả</h3>
+              <Table empty="—" head={['Vị trí', 'Lý do', 'Bấm', 'Thêm giỏ', 'Đặt hàng']}
+                rows={(d.recs ?? []).map((r) => [REC_PLACE[String(r.place)] ?? r.place, WHY[String(r.why)] ?? r.why, <b key="c">{fmt(n(r.clicks))}</b>, fmt(n(r.carts)), fmt(n(r.orders))])} /></>}
+          </>}
 
           {tab === 'sources' && <div className="in-two">
             <div><h3 className="in-h3">Nguồn truy cập</h3>

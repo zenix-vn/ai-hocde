@@ -1,5 +1,6 @@
 'use client'
 
+import { RichEditor } from '@/components/admin/RichEditor'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -204,8 +205,8 @@ export default function TaobaoDraft() {
               <small className="help">Gốc: {d.cn.title}</small></label>
             <label>Đường dẫn (slug)<input type="text" required pattern="[a-z0-9-]+" value={d.slug} onChange={(e) => set('slug', e.target.value)} onBlur={(e) => set('slug', slugify(e.target.value || d.name))} /></label>
             <label>Biểu tượng<input type="text" maxLength={8} value={d.icon} onChange={(e) => set('icon', e.target.value)} /></label>
-            <label className="full">Mô tả ngắn<textarea rows={2} value={d.summary} onChange={(e) => set('summary', e.target.value)} /></label>
-            <label className="full">Mô tả chi tiết (HTML)<textarea rows={8} value={d.body} onChange={(e) => set('body', e.target.value)} /></label>
+            <div className="rte-field full"><span className="rte-label">Mô tả ngắn</span><RichEditor label="Mô tả ngắn" rows={3} value={d.summary} onChange={(x) => set('summary', x)} /></div>
+            <div className="rte-field full"><span className="rte-label">Mô tả chi tiết</span><RichEditor label="Mô tả chi tiết" rows={10} value={d.body} onChange={(x) => set('body', x)} /></div>
             <label className="full">Thông số — mỗi dòng: Nhãn | Giá trị<textarea rows={8} value={d.specs} onChange={(e) => set('specs', e.target.value)} /></label>
             {d.note && <p className="full hint">Ghi chú khi gửi: {d.note}</p>}
             <div className="full">

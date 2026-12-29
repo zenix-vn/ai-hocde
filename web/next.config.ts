@@ -13,6 +13,7 @@ const config: NextConfig = {
     return [
       { source: '/api/:path*', destination: `${API}/api/:path*` },
       { source: '/firmware/:slug/:rest+', destination: `${API}/firmware/:slug/:rest+` },
+      { source: '/:key([0-9a-zA-Z_-]{32}).txt', destination: `${API}/api/indexnow/:key` }, // tệp xác minh IndexNow (server/seo.go)
       { source: '/uploads/:file+', destination: `${API}/uploads/:file+` },
     ]
   },
@@ -22,11 +23,17 @@ const config: NextConfig = {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       ] },
+      // Dữ liệu trang khi chuyển trang / router.refresh(): mặc định Next gửi stale-while-revalidate, Chrome sẽ trả bản cũ
+      // trong bộ đệm trước → sửa nhanh xong trang luôn chậm một nhịp. Cache ISR ở server và lượt tải trước (prefetch) giữ nguyên.
+      { source: '/:path*', has: [{ type: 'header', key: 'rsc' }], missing: [{ type: 'header', key: 'next-router-prefetch' }],
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache' }] },
       { source: '/admin/:path*', headers: [
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
         { key: 'Cache-Control', value: 'no-store' },
       ] },
+      // Ngăn kéo "Sửa nhanh" ở trang khách nhúng form này; trang ngoài vẫn không nhúng được.
+      { source: '/admin/sua-nhanh/:path*', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
     ]
   },
 }

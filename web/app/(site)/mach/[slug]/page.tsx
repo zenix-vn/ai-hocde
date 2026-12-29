@@ -1,3 +1,5 @@
+import { toHtml } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Reviews from '@/components/Reviews'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -5,9 +7,10 @@ import type { Metadata } from 'next'
 import { api, type Row } from '@/lib/api'
 import { resolveIcon, rich, splitLabel } from '@/lib/icons'
 import { plain } from '@/lib/search'
-import { dateVN } from '@/lib/text'
+import { affPrice, dateVN } from '@/lib/text'
 import { FwBuyBox, FwDetails } from '@/components/Fw'
-import { FlasherScript, SerialStatus } from '@/components/Client'
+import { SerialStatus } from '@/components/Client'
+import { FlasherScript } from '@/components/Flasher'
 import { FwTag } from '@/components/FirmwareFinder'
 import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
@@ -15,6 +18,8 @@ import BoardArt from '@/components/BoardArt'
 import { MediaGallery } from '@/components/MediaGallery'
 import { lines as mediaLines, toMedia } from '@/lib/video'
 import HashToFw from '@/components/HashToFw'
+import { GroupStrip } from '@/components/Nudge'
+import ForYou from '@/components/ForYou'
 import { CrossPanel, RelatedGroups } from '@/components/Cross'
 import { byRole, loadGraph, slim, suggest } from '@/lib/cross'
 import '../../../board.css'
@@ -30,8 +35,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { fw } = await searchParams
   const f = d.firmwares.find((x) => x.slug === fw)
   return f
-    ? { title: seoTitle(`${splitLabel(f.name).text} cho ${name}`), description: plain(f.summary).slice(0, 160) || d.board.summary, alternates: { canonical: `/mach/${d.board.slug}` } }
-    : { title: seoTitle(String(name), ' — firmware'), description: d.board.summary, alternates: { canonical: `/mach/${d.board.slug}` } }
+    ? { title: seoTitle(`${splitLabel(f.name).text} cho ${name}`), description: plain(f.summary).slice(0, 160) || plain(d.board.summary), alternates: { canonical: `/mach/${d.board.slug}` } }
+    : { title: seoTitle(String(name), ' — firmware'), description: plain(d.board.summary), alternates: { canonical: `/mach/${d.board.slug}` } }
 }
 
 export default async function Board({ params, searchParams }: Props) {
@@ -73,7 +78,7 @@ export default async function Board({ params, searchParams }: Props) {
                 {products.slice(0, 2).map((p) => (
                   <Link key={p.id} href={`/san-pham/${p.slug}`} className="mini">
                     <span className="dd-ico"><Icon name={resolveIcon(p.icon) || 'box'} /></span>
-                    <span><b>{p.name}</b><small>{p.price > 0 ? `${Number(p.price).toLocaleString('vi-VN')} đ` : 'Miễn phí'}{p.in_stock ? '' : ' · tạm hết'}</small></span>
+                    <span><b>{p.name}</b><small>{Number(p.affiliate) ? affPrice(Number(p.price)) : p.price > 0 ? `${Number(p.price).toLocaleString('vi-VN')} đ` : 'Miễn phí'}{p.in_stock ? '' : ' · tạm hết'}</small></span>
                   </Link>
                 ))}
               </div>
@@ -84,7 +89,7 @@ export default async function Board({ params, searchParams }: Props) {
           <div className="bpdp-info">
             <span className="pcard-cat">Mạch · {b.chip}</span>
             <h1 className="pdp-h">{name}</h1>
-            {b.summary && <p className="bpdp-sum">{b.summary}</p>}
+            <RichText className="bpdp-sum" html={b.summary} />
 
             {fws.length > 0 ? (
               <>
@@ -123,6 +128,9 @@ export default async function Board({ params, searchParams }: Props) {
         </div>
       </section>
 
+      <ForYou key={cur?.id ?? 0} place="board" ctx={cur ? `firmware:${cur.id}` : `board:${b.id}`} title="Khách xem trang này còn quan tâm"
+        exclude={[...topIds, ...more.flatMap((x) => x.items.map((i) => i.id))].map(Number)} />
+
       {cur && (
         <section className="tight bpdp-more">
           <div className="wrap">
@@ -145,7 +153,7 @@ export default async function Board({ params, searchParams }: Props) {
         <section className="tight">
           <div className="wrap">
             <h2 className="finder-h">Về mạch này</h2>
-            <div className="board-body prose" dangerouslySetInnerHTML={{ __html: rich(b.body) }} />
+            <div className="board-body prose" dangerouslySetInnerHTML={{ __html: rich(toHtml(b.body)) }} />
           </div>
         </section>
       )}
@@ -156,6 +164,7 @@ export default async function Board({ params, searchParams }: Props) {
         </section>
       )}
 
+      <div className="wrap"><GroupStrip place="board" /></div>
     </main>
   )
 }

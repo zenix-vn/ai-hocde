@@ -1,3 +1,5 @@
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
@@ -13,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const m = await api<Meta>('/api/kb/meta')
   return {
     title: seoTitle(m?.build_title || 'Tự build sản phẩm ESP32 cho người mới'),
-    description: m?.build_lead || 'Chưa biết bắt đầu từ đâu? Chọn thứ bạn muốn làm, trình độ và ngân sách — nhận công thức đủ linh kiện, sơ đồ nối và từng bước, hoặc để AI gợi ý theo ý tưởng riêng.',
+    description: plainText(m?.build_lead) || 'Chưa biết bắt đầu từ đâu? Chọn thứ bạn muốn làm, trình độ và ngân sách — nhận công thức đủ linh kiện, sơ đồ nối và từng bước, hoặc để AI gợi ý theo ý tưởng riêng.',
     alternates: { canonical: '/tu-build' },
   }
 }
@@ -34,7 +36,7 @@ export default async function Builder() {
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Tự build' }]} />
           <KbNav on="tu-build" />
           <h1>{m?.build_title || <>Tự build sản phẩm <span>đầu tiên</span></>}</h1>
-          <p className="lead">{m?.build_lead || 'Chưa biết gì về điện tử cũng làm được. Trả lời 3 câu hỏi để nhận công thức phù hợp — hoặc mô tả ý tưởng, AI sẽ gợi ý linh kiện và cách làm.'}</p>
+          <RichText className="lead" html={m?.build_lead || 'Chưa biết gì về điện tử cũng làm được. Trả lời 3 câu hỏi để nhận công thức phù hợp — hoặc mô tả ý tưởng, AI sẽ gợi ý linh kiện và cách làm.'} />
           <ol className="kb-how">
             {steps.map((s, i) => (
               <li key={i}><span className="dd-ico"><Icon name={s.icon} /></span><span><b>{s.t}</b><small>{s.d}</small></span></li>

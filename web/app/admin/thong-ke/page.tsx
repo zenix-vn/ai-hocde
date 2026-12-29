@@ -154,7 +154,7 @@ function ReportView({ rep, rt }: { rep: Report; rt: Realtime | null }) {
           <div className="ga-rt-n"><span className="ga-live" aria-hidden="true" /><b>{rt ? nf(rt.users) : '–'}</b></div>
           <span className="ga-rt-l">người đang xem site<small>30 phút qua{rt && ` · cập nhật ${rt.at}`}</small></span>
           {rt && rt.pages.rows.length > 0 && (
-            <ul className="ga-rt-pages">{rt.pages.rows.slice(0, 5).map((r) => <li key={r.d[0]}><span>{r.d[0] || '(không tên)'}</span><b>{nf(r.m[0])}</b></li>)}</ul>
+            <ul className="ga-rt-pages">{rt.pages.rows.slice(0, 5).map((r) => <li key={r.d[0]}><span title={r.d[0]}>{r.d[0] || '(không tên)'}</span><b>{nf(r.m[0])}</b></li>)}</ul>
           )}
         </div>
         <div className="ga-kpis">

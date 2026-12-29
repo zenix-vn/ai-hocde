@@ -1,8 +1,11 @@
+import { plainText } from '@/lib/rte'
+import { RichText } from '@/components/RichText'
 import Reviews from '@/components/Reviews'
 import Community from '@/components/Community'
 import { sellerOf } from '@/lib/seller'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
 import { resolveIcon, rich } from '@/lib/icons'
@@ -26,7 +29,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
   if (!d) return {}
   const b = d.build
   return {
-    title: seoTitle(String(b.title), ' — tự làm từng bước'), description: b.summary || undefined, alternates: { canonical: `/tu-build/${b.slug}` },
+    title: seoTitle(String(b.title), ' — tự làm từng bước'), description: plainText(b.summary) || undefined, alternates: { canonical: `/tu-build/${b.slug}` },
     robots: Number(b.visible) ? undefined : { index: false, follow: false },
   }
 }
@@ -40,13 +43,14 @@ export default async function Build(p: Props) {
   const steps = (b.steps ?? []) as { title: string; body: string }[]
   const items = (b.items ?? []) as Row[]
   const ld = Number(b.visible) && steps.length ? {
-    '@context': 'https://schema.org', '@type': 'HowTo', name: b.title, description: b.summary, inLanguage: 'vi',
+    '@context': 'https://schema.org', '@type': 'HowTo', name: b.title, description: plainText(b.summary), inLanguage: 'vi',
     totalTime: Number(b.minutes) ? `PT${Number(b.minutes)}M` : undefined,
     supply: items.filter((it) => !it.optional).map((it) => ({ '@type': 'HowToSupply', name: it.name })),
-    step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
+    step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: plainText(s.body) })),
   } : null
   return (
     <main id="main" className="kb-page">
+      <EditTarget res="builds" id={Number(b.id)} />
       {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />}
       <PreviewBar hidden={!Number(b.visible)} />
       <div className="page-head">
@@ -56,7 +60,7 @@ export default async function Build(p: Props) {
             <span className="ico"><Icon name={resolveIcon(b.icon) || GOAL_ICON[b.goal] || 'cube'} /></span>
             <h1>{b.title}</h1>
           </div>
-          {b.summary && <p className="lead">{b.summary}</p>}
+          <RichText className="lead" html={b.summary} />
           <div className="kb-facts lg">
             <span className={`lv lv-${b.level}`}>{LEVEL_SHORT[b.level] ?? b.level} — {String(b.level_name || '').split('—')[1]?.trim()}</span>
             <span><Icon name={Number(b.solder) ? 'bolt' : 'check'} /> {Number(b.solder) ? 'Cần hàn vài mối' : 'Không cần hàn'}</span>
@@ -78,7 +82,7 @@ export default async function Build(p: Props) {
             {fw && (
               <div className="card bf-fw">
                 <span className="dd-ico"><Icon name="download" /></span>
-                <span><b>Firmware: {fw.name} <small className="muted">v{fw.version}</small></b><small>{fw.summary || 'Nạp ngay trên trình duyệt Chrome/Edge, không cần cài phần mềm.'}</small></span>
+                <span><b>Firmware: {fw.name} <small className="muted">v{fw.version}</small></b><small>{plainText(fw.summary) || 'Nạp ngay bằng Chrome trên máy tính hoặc điện thoại (Android, iPhone cổng USB-C), không cần cài phần mềm.'}</small></span>
                 <span className="bf-fw-go">
                   <Link className="btn btn-primary btn-sm" href={`/mach/${fw.board_slug}?fw=${fw.slug}`}><Icon name="download" /> Nạp firmware</Link>
                   {(b.guide || fw.guide_url) && <Link className="btn btn-ghost btn-sm" href={b.guide || fw.guide_url}><Icon name="book" /> Hướng dẫn</Link>}
@@ -95,7 +99,7 @@ export default async function Build(p: Props) {
                     <span className="kb-step-n" aria-hidden="true">{i + 1}</span>
                     <div>
                       <h3>{s.title}</h3>
-                      {s.body && <div className="kb-step-body" dangerouslySetInnerHTML={{ __html: rich(s.body) }} />}
+                      <RichText className="kb-step-body" html={s.body} />
                     </div>
                   </li>
                 ))}

@@ -2,33 +2,21 @@
 
 import { ytId } from '@/lib/video'
 import { useEffect, useState } from 'react'
+import { flashable, OpenInChrome } from './Flasher'
 import { Icon } from './Icon'
 
-/** Trạng thái Web Serial của trình duyệt (chỉ biết được ở client). */
+/** Trình duyệt này có nạp được firmware không (chỉ biết được ở client). */
 export function SerialStatus() {
   const [ok, setOk] = useState<boolean | null>(null)
-  useEffect(() => setOk('serial' in navigator), [])
+  useEffect(() => setOk(flashable()), [])
   const style = ok === null ? undefined : { color: ok ? 'var(--ok)' : 'var(--warn)' }
   return (
     <div id="serial-status" className="serial-status" style={style} role="status">
       {ok === null && <><Icon name="info" /> Đang kiểm tra trình duyệt…</>}
-      {ok === true && <><Icon name="check-circle" /> Trình duyệt của bạn nạp firmware online được.</>}
-      {ok === false && <><Icon name="alert" /> Trình duyệt này chưa hỗ trợ Web Serial — hãy mở bằng Chrome hoặc Edge trên máy tính, hoặc tải file để nạp bằng công cụ.</>}
+      {ok === true && <><Icon name="check-circle" /> Trình duyệt của bạn nạp firmware được.</>}
+      {ok === false && <><Icon name="alert" /> <span><OpenInChrome /></span></>}
     </div>
   )
-}
-
-/** Nạp ESP Web Tools (nút “Kết nối & Nạp”) — chỉ ở các trang có nút này. */
-export function FlasherScript() {
-  useEffect(() => {
-    const src = '/esp-web-tools/install-button.js' // tự host (ESP Web Tools 10.5.2), không phụ thuộc CDN
-    if (document.querySelector(`script[src="${src}"]`)) return
-    const s = document.createElement('script')
-    s.type = 'module'
-    s.src = src
-    document.head.appendChild(s)
-  }, [])
-  return null
 }
 
 /** Video YouTube (mã hoặc link bất kỳ dạng): chỉ tải iframe khi bấm. */

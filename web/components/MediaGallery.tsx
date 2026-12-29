@@ -5,6 +5,7 @@ import { thumbOf } from '@/lib/img'
 import { ytThumb, type Media } from '@/lib/video'
 import { YouTube } from './Client'
 import { Icon } from './Icon'
+import { openLightbox } from './Lightbox'
 
 /**
  * Khung ảnh/video: ô lớn + dải ảnh nhỏ. Video YouTube hiện ảnh bìa, bấm mới tải trình phát.
@@ -37,7 +38,13 @@ export function MediaGallery({ items, alt, cur, onPick, image }: {
               const dx = t.clientX - s.x, dy = t.clientY - s.y
               if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { s.moved = true; go(dx < 0 ? 1 : -1) }
             }}
-            onClick={(e) => { if (touch.current?.moved) { e.preventDefault(); touch.current = null } }}>
+            onClick={(e) => {
+              if (touch.current?.moved) { e.preventDefault(); touch.current = null; return }
+              if (e.ctrlKey || e.metaKey || e.shiftKey) return // mở tab mới như link thường
+              e.preventDefault()
+              const imgs = items.filter((x) => x.k === 'img')
+              openLightbox(imgs.map((x, i) => ({ src: x.u, alt: imgs.length > 1 ? `${alt} — ảnh ${i + 1}` : alt })), Math.max(0, imgs.indexOf(m)))
+            }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {image ? image(m.u) : <img className="pimg lg" src={m.u} alt={alt} />}
             {items.length > 1 && <span className="pgal-count m-only" aria-hidden="true">{idx + 1}/{items.length}</span>}

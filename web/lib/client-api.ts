@@ -21,9 +21,17 @@ export async function call<T = unknown>(path: string, init: RequestInit & { json
 
 // Admin vừa ghi dữ liệu → xoá cache trang công khai (gom các lần lưu liên tiếp thành một lần gọi).
 let refreshT: ReturnType<typeof setTimeout> | undefined
+export const SITE_WRITE = 'aihd-site-write' // vừa ghi, cache chưa xoá
+export const SITE_PURGED = 'aihd-site-purged' // cache đã xoá, tải lại trang là thấy bản mới
 function refreshSite() {
+  window.dispatchEvent(new Event(SITE_WRITE))
   clearTimeout(refreshT)
-  refreshT = setTimeout(() => {
-    fetch('/api/admin/xoa-cache', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'aihd' } }).catch(() => {})
-  }, 500)
+  refreshT = setTimeout(purgeSite, 500)
+}
+
+/** Xoá cache trang công khai ngay, xong mới trả về (không báo lỗi: chậm nhất 60 giây trang cũng tự mới). */
+export async function purgeSite(): Promise<void> {
+  clearTimeout(refreshT)
+  await fetch('/api/admin/xoa-cache', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'aihd' } }).catch(() => {})
+  window.dispatchEvent(new Event(SITE_PURGED))
 }

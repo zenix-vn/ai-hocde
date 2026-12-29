@@ -21,7 +21,7 @@ export default function CartCross({ ids }: { ids: number[] }) {
       {d.firmwares.length > 0 && (
         <div className="card">
           <FirmwareList compact fws={d.firmwares} title="Firmware dùng được cho mạch trong giỏ" />
-          <p className="muted small" style={{ margin: '8px 0 0' }}>Nhận hàng xong, cắm mạch vào máy tính và nạp ngay trên trình duyệt — không cần cài phần mềm.</p>
+          <p className="muted small" style={{ margin: '8px 0 0' }}>Nhận hàng xong, cắm mạch vào máy tính hoặc điện thoại (Android, iPhone cổng USB-C) và nạp ngay bằng Chrome, không cần cài phần mềm.</p>
         </div>
       )}
     </div>
