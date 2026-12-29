@@ -21,6 +21,7 @@ import { CartToast, MobileTabBar } from '@/components/Mobile'
 import Script from 'next/script'
 import { Suspense } from 'react'
 import EvTracker from '@/components/EvTracker'
+import CtvCapture from '@/components/CtvCapture'
 import YtLite from '@/components/YtLite'
 import Lightbox from '@/components/Lightbox'
 import { QuickEditHost } from '@/components/QuickEdit'
@@ -45,7 +46,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
         <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gaId}');`}</Script>
       </>}
-      <Suspense fallback={null}><EvTracker /></Suspense>
+      <Suspense fallback={null}><EvTracker /><CtvCapture /></Suspense>
       <YtLite />
       <a className="skip" href="#main">Bỏ qua, tới nội dung chính</a>
       <SellerProvider value={seller}><CartProvider>
@@ -55,7 +56,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <InAppLogin />
         <QuickEditHost />
         <Lightbox />
-        <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} desc={siteDesc(s)} categories={categories} seller={seller} />
+        <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} desc={siteDesc(s)} categories={categories} seller={seller} ctvOn={s.ctv_on === '1'} />
         {shopOn && site?.promo?.gift && <GiftBox conf={site.promo.gift} />}
         {site?.promo?.popup && <PromoPopup p={site.promo.popup} />}
         <MobileTabBar shopOn={shopOn} />

@@ -1,0 +1,56 @@
+/* Trang /cong-tac-vien (kèm account.css: thẻ, tab, form). */
+.site .ctv {
+  .page-head p { margin: 0; }
+  .form { margin-top: 14px; }
+  .acct-signin .card > .btn { margin-top: 16px; }
+  .ctv-terms { margin-top: 18px; }
+
+  .ctv-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 24px; }
+  .ctv-kpis > div { padding: 16px 18px; }
+  .ctv-kpis .hi { border-color: var(--accent-line); background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface); }
+  .ctv-kpis dt { font-size: .88rem; color: var(--text-2); }
+  .ctv-kpis dd { margin: 4px 0; font-size: 1.45rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .ctv-kpis small { display: block; color: var(--text-3); line-height: 1.4; }
+  @media (max-width: 900px) { .ctv-kpis { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) {
+    .ctv-kpis { gap: 10px; }
+    .ctv-kpis > div { padding: 12px 14px; }
+    .ctv-kpis dd { font-size: 1.15rem; }
+  }
+
+  .ctv-link { display: grid; gap: 14px; }
+  .ctv-link h3 { margin: 0; }
+  .ctv-link label { display: grid; gap: 6px; font-weight: 600; }
+  .ctv-link .help { font-weight: 400; color: var(--text-3); }
+  input[type=text], input[type=search] { min-width: 0; padding: 11px 14px; border: 1px solid var(--border-2, var(--border)); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
+  .ctv-out { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; border-radius: var(--r); background: var(--surface-2); }
+  .ctv-out > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  .ctv-out .btn { flex: none; }
+  @media (max-width: 520px) { .ctv-out { flex-direction: column; align-items: stretch; padding: 14px; } }
+
+  .ctv-ph { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 28px 0 14px; }
+  .ctv-ph h3 { margin: 0; }
+  .ctv-ph input { flex: 0 1 280px; }
+  .ctv-prods { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ctv-prods li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px 14px; align-items: center; padding: 14px; }
+  .ctv-prods img, .ctv-prods .ph { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--surface-2); }
+  .ctv-prods .ph { display: grid; place-items: center; color: var(--text-3); }
+  .ctv-prods div { display: grid; gap: 4px; min-width: 0; }
+  .ctv-prods a { color: var(--text); font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ctv-prods div span { font-size: .88rem; }
+  .ctv-prods div b { color: var(--ok); }
+  .ctv-prods .btn { grid-column: 2; justify-self: start; }
+  @media (max-width: 760px) { .ctv-prods { grid-template-columns: 1fr; } }
+
+  .ctv-ord { display: grid; gap: 8px; padding: 16px 18px; }
+  .ctv-money { display: flex; gap: 24px; flex-wrap: wrap; font-size: .92rem; color: var(--text-2); }
+  .ctv-money b { color: var(--text); }
+  .ctv-money b.void { text-decoration: line-through; color: var(--text-3); }
+
+  .ctv-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; }
+  .ctv-cols td, .ctv-cols th { white-space: nowrap; }
+  .ctv-cols td:last-child { white-space: normal; }
+  @media (max-width: 860px) { .ctv-cols { grid-template-columns: minmax(0, 1fr); } }
+  .ctv-info { max-width: 560px; }
+  .ctv-info > p { margin: 0; }
+}

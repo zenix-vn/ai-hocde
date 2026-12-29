@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     out.push({ url: `${BASE}/${base}`, lastModified: date(latest(rows)), changeFrequency: 'weekly', priority: 0.8 })
     add(`/${base}`, rows, 'monthly', pr)
   }
+  if (site?.settings.ctv_on === '1') out.push({ url: `${BASE}/cong-tac-vien`, changeFrequency: 'monthly', priority: 0.4 })
   if (shopOn) {
     out.push({ url: `${BASE}/cua-hang`, lastModified: date(latest(products)), changeFrequency: 'daily', priority: 0.8 })
     add('/san-pham', products, 'weekly', 0.6)

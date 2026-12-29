@@ -9,6 +9,7 @@ import { STATUS_LABEL } from '@/lib/status'
 import { Flash } from '@/components/admin/Shell'
 import { Icon, Skeleton, useUi } from '@/components/admin/ui'
 import { SpxPanel } from '@/components/admin/Spx'
+import { CtvPanel } from '@/components/admin/CtvPanel'
 
 type O = Record<string, string | number>
 interface Item { id: number; name: string; sku: string; price: number; qty: number; firmware_id: number | null }
@@ -108,6 +109,7 @@ export default function OrderDetail() {
             <SpxPanel key={`${o.spx_tracking}|${o.updated_at}`} id={id} trackUrl={trackUrl} onChange={load}
               o={{ code: o.code, status: String(o.status), spx_exported_at: String(o.spx_exported_at ?? ''), spx_created_at: String(o.spx_created_at ?? ''), spx_tracking: String(o.spx_tracking ?? ''), spx_status: String(o.spx_status ?? ''), spx_status_at: String(o.spx_status_at ?? '') }} />
           )}
+          <CtvPanel key={`ctv-${o.updated_at}`} id={id} />
           <label>Ghi chú nội bộ<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <button className="btn btn-primary btn-sm" onClick={() => patch({ admin_note: note }, 'Đã lưu ghi chú.')}>Lưu ghi chú</button>
         </aside>

@@ -17,7 +17,7 @@ interface O {
   payment_method: string; payment_status: string; total: number; created_at: string; digital: number; physical: number; paid_claimed_at: string
   deposit?: number; deposit_status?: string
   items?: OrderItem[]
-  spx_exported_at: string; spx_created_at: string; spx_tracking: string; spx_status?: string; spx_status_at?: string
+  spx_exported_at: string; spx_created_at: string; spx_tracking: string; spx_status?: string; spx_status_at?: string; ctv_name?: string
 }
 
 const SPX_FILTERS: [string, string][] = [['', 'Tất cả'], ['todo', 'Cần tạo đơn SPX'], ['created', 'Đã tạo đơn, chưa giao xong']]
@@ -170,7 +170,7 @@ export default function Orders() {
                     {o.digital ? <><br /><span className="badge" style={{ marginTop: 3 }}>Firmware</span></> : null}
                     {o.physical > 0 && <SpxBadge o={o} />}
                   </td>
-                  <td>{o.customer_name}<br /><small className="muted">{o.phone}{o.province ? ` · ${o.province}` : ''}</small></td>
+                  <td>{o.customer_name}<br /><small className="muted">{o.phone}{o.province ? ` · ${o.province}` : ''}</small>{o.ctv_name && <small className="od-ctv">CTV: {o.ctv_name}</small>}</td>
                   <td className="od-items" title={orderFull(o.items ?? [])}>{orderSummary(o.items ?? []) || '—'}</td>
                   <td>{o.payment_method === 'bank' ? 'Chuyển khoản' : o.payment_method === 'free' ? 'Miễn phí' : 'COD'}<br /><span className={`badge ${o.payment_status}`}>{o.payment_status === 'paid' ? 'đã thu' : 'chưa thu'}</span>{o.payment_status !== 'paid' && o.paid_claimed_at && o.status !== 'cancelled' ? <> <span className="badge new">KH báo đã chuyển</span></> : null}
                     {!!o.deposit && o.status !== 'cancelled' && <><br /><span className={`badge ${o.deposit_status === 'paid' ? 'paid' : o.deposit_status === 'claimed' ? 'new' : ''}`} style={{ marginTop: 3 }} title={`Cọc ${formatVnd(o.deposit)}`}>{o.deposit_status === 'paid' ? 'đã nhận cọc' : o.deposit_status === 'claimed' ? 'KH báo đã cọc' : 'chờ cọc'}</span></>}</td>

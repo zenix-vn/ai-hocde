@@ -21,12 +21,13 @@ const ERRORS: Record<string, string> = {
   google: 'Không xác minh được với Google, hãy thử lại.',
 }
 
-type Item = { href: string; label: string; icon: string; badge?: 'orders' | 'reviews' }
+type Item = { href: string; label: string; icon: string; badge?: 'orders' | 'reviews' | 'ctv' }
 const NAV: { group: string; items: Item[] }[] = [
   { group: '', items: [{ href: '/admin', label: 'Tổng quan', icon: 'home' }, { href: '/admin/insights', label: 'Thống kê hành vi', icon: 'chart' }, { href: '/admin/thong-ke', label: 'Google Analytics', icon: 'globe' }] },
   { group: 'Bán hàng', items: [
     { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: 'orders' },
     { href: '/admin/users', label: 'Người dùng', icon: 'user' },
+    { href: '/admin/cong-tac-vien', label: 'Cộng tác viên', icon: 'money', badge: 'ctv' },
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },
     { href: '/admin/branding', label: 'Branding Studio', icon: 'star' },
     { href: '/admin/taobao', label: 'Nhập hàng Taobao', icon: 'cart' },
@@ -129,6 +130,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [newOrders, setNewOrders] = useState(0)
   const [pendingRv, setPendingRv] = useState(0)
+  const [pendingCtv, setPendingCtv] = useState(0)
   const [opts, setOpts] = useState<{ google: boolean; password: boolean }>({ google: false, password: true })
   const path = usePathname()
   const quick = path.startsWith('/admin/sua-nhanh/') // khung trong ngăn kéo “Sửa nhanh” của trang khách: không menu
@@ -152,7 +154,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => { setOpen(false) }, [path])
   useEffect(() => {
     if (state !== 'in' || quick) return
-    const count = () => { call<{ new_orders: number; pending_reviews?: number }>('/api/admin/dashboard', { admin: true }).then((d) => { setNewOrders(d.new_orders); setPendingRv(d.pending_reviews ?? 0) }).catch(() => {}) }
+    const count = () => { call<{ new_orders: number; pending_reviews?: number; pending_ctv?: number }>('/api/admin/dashboard', { admin: true }).then((d) => { setNewOrders(d.new_orders); setPendingRv(d.pending_reviews ?? 0); setPendingCtv(d.pending_ctv ?? 0) }).catch(() => {}) }
     count()
     window.addEventListener('aihd-orders', count) // danh sách đơn vừa đổi trạng thái
     return () => window.removeEventListener('aihd-orders', count)
@@ -193,6 +195,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                     <Icon n={i.icon} />{i.label}
                     {i.badge === 'orders' && newOrders > 0 && <span className="cnt" aria-label={`${newOrders} đơn mới`}>{newOrders}</span>}
                     {i.badge === 'reviews' && pendingRv > 0 && <span className="cnt" aria-label={`${pendingRv} bài chờ duyệt`}>{pendingRv}</span>}
+                    {i.badge === 'ctv' && pendingCtv > 0 && <span className="cnt" aria-label={`${pendingCtv} đăng ký chờ duyệt`}>{pendingCtv}</span>}
                   </Link>
                 ))}
               </div>

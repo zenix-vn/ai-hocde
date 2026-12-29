@@ -1163,3 +1163,31 @@
 .adm .qf-tabs button.on { color: var(--a-text); border-bottom-color: var(--a-brand); }
 .adm .qf-bar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--a-line); background: var(--a-side); font-size: .88rem; }
 .adm:has(.qf) .adm-toasts { bottom: 84px; } /* không che nút Lưu */
+
+/* ── cộng tác viên (/admin/cong-tac-vien) ── */
+.adm .ctv-add { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+.adm .ctv-add label { flex: 1; min-width: 0; }
+.adm .ctv-add .btn { margin-top: 27px; }
+.adm .ctv-range { margin-bottom: 14px; }
+.adm .ctv-range input[type=date] { flex: 0 0 auto; min-width: 0; color-scheme: dark; }
+.adm .ctv-kpis { margin-bottom: 18px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.adm .ctv-kpis b { font-size: 1.4rem; }
+.adm .ctv-table td, .adm .ctv-table th { white-space: nowrap; }
+.adm .ctv-table .pos { color: var(--a-ok); }
+.adm .ctv-table .neg { color: var(--a-bad); }
+.adm .ctv-note { margin-top: 10px; }
+.adm .ctv-channel { margin: -6px 0 18px; overflow-wrap: anywhere; }
+.adm .ctv-main td:not(.od-items) { white-space: nowrap; }
+.adm .ctv-main, .adm .ctv-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-width: 0; }
+.adm .ctv-main .card > h3, .adm .ctv-side .card > h3 { margin: 0 0 12px; }
+.adm .ctv-side .adm-form > h3 { margin: 0; }
+.adm .ctv-side p { margin: 0; }
+.adm .ctv-qr { width: 100%; max-width: 280px; border-radius: 10px; justify-self: center; background: #fff; }
+.adm .ctv-pct { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; color: var(--a-muted); }
+.adm .ctv-pct input { width: 84px !important; text-align: right; }
+.adm .ctv-rates .ctv-pct input { background: var(--a-bg); border: 1px solid var(--a-line2); border-radius: 8px; color: var(--a-text); padding: 7px 9px; font: inherit; }
+.adm .ctv-rates td { vertical-align: middle; }
+.adm .ctv-p { display: flex; align-items: center; gap: 12px; }
+.adm .ctv-p img, .adm .ctv-p i { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--a-panel2); flex: none; }
+.adm .od-ctv { display: block; color: var(--a-brand); }
+@media (max-width: 560px) { .adm .ctv-add { flex-direction: column; align-items: stretch; } .adm .ctv-add .btn { margin-top: 0; } }

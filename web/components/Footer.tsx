@@ -4,7 +4,7 @@ import { deemoji, rich } from '@/lib/icons'
 import type { Seller } from '@/lib/seller'
 import { FooterContact } from './Seller'
 
-export default function Footer({ siteName, footerHtml, shopOn, desc, categories = [], seller }: { siteName: string; footerHtml: string; shopOn: boolean; desc: string; categories?: { slug: string; name: string }[]; seller?: Seller }) {
+export default function Footer({ siteName, footerHtml, shopOn, desc, categories = [], seller, ctvOn }: { siteName: string; footerHtml: string; shopOn: boolean; desc: string; categories?: { slug: string; name: string }[]; seller?: Seller; ctvOn?: boolean }) {
   return (
     <footer className="site-foot">
       <div className="wrap">
@@ -38,6 +38,7 @@ export default function Footer({ siteName, footerHtml, shopOn, desc, categories 
             <ul>
               <li><Link href="/gioi-thieu">Giới thiệu</Link></li>
               <li><Link href="/tai-khoan">Tài khoản &amp; thiết bị</Link></li>
+              {ctvOn && <li><Link href="/cong-tac-vien">Cộng tác viên bán hàng</Link></li>}
               <li><Link href="/#hoi-dap">Câu hỏi thường gặp</Link></li>
               <li><Link href="/#video">Video hướng dẫn</Link></li>
               {seller?.community && <li><a href={seller.community} target="_blank" rel="noopener" data-ev="community" data-ev-l="footer">{seller.communityName || 'Cộng đồng Maker Việt Nam'} <Icon name="external" /></a></li>}

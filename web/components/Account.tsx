@@ -9,7 +9,7 @@ import { STATUS_LABEL } from '@/lib/status'
 import { Icon } from './Icon'
 import VnAddress, { type VnAddr } from './VnAddress'
 
-type User = { email: string; name: string; picture: string; unread?: number }
+type User = { email: string; name: string; picture: string; unread?: number; ctv?: boolean }
 type Me = { user: User | null; google: boolean; devices: boolean }
 type Device = {
   id: string; name: string; state: string; online: boolean; last_seen: number; fw_version: string; board: string
@@ -128,7 +128,10 @@ export default function Account() {
             <p className="muted">{u.email}</p>
           </div>
         </div>
-        <button className="btn btn-ghost btn-sm" type="button" onClick={logout}><Icon name="arrow-right" /> Đăng xuất</button>
+        <div className="acct-acts">
+          {u.ctv && <Link className="btn btn-ghost btn-sm" href="/cong-tac-vien"><Icon name="banknote" /> Cộng tác viên</Link>}
+          <button className="btn btn-ghost btn-sm" type="button" onClick={logout}><Icon name="arrow-right" /> Đăng xuất</button>
+        </div>
       </div></div>
 
       <section className="tight"><div className="wrap">
