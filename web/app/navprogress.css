@@ -1,0 +1,7 @@
+/* Thanh báo đang mở trang (components/NavProgress.tsx) */
+.site .nav-prog {
+  position: fixed; left: 0; top: 0; z-index: 101; width: 100%; height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, var(--brand-a), var(--brand-b)); transform-origin: 0 50%;
+  animation: nav-prog 8s cubic-bezier(.05, .75, .2, 1) both;
+}
+@keyframes nav-prog { from { transform: scaleX(.12); } to { transform: scaleX(.95); } }

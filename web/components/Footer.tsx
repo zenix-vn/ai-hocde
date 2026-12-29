@@ -27,7 +27,7 @@ export default function Footer({ siteName, footerHtml, shopOn, desc, categories 
             <div>
               <h3>Cửa hàng</h3>
               <ul>
-                {categories.slice(0, 6).map((c) => <li key={c.slug}><Link href={`/cua-hang?c=${c.slug}`}>{deemoji(c.name)}</Link></li>)}
+                {categories.slice(0, 6).map((c) => <li key={c.slug}><Link prefetch={false} href={`/cua-hang?c=${c.slug}`}>{deemoji(c.name)}</Link></li>)}
                 <li><Link href="/cua-hang">Tất cả sản phẩm</Link></li>
                 <li><Link href="/gio-hang">Giỏ hàng</Link></li>
                 <li><Link href="/tra-cuu-don-hang">Tra cứu đơn hàng</Link></li>

@@ -11,6 +11,7 @@ import '../foryou.css'
 import '../quickedit.css'
 import '../lightbox.css'
 import '../tour.css'
+import '../navprogress.css'
 import { api, getSite, type Row } from '@/lib/api'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
@@ -21,6 +22,7 @@ import ChatBubble from '@/components/ChatBubble'
 import { CartToast, MobileTabBar } from '@/components/Mobile'
 import Script from 'next/script'
 import { Suspense } from 'react'
+import NavProgress from '@/components/NavProgress'
 import EvTracker from '@/components/EvTracker'
 import CtvCapture from '@/components/CtvCapture'
 import YtLite from '@/components/YtLite'
@@ -51,7 +53,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
         <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${gaId}');`}</Script>
       </>}
-      <Suspense fallback={null}><EvTracker /><CtvCapture /></Suspense>
+      <Suspense fallback={null}><NavProgress /><EvTracker /><CtvCapture /></Suspense>
       <YtLite />
       <a className="skip" href="#main">Bỏ qua, tới nội dung chính</a>
       <SellerProvider value={seller}><CartProvider>

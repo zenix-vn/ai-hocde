@@ -77,9 +77,10 @@ export default function Discover({ pool }: { pool: DiscItem[] }) {
           </button>
         </div>
         <ul key={turn} className={`disc-row${turn ? ' on' : ''}`}>
+          {/* Chỉ tải trước trang tĩnh (sản phẩm, hướng dẫn), và sau khi đã trộn thẻ. */}
           {items.map((x) => (
             <li key={x.href}>
-              <Link href={x.href} prefetch={false} className={`disc-card k-${x.k}`}>
+              <Link href={x.href} prefetch={turn && (x.k === 'san-pham' || x.k === 'huong-dan') ? undefined : false} className={`disc-card k-${x.k}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <span className="disc-pic">{x.img ? <img src={x.img} alt="" width={76} height={76} decoding="async" /> : <Icon name={x.icon} />}</span>
                 <span className="disc-txt"><small className="disc-tag">{x.tag}</small><b>{x.title}</b><small className="disc-meta">{x.meta}</small></span>

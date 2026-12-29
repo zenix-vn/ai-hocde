@@ -51,9 +51,10 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
           <RichText className="lead" html={s.shop_lead} />
           <SellerStrip x={sellerOf(s)} />
           <div className="toc">
-            <Link href={href({ c: '' })} className={!c ? 'on' : ''}><Icon name="layers" /> Tất cả</Link>
+            {/* prefetch={false}: trang lọc dựng theo từng lượt gọi, tải trước cả dãy làm nặng server. NavProgress vẫn tải trước khi khách rê/chạm. */}
+            <Link prefetch={false} href={href({ c: '' })} className={!c ? 'on' : ''}><Icon name="layers" /> Tất cả</Link>
             {(cats?.categories ?? []).map((k) => (
-              <Link key={k.id} href={href({ c: k.slug })} className={c === k.slug ? 'on' : ''}><Icon name={resolveIcon(k.icon) || 'box'} /> {splitLabel(k.name).text} ({k.n})</Link>
+              <Link key={k.id} prefetch={false} href={href({ c: k.slug })} className={c === k.slug ? 'on' : ''}><Icon name={resolveIcon(k.icon) || 'box'} /> {splitLabel(k.name).text} ({k.n})</Link>
             ))}
           </div>
         </div>

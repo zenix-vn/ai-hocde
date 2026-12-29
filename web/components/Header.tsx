@@ -16,10 +16,14 @@ export function Logo({ name }: { name: string }) {
   return <Link className="logo" href="/" aria-label={`${name} — trang chủ`}><LogoMark /><LogoText /></Link>
 }
 
+// Trang dựng theo từng lượt gọi: menu có ở mọi trang, tải trước hết thì mỗi lượt xem bắt server dựng thêm cả chục trang.
+// NavProgress vẫn tải trước đúng link khách đang rê / chạm.
+const LIVE = /\?|^\/(firmware|cua-hang|kien-thuc|linh-kien|hoc-lap-trinh|tim-kiem)(\/|$)/
+
 function Anchor({ href, newTab, className, children, onClick }: { href: string; newTab?: boolean; className?: string; children: React.ReactNode; onClick?: () => void }) {
   const h = safeUrl(href)
   if (/^https?:/i.test(h) || newTab) return <a className={className} href={h} target={newTab ? '_blank' : undefined} rel={newTab ? 'noopener' : undefined} onClick={onClick}>{children}</a>
-  return <Link className={className} href={h} onClick={onClick}>{children}</Link>
+  return <Link className={className} href={h} prefetch={LIVE.test(h) ? false : undefined} onClick={onClick}>{children}</Link>
 }
 
 export interface Cat { slug: string; name: string; icon: string; n: number }
@@ -92,7 +96,7 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
           <ThemeToggle />
           <AccountLink active={cur === '/tai-khoan'} />
           {shopOn && <CartBadge />}
-          <Link className="btn btn-primary btn-sm nav-cta-desktop" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
+          <Link className="btn btn-primary btn-sm nav-cta-desktop" prefetch={false} href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
           <button className="icon-btn burger" type="button" aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="mainmenu" onClick={() => setOpen(!open)}>
             <Icon name={open ? 'close' : 'menu'} />
           </button>
@@ -140,7 +144,7 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
             }
             return <Anchor key={m.id} className={`top${active ? ' active' : ''}`} href={m.url} newTab={!!m.new_tab}>{label}</Anchor>
           })}
-          <Link className="btn btn-primary btn-block nav-cta-mobile" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
+          <Link className="btn btn-primary btn-block nav-cta-mobile" prefetch={false} href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
           <div className="menu-extra" aria-label="Tài khoản và cài đặt">
             <Link href="/tai-khoan"><Icon name="user" /> Tài khoản của tôi</Link>
             {shopOn && <Link href="/tra-cuu-don-hang"><Icon name="receipt" /> Tra cứu đơn hàng</Link>}

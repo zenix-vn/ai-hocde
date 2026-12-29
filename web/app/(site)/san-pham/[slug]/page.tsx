@@ -6,7 +6,7 @@ import { CtvUrl } from '@/components/CtvCapture'
 import { ctvPath } from '@/lib/ctv-link'
 import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
-import { api, getSite, type Row } from '@/lib/api'
+import { api, buildSlugs, getSite, type Row } from '@/lib/api'
 import { abs, returnPolicyLd, sellerLd, sellerOf, seoTitle } from '@/lib/seller'
 import { SellerBox } from '@/components/Seller'
 import { formatVnd, lines, preorderWhen } from '@/lib/text'
@@ -31,13 +31,13 @@ import { ExpandMobile } from '@/components/Mobile'
 const OG_DEFAULT = '/og-default.png'
 type Data = { product: Row; related: Row[]; variants?: Variant[]; addons?: Row[] }
 
-// ISR: dựng trang ở lượt xem đầu rồi giữ trong cache (làm mới nền mỗi 60 giây, admin lưu là xoá ngay — lib/api.ts).
+// ISR: dựng sẵn lúc build, sản phẩm mới thì dựng ở lượt xem đầu, rồi giữ trong cache (làm mới nền mỗi 60 giây, admin lưu là xoá ngay — lib/api.ts).
 // Link có mã CTV được next.config.ts chuyển về "i.<id>"; riêng bot Facebook nhận "i.<id>.<mã>" để thẻ chia sẻ giữ nguyên link có mã.
 function target(slug: string) {
   const m = /^(i\.\d+)\.(\d{5,12})$/.exec(slug)
   return { key: m ? m[1] : slug, code: m ? m[2] : '' }
 }
-export async function generateStaticParams() { return [] }
+export const generateStaticParams = () => buildSlugs('products')
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { key, code } = target((await params).slug)

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
-import { api, type Row } from '@/lib/api'
+import { api, buildSlugs, type Row } from '@/lib/api'
 import { FlasherScript } from '@/components/Flasher'
 import { cms } from '@/lib/icons'
 import { seoTitle } from '@/lib/seller'
@@ -9,7 +9,7 @@ import { seoTitle } from '@/lib/seller'
 const GROUP = 'trang'
 
 // ISR: dựng trang ở lượt xem đầu rồi giữ trong cache (làm mới nền mỗi 60 giây, admin lưu là xoá ngay — lib/api.ts).
-export async function generateStaticParams() { return [] }
+export const generateStaticParams = () => buildSlugs('pages', GROUP)
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await api<Row>(`/api/pages?slug=${GROUP}/${(await params).slug}`)

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { api, type Row } from '@/lib/api'
+import { api, buildSlugs, type Row } from '@/lib/api'
 import { TOPICS } from '@/lib/topics'
 import { orgRef } from '@/lib/brand'
 import { abs, seoTitle } from '@/lib/seller'
@@ -12,7 +12,7 @@ type Data = { slug: string; name: string; articles: Row[]; builds: Row[]; produc
 type Props = { params: Promise<{ slug: string }> }
 
 // ISR như trang sản phẩm. Chủ đề chưa đủ 4 bài: API trả 404 → trang 404, tự mở khi đủ bài.
-export async function generateStaticParams() { return [] }
+export const generateStaticParams = () => buildSlugs('topics')
 
 const load = async ({ params }: Props) => {
   const { slug } = await params

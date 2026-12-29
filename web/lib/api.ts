@@ -50,5 +50,16 @@ export async function searchContent(q: string): Promise<ContentHits | null> {
   } catch { return null }
 }
 
+/**
+ * Danh sách slug để dựng sẵn trang chi tiết lúc build (generateStaticParams). ĐỪNG trả mảng rỗng cho nhanh:
+ * route không có trang nào dựng lúc build thì Next (≥16.3) tắt luôn việc tải trước của <Link> tới route đó,
+ * khách bấm vào phải chờ server trả lời mới thấy trang.
+ */
+export async function buildSlugs(kind: 'products' | 'topics' | 'pages', group = ''): Promise<{ slug: string }[]> {
+  const rows = (await api<Record<string, Row[] | null>>('/api/sitemap'))?.[kind] ?? []
+  const pre = group && `${group}/`
+  return rows.map((r) => String(r.slug).replace(/^\//, '')).filter((s) => s.startsWith(pre)).map((s) => ({ slug: s.slice(pre.length) }))
+}
+
 /** Cài đặt + menu: layout, metadata và trang cùng gọi → chỉ đọc một lần mỗi lượt render. */
 export const getSite = cache(() => api<Site>('/api/site'))

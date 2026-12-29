@@ -84,7 +84,7 @@ function Cards({ place, list, recent }: { place: string; list: PCard[]; recent?:
         const from = Number(p.variant_count) > 0 && Number(p.price_max) > Number(p.price)
         return (
           <li key={p.id}>
-            <Link href={`/san-pham/${p.slug}`} prefetch={false} className="fy-card" onClick={() => ev('rec_click', { t: 'product', id: p.id, l: `${place}|${recent ? 'recent' : p.why}` })}>
+            <Link href={`/san-pham/${p.slug}`} className="fy-card" onClick={() => ev('rec_click', { t: 'product', id: p.id, l: `${place}|${recent ? 'recent' : p.why}` })}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <span className="fy-pic">{p.image ? <img className={p.card_image ? 'framed' : undefined} src={thumbOf(p.card_image || p.image)} alt="" loading="lazy" decoding="async" /> : <Icon name={resolveIcon(p.icon) || 'box'} />}</span>
               <span className="fy-txt">
