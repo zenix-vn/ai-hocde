@@ -103,6 +103,10 @@ html, body { margin: 0; }
   .logo { display: inline-flex; align-items: center; gap: 11px; color: var(--text); font-weight: 800; font-size: 1.1rem; letter-spacing: -.02em; white-space: nowrap; margin-right: auto; }
   .logo:hover { text-decoration: none; }
   .logo-mark { display: block; flex: none; }
+  .logo-text { display: block; flex: none; width: 160px; aspect-ratio: 543 / 88; background: url('/logo-text-dark.webp') center / contain no-repeat; }
+  .logo-lockup { display: block; width: 200px; aspect-ratio: 1086 / 1090; background: url('/logo-full-dark.webp') center / contain no-repeat; }
+  [data-theme="light"] & .logo-text { background-image: url('/logo-text-light.webp'); }
+  [data-theme="light"] & .logo-lockup { background-image: url('/logo-full-light.webp'); }
   .menu { display: flex; align-items: center; gap: 2px; }
   .menu .top, .dd-btn {
     display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 10px; color: var(--text-2);

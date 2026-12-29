@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { call } from '@/lib/client-api'
 import { ADMIN_FLAG, setAdminFlag } from '@/lib/admin-flag'
-import { LogoMark } from '../Icon'
+import { LogoMark, LogoText } from '../Icon'
 import { Icon, UiProvider } from './ui'
 
 export function Flash({ kind, children }: { kind: 'ok' | 'warn'; children: React.ReactNode }) {
@@ -89,7 +89,7 @@ function Login({ opts, err, onDone, framed }: { opts: { google: boolean; passwor
   return (
     <div className="adm-login">
       <aside className="hero">
-        <div className="adm-brand" style={{ padding: 0 }}><LogoMark /><span>ai.hocde.vn<small>Quản trị</small></span></div>
+        <div className="adm-brand" style={{ padding: 0 }}><LogoMark /><span><LogoText /><small>Quản trị</small></span></div>
         <div>
           <h2>Quản lý cửa hàng và firmware<br />tại một nơi.</h2>
           <p>Theo dõi đơn hàng, cập nhật sản phẩm, phát hành firmware OTA cho thiết bị.</p>
@@ -182,7 +182,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <UiProvider>
       <div className={`adm-app${open ? ' adm-open' : ''}`}>
         <aside className="adm-side" aria-label="Điều hướng quản trị">
-          <Link className="adm-brand" href="/admin"><LogoMark /><span>ai.hocde.vn<small>Quản trị</small></span></Link>
+          <Link className="adm-brand" href="/admin"><LogoMark /><span><LogoText /><small>Quản trị</small></span></Link>
           <nav>
             {NAV.map((g) => (
               <div key={g.group}>

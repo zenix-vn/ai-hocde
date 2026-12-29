@@ -6,15 +6,13 @@ import { Suspense } from 'react'
 import { useEffect, useState } from 'react'
 import type { MenuItem } from '@/lib/api'
 import { CartBadge } from './Cart'
-import { Icon, LogoMark } from './Icon'
+import { Icon, LogoMark, LogoText } from './Icon'
 import ThemeToggle from './ThemeToggle'
 import { safeUrl } from '@/lib/text'
 import { deemoji, resolveIcon, splitLabel } from '@/lib/icons'
 
 export function Logo({ name }: { name: string }) {
-  // Điện thoại chỉ hiện phần tên trước dấu gạch ("AI Học Dễ - Thế giới DIY…" → "AI Học Dễ").
-  const short = name.split(/\s+[-–—|:]\s+/)[0] || name
-  return <Link className="logo" href="/" aria-label={`${name} — trang chủ`}><LogoMark /><span className="logo-full">{name}</span><span className="logo-short">{short}</span></Link>
+  return <Link className="logo" href="/" aria-label={`${name} — trang chủ`}><LogoMark /><LogoText /></Link>
 }
 
 function Anchor({ href, newTab, className, children, onClick }: { href: string; newTab?: boolean; className?: string; children: React.ReactNode; onClick?: () => void }) {

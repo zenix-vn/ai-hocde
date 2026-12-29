@@ -16,3 +16,13 @@ export function Icon({ name, size, className, label }: { name: string; size?: nu
 export function LogoMark({ size = 44 }: { size?: number }) {
   return <img className="logo-mark" src="/logo-mark.webp" width={Math.round(size * 197 / 160)} height={size} alt="" decoding="async" />
 }
+
+/** Chữ "ai.hocde.vn" của logo, đặt cạnh LogoMark. Ảnh nền chọn theo giao diện sáng/tối trong CSS (.logo-text). */
+export function LogoText() {
+  return <span className="logo-text" role="img" aria-label="ai.hocde.vn" />
+}
+
+/** Logo đầy đủ (robot, chữ, 4 ô chủ đề) cho chỗ rộng như chân trang; đổi theo giao diện sáng/tối trong CSS. */
+export function LogoFull() {
+  return <span className="logo-lockup" role="img" aria-label="ai.hocde.vn — ESP32, IoT, STEM, DIY" />
+}

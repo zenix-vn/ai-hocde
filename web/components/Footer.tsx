@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Icon, LogoMark } from './Icon'
+import { Icon, LogoFull } from './Icon'
 import { deemoji, rich } from '@/lib/icons'
 import type { Seller } from '@/lib/seller'
 import { FooterContact } from './Seller'
@@ -10,7 +10,7 @@ export default function Footer({ siteName, footerHtml, shopOn, desc, categories 
       <div className="wrap">
         <div className="foot-grid">
           <div className="foot-brand">
-            <Link className="logo" href="/" aria-label={siteName}><LogoMark /><span>{siteName}</span></Link>
+            <Link className="logo" href="/" aria-label={siteName}><LogoFull /></Link>
             <p>{desc}</p>
           </div>
           <div>
