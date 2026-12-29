@@ -31,9 +31,20 @@ export interface Site {
   promo?: { gift: import('@/components/Promo').GiftConf | null; popup: import('@/components/Promo').PopupConf | null }
 }
 
+/** Lúc build có cả trăm trang gọi API qua internet: một lượt rớt mạng / 5xx là hỏng cả bản build → thử lại vài lần. Lúc chạy thật thì không. */
+async function load(url: string): Promise<Response> {
+  for (let left = BUILD ? 5 : 0; ; left--) {
+    try {
+      const res = await fetch(url, { next: { revalidate: API_TTL, tags: [API_TAG] } })
+      if (res.status < 500 || left <= 0) return res
+    } catch (e) { if (left <= 0) throw e }
+    await new Promise((r) => setTimeout(r, (6 - left) * 1500))
+  }
+}
+
 /** GET JSON từ API; 404 → null, lỗi khác → throw (Next hiển thị trang lỗi). */
 export async function api<T = Row>(path: string): Promise<T | null> {
-  const res = await fetch(API + path, { next: { revalidate: API_TTL, tags: [API_TAG] } })
+  const res = await load(API + path)
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`API ${path}: ${res.status}`)
   return (await res.json()) as T
