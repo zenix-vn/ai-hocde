@@ -1,4 +1,5 @@
 import { call } from './client-api'
+import { cleanPath } from './ctv-link'
 import { ev } from './ev'
 
 /*
@@ -8,7 +9,7 @@ import { ev } from './ev'
  *  - Việc khách định làm trước khi đăng nhập (lưu đơn, theo dõi firmware) giữ trong sessionStorage để làm tiếp khi quay lại.
  */
 export type NudgeKind = 'account' | 'group' | 'cart' | 'follow' | 'product'
-export interface NudgeMe { user: { email: string; name: string } | null; google: boolean }
+export interface NudgeMe { user: { email: string; name: string; ctv_code?: string } | null; google: boolean }
 export type Intent = { k: 'order'; code: string } | { k: 'follow'; id: number }
 
 const OFF = 'aihd_nudge_off', JOINED = 'aihd_joined', INTENT = 'aihd_intent'
@@ -61,7 +62,7 @@ export function loginHere(): string {
   const q = new URLSearchParams(location.search)
   for (const k of ['fw', 'phone']) { const v = q.get(k); if (v) keep.set(k, v) }
   const s = keep.toString()
-  return `/api/account/login?next=${encodeURIComponent(location.pathname + (s ? `?${s}` : ''))}`
+  return `/api/account/login?next=${encodeURIComponent(cleanPath(location.pathname) + (s ? `?${s}` : ''))}`
 }
 
 /** Trình duyệt nhúng trong Facebook, Zalo…: Google thường từ chối đăng nhập ở đây. */

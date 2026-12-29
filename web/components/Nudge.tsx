@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { call } from '@/lib/client-api'
+import { cleanPath } from '@/lib/ctv-link'
 import { acted, DAY, getMe, inAppBrowser, joined, loginHere, nudgeEv, setIntent, setJoined, shown, snooze, snoozed, store, takeIntent, tired, type NudgeKind, type NudgeMe } from '@/lib/nudge'
 import { splitLabel } from '@/lib/icons'
 import { thumbOf } from '@/lib/img'
@@ -212,7 +213,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
 type Card = { k: 'cart'; n: number } | { k: 'follow'; id: number; name: string } | { k: 'product'; p: PCard } | { k: 'account' } | { k: 'group' }
 
 export function NudgeCard() {
-  const path = usePathname() || '/'
+  const path = cleanPath(usePathname() || '/')
   const x = useSeller()
   const { count, ready, items } = useCart()
   const ref = useRef<HTMLElement>(null)

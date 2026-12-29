@@ -2,6 +2,8 @@ import { plainText } from '@/lib/rte'
 import { RichText } from '@/components/RichText'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { CtvUrl } from '@/components/CtvCapture'
+import { ctvPath } from '@/lib/ctv-link'
 import { EditTarget } from '@/components/QuickEdit'
 import type { Metadata } from 'next'
 import { api, getSite, type Row } from '@/lib/api'
@@ -30,17 +32,24 @@ const OG_DEFAULT = '/og-default.png'
 type Data = { product: Row; related: Row[]; variants?: Variant[]; addons?: Row[] }
 
 // ISR: dựng trang ở lượt xem đầu rồi giữ trong cache (làm mới nền mỗi 60 giây, admin lưu là xoá ngay — lib/api.ts).
+// Link có mã CTV được next.config.ts chuyển về "i.<id>"; riêng bot Facebook nhận "i.<id>.<mã>" để thẻ chia sẻ giữ nguyên link có mã.
+function target(slug: string) {
+  const m = /^(i\.\d+)\.(\d{5,12})$/.exec(slug)
+  return { key: m ? m[1] : slug, code: m ? m[2] : '' }
+}
 export async function generateStaticParams() { return [] }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
+  const { key, code } = target((await params).slug)
+  const d = await api<Data>(`/api/shop/products/${key}`)
   if (!d) return {}
   const p = d.product
-  return { title: seoTitle(String(p.name)), description: plainText(p.summary) || undefined, openGraph: { type: 'website', locale: 'vi_VN', siteName: 'AI Học Dễ', title: p.name, description: plainText(p.summary) || undefined, images: [{ url: abs(p.card_image || p.image || OG_DEFAULT), alt: String(p.name) }] }, twitter: { card: 'summary_large_image', images: [abs(p.card_image || p.image || OG_DEFAULT)] }, alternates: { canonical: `/san-pham/${p.slug}` } }
+  const share = code ? ctvPath(String(p.slug), Number(p.id), code) : ''
+  return { title: seoTitle(String(p.name)), description: plainText(p.summary) || undefined, openGraph: { ...(share && { url: abs(share) }), type: 'website', locale: 'vi_VN', siteName: 'AI Học Dễ', title: p.name, description: plainText(p.summary) || undefined, images: [{ url: abs(p.card_image || p.image || OG_DEFAULT), alt: String(p.name) }] }, twitter: { card: 'summary_large_image', images: [abs(p.card_image || p.image || OG_DEFAULT)] }, alternates: { canonical: share || `/san-pham/${p.slug}` } }
 }
 
 export default async function Product({ params }: { params: Promise<{ slug: string }> }) {
-  const [d, site] = await Promise.all([api<Data>(`/api/shop/products/${(await params).slug}`), getSite()])
+  const [d, site] = await Promise.all([api<Data>(`/api/shop/products/${target((await params).slug).key}`), getSite()])
   if (!d) notFound()
   const seller = sellerOf(site?.settings)
   const { product: p, related } = d
@@ -90,6 +99,7 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   }
   return (
     <main id="main" className="pdp-page">
+      <CtvUrl id={Number(p.id)} slug={String(p.slug)} />
       <EditTarget res="products" id={Number(p.id)} />
       {/* Google báo lỗi Product thiếu cả giá lẫn đánh giá (hàng affiliate chưa ghi giá) → không khai báo. */}
       {(ld.offers || ld.aggregateRating) && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />}

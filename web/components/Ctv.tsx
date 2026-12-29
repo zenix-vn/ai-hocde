@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ApiError, call } from '@/lib/client-api'
 import { bankLabel, ctvState, monthLabel, pct, viDay, type CtvBankOpt, type CtvConf, type CtvReport } from '@/lib/ctv'
+import { cleanPath, ctvPath } from '@/lib/ctv-link'
 import { thumbOf } from '@/lib/img'
 import { formatVnd } from '@/lib/text'
 import { Icon } from './Icon'
@@ -205,17 +206,20 @@ function Links({ code, coupon, products }: { code: string; coupon: string; produ
     try {
       const u = new URL(/^https?:/.test(url.trim()) ? url.trim() : `${origin}/${url.trim().replace(/^(ai\.hocde\.vn)?\/*/, '')}`)
       if (u.host !== window.location.host && u.host !== 'ai.hocde.vn') return ''
-      u.searchParams.set('ctv', code)
+      const path = cleanPath(u.pathname).replace(/\/$/, '')
+      const p = products.find((x) => path === `/san-pham/${x.slug}`)
+      if (p) { u.pathname = ctvPath(p.slug, p.id, code); u.searchParams.delete('ctv') } else u.searchParams.set('ctv', code)
       return u.toString()
     } catch { return '' }
-  }, [url, code, origin])
+  }, [url, code, origin, products])
   const s = fold(q.trim())
   const hit = products.filter((p) => !s || fold(p.name).includes(s))
   const shown = all || s ? hit : hit.slice(0, 12)
   return (
     <>
       <div className="card ctv-link">
-        <h3>Link giới thiệu của bạn</h3>
+        <h3>Mã cộng tác viên của bạn: {code}</h3>
+        <p className="muted">Khi bạn đang đăng nhập, mở sản phẩm nào thì link trên thanh địa chỉ cũng tự kèm mã này. Chép link đó gửi cho khách là được.</p>
         <label>Dán link trang muốn chia sẻ<small className="help"> (để trống là trang chủ)</small>
           <input type="text" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://ai.hocde.vn/kien-thuc/…" />
         </label>
@@ -233,7 +237,7 @@ function Links({ code, coupon, products }: { code: string; coupon: string; produ
             {p.image ? <img src={thumbOf(p.image)} alt="" width={64} height={64} loading="lazy" /> : <span className="ph"><Icon name="box" /></span>}
             <div><Link href={`/san-pham/${p.slug}`}>{p.name}</Link>
               <span className="muted">{formatVnd(p.price)}, hoa hồng {pct(p.rate)}: <b>{formatVnd(Math.floor((p.price * p.rate) / 10000))}</b></span></div>
-            <CopyBtn text={`${origin}/san-pham/${p.slug}?ctv=${code}`} />
+            <CopyBtn text={`${origin}${ctvPath(p.slug, p.id, code)}`} />
           </li>
         ))}
       </ul>

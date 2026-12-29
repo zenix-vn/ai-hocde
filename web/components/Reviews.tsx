@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { call } from '@/lib/client-api'
+import { cleanPath } from '@/lib/ctv-link'
 import { Icon } from '@/components/Icon'
 
 /*
@@ -75,7 +76,7 @@ function when(s: string) {
 }
 
 export default function Reviews({ type, id, title }: { type: ReviewType; id: number; title?: string }) {
-  const path = usePathname()
+  const path = cleanPath(usePathname() || '')
   const [d, setD] = useState<Data | null>(null)
   const [err, setErr] = useState('')
   const [star, setStar] = useState(0)

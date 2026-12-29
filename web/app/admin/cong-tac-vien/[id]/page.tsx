@@ -154,7 +154,7 @@ function Profile({ c, d, onDone }: { c: Ctv; d: Data; onDone: (d: Data) => void 
     <form className="card adm-form" onSubmit={save}>
       <h3>Thiết lập</h3>
       <label>Hoa hồng riêng<span className="ctv-pct"><input type="text" inputMode="decimal" value={f.pct} placeholder={pctInput(d.config.rate)} onChange={set('pct')} />%</span><span className="help">Để trống thì theo mức chung {pct(d.config.rate)}. Sản phẩm có mức riêng thì vẫn theo sản phẩm. Áp dụng cho đơn mới.</span></label>
-      <label>Mã trong link<input type="text" value={f.code} maxLength={24} onChange={set('code')} /><span className="help">ai.hocde.vn/?ctv={f.code}</span></label>
+      <label>Mã cộng tác viên<input type="text" inputMode="numeric" value={f.code} maxLength={12} onChange={set('code')} /><span className="help">Dãy 5–12 chữ số, nằm trong link: ai.hocde.vn/san-pham/ten-san-pham-i.{f.code}.12</span></label>
       <label>Mã giảm giá của người này<input type="text" value={f.coupon} onChange={set('coupon')} placeholder="Không gắn" /><span className="help">Nhập mã đã tạo ở <Link href="/admin/coupons">Mã giảm giá</Link>. Đơn dùng mã này được tính cho họ dù khách không bấm link.</span></label>
       <label>Họ và tên<input type="text" value={f.name} maxLength={80} onChange={set('name')} /></label>
       <label>Số điện thoại<input type="text" inputMode="tel" value={f.phone} onChange={set('phone')} /></label>

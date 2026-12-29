@@ -10,7 +10,10 @@ const config: NextConfig = {
   // Chờ Go tối đa 5 phút khi chuyển tiếp /api (mặc định 30 s): duyệt hàng Taobao tải nhiều ảnh, AI chậm…
   experimental: { proxyTimeout: 300_000 },
   async rewrites() {
+    const ctv = '/san-pham/:name(.+)-i.:code(\\d{5,12}).:id(\\d{1,9})' // link sản phẩm kèm mã CTV (lib/ctv-link.ts)
     return [
+      { source: ctv, has: [{ type: 'header', key: 'user-agent', value: '.*(?:facebookexternalhit|Facebot).*' }], destination: '/san-pham/i.:id.:code' },
+      { source: ctv, destination: '/san-pham/i.:id' },
       { source: '/api/:path*', destination: `${API}/api/:path*` },
       { source: '/firmware/:slug/:rest+', destination: `${API}/firmware/:slug/:rest+` },
       { source: '/:key([0-9a-zA-Z_-]{32}).txt', destination: `${API}/api/indexnow/:key` }, // tệp xác minh IndexNow (server/seo.go)

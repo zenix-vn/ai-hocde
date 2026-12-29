@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/Icon'
+import { cleanPath } from '@/lib/ctv-link'
 import { track } from '@/lib/ga'
 
 interface Msg { role: 'user' | 'assistant'; content: string; error?: boolean; handoff?: boolean }
@@ -127,7 +128,7 @@ export default function ChatBubble({ name, greeting, suggest, humanUrl, humanLab
   const logRef = useRef<HTMLDivElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
-  const pathname = usePathname()
+  const pathname = cleanPath(usePathname() || '/')
 
   useEffect(() => {
     let hasMsgs = false
