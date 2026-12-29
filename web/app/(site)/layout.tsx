@@ -10,6 +10,7 @@ import '../nudge.css'
 import '../foryou.css'
 import '../quickedit.css'
 import '../lightbox.css'
+import '../tour.css'
 import { api, getSite, type Row } from '@/lib/api'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
@@ -24,13 +25,17 @@ import EvTracker from '@/components/EvTracker'
 import CtvCapture from '@/components/CtvCapture'
 import YtLite from '@/components/YtLite'
 import Lightbox from '@/components/Lightbox'
+import Tour from '@/components/Tour'
 import { QuickEditHost } from '@/components/QuickEdit'
 import { InAppLogin, NudgeCard } from '@/components/Nudge'
 import { sellerOf } from '@/lib/seller'
 import { siteDesc, siteLd } from '@/lib/brand'
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [site, cats] = await Promise.all([getSite(), api<{ categories: Row[] }>('/api/shop/categories').catch(() => null)])
+  const [site, cats, kb] = await Promise.all([
+    getSite(), api<{ categories: Row[] }>('/api/shop/categories').catch(() => null),
+    api<Record<string, unknown>>('/api/kb/meta').catch(() => null),
+  ])
   const categories = (cats?.categories ?? []).map((c) => ({ slug: String(c.slug), name: String(c.name), icon: String(c.icon ?? ''), n: Number(c.n ?? 0) }))
   const s = site?.settings ?? {}
   const name = s.site_name ?? 'AI Học Dễ'
@@ -55,6 +60,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <NudgeCard />
         <InAppLogin />
         <QuickEditHost />
+        <Tour auto={s.tour_on !== '0'} have={{
+          shop: shopOn, chat: chatOn, lessons: Number(kb?.n_lessons) > 0, articles: Number(kb?.n_articles) > 0,
+          parts: Number(kb?.n_parts) > 0, builds: Number(kb?.n_builds) > 0, community: seller?.community ?? '',
+        }} />
         <Lightbox />
         <Footer siteName={name} footerHtml={s.footer_text ?? ''} shopOn={shopOn} desc={siteDesc(s)} categories={categories} seller={seller} ctvOn={s.ctv_on === '1'} />
         {shopOn && site?.promo?.gift && <GiftBox conf={site.promo.gift} />}

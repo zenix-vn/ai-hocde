@@ -4,7 +4,7 @@ import { api, getSite, type Row } from '@/lib/api'
 const BASE = 'https://ai.hocde.vn'
 export const dynamic = 'force-dynamic'
 
-type Data = { boards: Row[]; pages: Row[]; products: Row[]; articles?: Row[]; parts?: Row[]; builds?: Row[]; topics?: Row[]; about?: string }
+type Data = { boards: Row[]; pages: Row[]; products: Row[]; articles?: Row[]; parts?: Row[]; builds?: Row[]; lessons?: Row[]; topics?: Row[]; about?: string }
 
 const time = (v: unknown) => { const t = Date.parse(String(v ?? '').replace(' ', 'T')); return isNaN(t) ? 0 : t }
 const date = (t: number) => (t > 0 ? new Date(t) : undefined)
@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const shopOn = site?.settings.shop_enabled !== '0'
   const products = shopOn ? d?.products ?? [] : []
   const out: MetadataRoute.Sitemap = [
-    { url: `${BASE}/`, lastModified: date(latest(d?.boards, d?.pages, d?.articles, d?.parts, d?.builds, products)), changeFrequency: 'weekly', priority: 1 },
+    { url: `${BASE}/`, lastModified: date(latest(d?.boards, d?.pages, d?.articles, d?.parts, d?.builds, d?.lessons, products)), changeFrequency: 'weekly', priority: 1 },
     { url: `${BASE}/gioi-thieu`, lastModified: date(time(d?.about)), changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE}/firmware`, lastModified: date(latest(d?.boards)), changeFrequency: 'weekly', priority: 0.9 },
   ]
@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   add('', d?.pages, 'monthly', 0.7)
   add('/chu-de', d?.topics, 'weekly', 0.8)
   // Kênh kiến thức: chỉ thêm trang danh sách khi đã có nội dung đang hiện.
-  const kb: [string, Row[] | undefined, number][] = [['kien-thuc', d?.articles, 0.7], ['linh-kien', d?.parts, 0.5], ['tu-build', d?.builds, 0.7]]
+  const kb: [string, Row[] | undefined, number][] = [['kien-thuc', d?.articles, 0.7], ['linh-kien', d?.parts, 0.5], ['tu-build', d?.builds, 0.7], ['hoc-lap-trinh', d?.lessons, 0.8]]
   for (const [base, rows, pr] of kb) {
     if (!rows?.length) continue
     out.push({ url: `${BASE}/${base}`, lastModified: date(latest(rows)), changeFrequency: 'weekly', priority: 0.8 })

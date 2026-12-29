@@ -12,10 +12,12 @@ import ProductCard from '@/components/ProductCard'
 import { ArticleCard, BuildCard } from '@/components/Kb'
 import { sellerOf } from '@/lib/seller'
 import Community from '@/components/Community'
+import { TourButton } from '@/components/Tour'
 import Discover from '@/components/Discover'
 import ForYou from '@/components/ForYou'
 import { discoverPool } from '@/lib/discover'
 import '../home.css'
+import '../learn.css'
 import { homeShelf } from '@/lib/shelf'
 
 const STEPS = [
@@ -40,7 +42,7 @@ function perksOf(s: Record<string, string>): Perk[] {
 }
 
 export default async function Home() {
-  const [site, home, shop, cats, kbB, kbA, kbP] = await Promise.all([
+  const [site, home, shop, cats, kbB, kbA, kbP, course] = await Promise.all([
     getSite(),
     api<{ boards: Row[]; latest: Row[]; featured: Row[] }>('/api/home'),
     api<{ products: Row[] }>('/api/shop/products').catch(() => null),
@@ -48,6 +50,7 @@ export default async function Home() {
     api<{ builds: Row[] }>('/api/builds').catch(() => null),
     api<{ articles: Row[] }>('/api/kb/articles').catch(() => null),
     api<{ parts: Row[] }>('/api/kb/parts').catch(() => null),
+    api<{ n: number }>('/api/lessons').catch(() => null),
   ])
   const s = site?.settings ?? {}
   const { boards = [], latest = [] } = home ?? {}
@@ -61,7 +64,8 @@ export default async function Home() {
   // Kênh kiến thức: chỉ hiện khi đã có công thức / bài viết được bật.
   const builds = (kbB?.builds ?? []).slice(0, 3)
   const articles = (kbA?.articles ?? []).slice(0, builds.length ? 4 : 6)
-  const showKb = builds.length > 0 || articles.length > 0
+  const nLessons = Number(course?.n ?? 0)
+  const showKb = builds.length > 0 || articles.length > 0 || nLessons > 0
   const pool = discoverPool({
     menu: site?.menu ?? [], builds: kbB?.builds ?? [], articles: kbA?.articles ?? [], parts: kbP?.parts ?? [],
     products: shopOn ? shop?.products ?? [] : [], latest, boards,
@@ -90,6 +94,7 @@ export default async function Home() {
               {shopOn && <Link className="btn btn-ghost btn-lg cta-shop" href="/cua-hang"><Icon name="cart" /> Mua kit &amp; linh kiện</Link>}
               <Link className="btn btn-ghost btn-lg cta-guide" href="/huong-dan/nap-firmware"><Icon name="book" /> Hướng dẫn cho người mới</Link>
             </div>
+            <TourButton className="tour-open"><Icon name="navigate" /> Chưa biết bắt đầu từ đâu? Để mình chỉ đường</TourButton>
             <ul className="trust">
               <li><Icon name="check-circle" /> Nạp ngay trên trình duyệt</li>
               <li><Icon name="globe" /> Chrome trên máy tính, điện thoại</li>
@@ -192,6 +197,13 @@ export default async function Home() {
                 {articles.length > 0 && <Link href="/kien-thuc" className="btn btn-ghost"><Icon name="book" /> Kiến thức</Link>}
               </div>
             </div>
+            {nLessons > 0 && (
+              <div className="card ls-home">
+                <span className="dd-ico"><Icon name="terminal" /></span>
+                <div><h3>Học lập trình ESP32 từ con số 0</h3><p>{nLessons} bài miễn phí cho học sinh STEM và người mới: từ nháy LED tới thiết bị IoT, có sơ đồ nối dây và mã nguồn.</p></div>
+                <Link href="/hoc-lap-trinh" className="btn btn-primary">Vào học <Icon name="arrow-right" /></Link>
+              </div>
+            )}
             {builds.length > 0 && <div className="grid g3 m-rail">{builds.map((b) => <BuildCard key={b.slug} b={b} />)}</div>}
             {articles.length > 0 && <div className={`grid ${builds.length ? 'g4' : 'g3'} kb-home-arts m-rail`}>{articles.map((a) => <ArticleCard key={a.slug} a={a} />)}</div>}
           </div>

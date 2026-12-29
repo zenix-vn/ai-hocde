@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { TourButton } from './Tour'
 import { Icon, LogoFull } from './Icon'
 import { deemoji, rich } from '@/lib/icons'
 import type { Seller } from '@/lib/seller'
@@ -37,6 +38,7 @@ export default function Footer({ siteName, footerHtml, shopOn, desc, categories 
             <h3>Hỗ trợ</h3>
             <ul>
               <li><Link href="/gioi-thieu">Giới thiệu</Link></li>
+              <li><TourButton className="tour-foot">Chỉ đường cho người mới</TourButton></li>
               <li><Link href="/tai-khoan">Tài khoản &amp; thiết bị</Link></li>
               {ctvOn && <li><Link href="/cong-tac-vien">Cộng tác viên bán hàng</Link></li>}
               <li><Link href="/#hoi-dap">Câu hỏi thường gặp</Link></li>

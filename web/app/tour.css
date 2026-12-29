@@ -1,0 +1,47 @@
+/* Hướng dẫn cho người mới (components/Tour.tsx) */
+.site {
+  .tour-dlg { width: min(560px, calc(100vw - 28px)); }
+  .tour-dlg .promo-x { background: var(--surface-3); color: var(--text); }
+  .tour-body { padding: 24px 24px 18px; }
+  .tour-body h2 { margin: 0; padding-right: 40px; font-size: 1.4rem; line-height: 1.3; }
+  .tour-body > p { margin: 6px 0 0; color: var(--text-2); }
+  .tour-body ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+  .tour-body li button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 14px; border: 1px solid var(--border-2); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s; }
+  .tour-body li button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .tour-body li b { display: block; line-height: 1.35; }
+  .tour-body li small { display: block; color: var(--text-2); font-size: .86rem; line-height: 1.4; }
+  .tour-body li button > .i { width: 18px; height: 18px; color: var(--text-3); }
+  .tour-back, .tour-skip { border: 0; background: none; color: var(--link); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+  .tour-back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -8px 0 4px; padding: 0; }
+  .tour-skip { min-height: 40px; padding: 6px 10px; color: var(--text-2); }
+  .tour-body > .tour-skip { display: block; margin: 8px auto 0; }
+
+  /* Khung sáng: phần tối là bóng đổ rất rộng, không chặn chuột nên khách vẫn bấm vào trang được. */
+  .tour-hole { position: fixed; left: 0; top: 0; z-index: 80; border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(5, 10, 20, .58); pointer-events: none; }
+  .tour-pop { position: fixed; z-index: 81; width: min(340px, calc(100vw - 24px)); padding: 16px 18px 12px; border: 1px solid var(--border-2); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+  .tour-pop:focus { outline: none; }
+  .tour-pop p { margin: 4px 0 0; color: var(--text-2); font-size: .94rem; line-height: 1.55; }
+  .tour-nav { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .tour-nav small { margin-right: auto; color: var(--text-3); }
+
+  /* Đang chỉ dẫn thì các khối nổi khác tạm nhường chỗ. */
+  &:has(.tour-pop) :is(.cb-tease, .nudge-card, .gift-fab-wrap, .gift-chip) { display: none; }
+
+  .tour-open { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 14px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .tour-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .tour-foot { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .tour-foot:hover { color: var(--text); text-decoration: underline; }
+
+  @media (max-width: 560px) {
+    .tour-body { padding: 18px 16px 10px; }
+    .tour-body h2 { font-size: 1.2rem; }
+    .tour-body ul { gap: 6px; margin-top: 12px; }
+    .tour-body li button { padding: 8px 12px; min-height: 56px; gap: 12px; }
+  }
+
+  /* Màn hình thấp: bỏ dòng mô tả để thấy đủ các mục mà không phải cuộn. */
+  @media (max-width: 560px) and (max-height: 720px) {
+    .tour-body li small { display: none; }
+    .tour-body li button { min-height: 50px; }
+  }
+}

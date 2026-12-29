@@ -8,6 +8,7 @@ import type { MenuItem } from '@/lib/api'
 import { CartBadge } from './Cart'
 import { Icon, LogoMark, LogoText } from './Icon'
 import ThemeToggle from './ThemeToggle'
+import { TourButton } from './Tour'
 import { safeUrl } from '@/lib/text'
 import { deemoji, resolveIcon, splitLabel } from '@/lib/icons'
 
@@ -76,8 +77,10 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDd(null); setOpen(false) } }
     const onClick = (e: MouseEvent) => { if (!(e.target as Element).closest('.dd')) setDd(null) }
+    const onTour = () => setOpen(false) // mở bảng chỉ đường từ menu điện thoại: thu menu lại
     document.addEventListener('keydown', onKey); document.addEventListener('click', onClick)
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick) }
+    window.addEventListener('aihd-tour', onTour)
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); window.removeEventListener('aihd-tour', onTour) }
   }, [])
 
   return (
@@ -139,6 +142,7 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
           <div className="menu-extra" aria-label="Tài khoản và cài đặt">
             <Link href="/tai-khoan"><Icon name="user" /> Tài khoản của tôi</Link>
             {shopOn && <Link href="/tra-cuu-don-hang"><Icon name="receipt" /> Tra cứu đơn hàng</Link>}
+            <TourButton><Icon name="navigate" /> Chỉ đường cho người mới</TourButton>
             <ThemeToggle label />
           </div>
         </nav>

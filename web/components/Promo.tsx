@@ -199,7 +199,7 @@ export function PromoPopup({ p }: { p: PopupConf }) {
       if (seen && (p.every_days <= 0 || Date.now() - Number(at) < p.every_days * DAY)) return
     } catch { return }
     const t = setTimeout(() => {
-      if (document.querySelector('dialog[open]')) return // đang có hộp thoại khác (hộp quà…) thì thôi
+      if (document.querySelector('dialog[open], .tour-pop')) return // đang có hộp thoại khác (hộp quà…) thì thôi
       setOpen(true); track('promo_popup_view', { popup_id: p.id })
     }, Math.max(p.delay, 0) * 1000)
     return () => clearTimeout(t)

@@ -21,6 +21,7 @@ const FIELDS: Record<string, string[]> = {
   pages: ['title', 'visible', 'description', 'body'],
   parts: ['name', 'price_hint', 'visible', 'summary', 'body', 'specs', 'pinout', 'image'],
   builds: ['title', 'level', 'minutes', 'visible', 'featured', 'summary', 'body', 'items', 'steps', 'cover'],
+  lessons: ['title', 'minutes', 'visible', 'summary', 'body', 'items', 'wiring', 'code', 'explain', 'trouble', 'challenge', 'quiz'],
 }
 const BY_VARIANT = ['price', 'compare_price', 'stock'] // có phân loại: sửa ở tab Phân loại
 const BY_FIRMWARE = ['name', 'summary', 'stock', 'track_stock', 'preorder', 'preorder_note'] // sản phẩm firmware: tên + mô tả ngắn lấy từ firmware

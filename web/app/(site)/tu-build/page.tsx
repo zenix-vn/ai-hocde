@@ -9,7 +9,7 @@ import { KbNav } from '@/components/Kb'
 import { BuildFinder } from '@/components/KbClient'
 import { seoTitle } from '@/lib/seller'
 
-type Meta = { goals: { value: string; label: string; n: number }[]; ai_on: boolean; build_title: string; build_lead: string; n_articles: number }
+type Meta = { goals: { value: string; label: string; n: number }[]; ai_on: boolean; build_title: string; build_lead: string; n_articles: number; n_lessons: number }
 
 export async function generateMetadata(): Promise<Metadata> {
   const m = await api<Meta>('/api/kb/meta')
@@ -34,7 +34,7 @@ export default async function Builder() {
       <div className="page-head">
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Tự build' }]} />
-          <KbNav on="tu-build" />
+          <KbNav on="tu-build" lessons={Number(m?.n_lessons ?? 0)} />
           <h1>{m?.build_title || <>Tự build sản phẩm <span>đầu tiên</span></>}</h1>
           <RichText className="lead" html={m?.build_lead || 'Chưa biết gì về điện tử cũng làm được. Trả lời 3 câu hỏi để nhận công thức phù hợp — hoặc mô tả ý tưởng, AI sẽ gợi ý linh kiện và cách làm.'} />
           <ol className="kb-how">

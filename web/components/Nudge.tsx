@@ -252,7 +252,7 @@ export function NudgeCard() {
     // Đợi khách đọc một lúc; đang có popup, hộp quà hay lời mời khác thì chờ tiếp.
     const attempt = async () => {
       if (!live) return
-      if (document.visibilityState !== 'visible' || document.querySelector('dialog[open], ewt-install-dialog, .gift-fab-wrap, .gift-chip, .nudge-fw')) { t = setTimeout(attempt, 3000); return }
+      if (document.visibilityState !== 'visible' || document.querySelector('dialog[open], .tour-pop, ewt-install-dialog, .gift-fab-wrap, .gift-chip, .nudge-fw')) { t = setTimeout(attempt, 3000); return }
       const [m, d] = await Promise.all([getMe(), getPersonal({ n: 0 }).catch(() => null)])
       if (!live) return
       setMe(m)

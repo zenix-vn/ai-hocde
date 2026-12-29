@@ -48,6 +48,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: '/admin/articles', label: 'Bài kiến thức', icon: 'page' },
     { href: '/admin/parts', label: 'Thư viện linh kiện', icon: 'chip' },
     { href: '/admin/builds', label: 'Công thức build', icon: 'box' },
+    { href: '/admin/lessons', label: 'Bài học lập trình', icon: 'fw' },
   ] },
   { group: 'Hệ thống', items: [
     { href: '/admin/tro-ly-ai', label: 'Trợ lý AI', icon: 'bot' },

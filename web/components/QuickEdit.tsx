@@ -13,8 +13,8 @@ import { ADMIN_FLAG, hasAdminFlag, setAdminFlag, type QuickMsg } from '@/lib/adm
 import { purgeSite } from '@/lib/client-api'
 import { Icon } from './Icon'
 
-type Target = { res: 'articles' | 'products' | 'pages' | 'parts' | 'builds'; id: number }
-const ONE: Record<Target['res'], string> = { articles: 'bài viết', products: 'sản phẩm', pages: 'trang', parts: 'linh kiện', builds: 'công thức' }
+type Target = { res: 'articles' | 'products' | 'pages' | 'parts' | 'builds' | 'lessons'; id: number }
+const ONE: Record<Target['res'], string> = { articles: 'bài viết', products: 'sản phẩm', pages: 'trang', parts: 'linh kiện', builds: 'công thức', lessons: 'bài học' }
 
 let current: Target | null = null
 const subs = new Set<() => void>()

@@ -73,11 +73,11 @@
     .nav-search .btn { display: none; } /* bàn phím có nút Tìm */
     .menu { inset: var(--hdr) 0 0 0; padding: 8px 16px calc(var(--mbar) + 40px); }
     .menu-extra { display: grid; gap: 2px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
-    .menu-extra a, .theme-row {
+    .menu-extra a, .menu-extra > button:not(.theme-row), .theme-row {
       display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 12px; border-radius: 12px; border: 0; background: none;
       color: var(--text); font: 500 1rem/1.2 var(--font); text-align: left; cursor: pointer;
     }
-    .menu-extra a:hover, .theme-row:hover { background: var(--surface-2); text-decoration: none; }
+    .menu-extra a:hover, .menu-extra > button:hover, .theme-row:hover { background: var(--surface-2); text-decoration: none; }
     .menu-extra .i { width: 21px; height: 21px; color: var(--text-3); }
 
     /* ───────── thanh điều hướng dưới đáy ───────── */

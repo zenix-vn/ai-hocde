@@ -18,18 +18,23 @@ type Row = Record<string, string | number>
 interface Data {
   days: number; kpi: Record<string, number>; prev: Record<string, number>; daily: Day[]; funnel: Record<string, number>
   products: Row[]; firmwares: Row[]; boards: Row[]; builds: Row[]; articles: Row[]
-  searches: Row[]; zero_searches: Row[]; ai_goals: Row[]; sources: Row[]; devices: Row[]; pages: Row[]; nudges?: Row[] | null; recs?: Row[] | null; rec_places?: Row[] | null; tracking_since: number
+  searches: Row[]; zero_searches: Row[]; ai_goals: Row[]; sources: Row[]; devices: Row[]; pages: Row[]; nudges?: Row[] | null; tour?: Row[] | null; recs?: Row[] | null; rec_places?: Row[] | null; tracking_since: number
 }
 
 const RANGES = [7, 30, 90, 365]
 const TABS = [
   ['products', 'Sản phẩm'], ['firmwares', 'Firmware'], ['boards', 'Mạch'], ['builds', 'Công thức build'],
-  ['articles', 'Bài viết'], ['search', 'Tìm kiếm'], ['sources', 'Nguồn & thiết bị'], ['nudges', 'Lời mời'], ['recs', 'Gợi ý riêng'],
+  ['articles', 'Bài viết'], ['search', 'Tìm kiếm'], ['sources', 'Nguồn & thiết bị'], ['tour', 'Mục đích khách mới'], ['nudges', 'Lời mời'], ['recs', 'Gợi ý riêng'],
 ] as const
 const PLACE: Record<string, string> = { order: 'Trang đơn hàng', flash_ok: 'Sau khi nạp xong', flash_err: 'Sau khi nạp lỗi', download: 'Sau khi tải file', board: 'Cuối trang mạch', guide: 'Cuối trang hướng dẫn', product: 'Cuối trang sản phẩm', card: 'Thẻ cho khách quay lại' }
 const INVITE: Record<string, string> = { account: 'Đăng nhập', group: 'Nhóm Facebook', cart: 'Giỏ hàng còn món', follow: 'Báo bản firmware mới', product: 'Xem tiếp sản phẩm' }
 const REC_PLACE: Record<string, string> = { home: 'Trang chủ', shop: 'Cửa hàng', product: 'Trang sản phẩm', board: 'Trang mạch' }
 const WHY: Record<string, string> = { co_product: 'Hay xem cùng sản phẩm', co_firmware: 'Hay xem cùng firmware', link: 'Mua kèm (đặt tay)', board: 'Cùng mạch', category: 'Cùng danh mục', popular: 'Nhiều khách quan tâm', recent: 'Đã xem' }
+const GOAL: Record<string, string> = {
+  hoc: 'Học kiến thức', 'hoc/khoa': 'Học kiến thức → Học lập trình', 'hoc/bai': 'Học kiến thức → Đọc bài', 'hoc/linh-kien': 'Học kiến thức → Tra linh kiện', lam: 'Tự làm sản phẩm',
+  mua: 'Mua sản phẩm', 'mua/xem': 'Mua sản phẩm → Xem cửa hàng', 'mua/tu-van': 'Mua sản phẩm → Cần tư vấn', nap: 'Nạp firmware', 'ho-tro': 'Cần hỗ trợ', 'ho-tro/don': 'Cần hỗ trợ → Tra đơn',
+  'ho-tro/cach-nap': 'Cần hỗ trợ → Cách nạp', 'ho-tro/chat': 'Cần hỗ trợ → Hỏi AI', 'ho-tro/nhom': 'Cần hỗ trợ → Nhóm Facebook', 'tham-quan': 'Xem trang có gì',
+}
 const mmss = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} phút ${s % 60} giây` : `${s} giây`)
 const DEV: Record<string, string> = { desktop: 'Máy tính', mobile: 'Điện thoại', tablet: 'Máy tính bảng' }
 
@@ -191,6 +196,16 @@ export default function Insights() {
               <Table empty="Không có — mọi lượt tìm đều có kết quả." head={['Từ khoá', 'Lượt tìm']}
                 rows={d.zero_searches.map((r) => [String(r.q), fmt(n(r.n))])} /></div>
           </div>}
+
+          {tab === 'tour' && (() => {
+            const sum = (kind: string) => n((d.tour ?? []).find((r) => r.kind === kind)?.n)
+            const picks = (d.tour ?? []).filter((r) => r.kind === 'tour_pick')
+            return <>
+              <p className="muted small">Bảng “Bạn đến đây để làm gì?”: <b>{fmt(sum('tour_view'))}</b> khách thấy, <b>{fmt(sum('tour_close'))}</b> khách tắt. Mỗi số là số khách khác nhau; một khách có thể chọn nhiều mục.</p>
+              <Table empty="Chưa có khách nào chọn mục đích trong khoảng này." head={['Mục đích', 'Khách chọn', 'Trên số khách thấy']}
+                rows={picks.map((r) => [GOAL[String(r.label)] ?? r.label, <b key="c">{fmt(n(r.n))}</b>, pct(n(r.n), sum('tour_view'))])} />
+            </>
+          })()}
 
           {tab === 'nudges' && <>
             <p className="muted small">Mỗi số là số khách khác nhau. Đăng ký được tính cho lời mời khách bấm gần nhất trong 30 phút trước khi đăng ký.</p>

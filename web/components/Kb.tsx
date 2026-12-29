@@ -24,12 +24,13 @@ export const LEVEL_SHORT: Record<string, string> = { de: 'Dễ', vua: 'Vừa', k
 
 const ico = (v: unknown, fb: string) => resolveIcon(String(v ?? '')) || fb
 
-/** Thanh chuyển giữa 3 khu: bài viết · linh kiện · tự build. */
-export function KbNav({ on }: { on: 'kien-thuc' | 'linh-kien' | 'tu-build' }) {
+/** Thanh chuyển giữa các khu: bài viết · linh kiện · tự build · học lập trình (chỉ hiện khi đã có bài đang bật). */
+export function KbNav({ on, lessons = 0 }: { on: 'kien-thuc' | 'linh-kien' | 'tu-build' | 'hoc-lap-trinh'; lessons?: number }) {
   const tabs = [
     { k: 'kien-thuc', href: '/kien-thuc', icon: 'book', label: 'Bài kiến thức', short: 'Kiến thức' },
     { k: 'linh-kien', href: '/linh-kien', icon: 'chip', label: 'Thư viện linh kiện', short: 'Linh kiện' },
     { k: 'tu-build', href: '/tu-build', icon: 'cube', label: 'Tự build', short: 'Tự build' },
+    ...(lessons > 0 ? [{ k: 'hoc-lap-trinh', href: '/hoc-lap-trinh', icon: 'terminal', label: 'Học lập trình', short: 'Lập trình' }] : []),
   ]
   return (
     <nav className="kb-nav" aria-label="Kiến thức">

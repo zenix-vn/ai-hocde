@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon'
 import Crumb from '@/components/Crumb'
 import { KIND_ICON, KbNav, PartCard } from '@/components/Kb'
 
-type Meta = { kinds: Row[]; n_parts: number }
+type Meta = { kinds: Row[]; n_parts: number; n_lessons: number }
 type SP = Promise<{ kind?: string; q?: string }>
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default async function Parts({ searchParams }: { searchParams: SP }) {
       <div className="page-head">
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Kiến thức', href: '/kien-thuc' }, { label: 'Linh kiện' }]} />
-          <KbNav on="linh-kien" />
+          <KbNav on="linh-kien" lessons={Number(m?.n_lessons ?? 0)} />
           <h1>Thư viện <span>linh kiện</span></h1>
           <p className="lead">Linh kiện hay dùng với ESP32: là gì, thông số chính, nối chân nào, giá tham khảo — và những lỗi người mới hay gặp.</p>
           {kinds.length > 1 && (

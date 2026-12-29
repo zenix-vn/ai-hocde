@@ -8,7 +8,7 @@ import Crumb from '@/components/Crumb'
 import { ArticleCard, CAT_ICON, KbNav } from '@/components/Kb'
 import { seoTitle } from '@/lib/seller'
 
-type Meta = { categories: Row[]; levels: Row[]; n_articles: number; n_parts: number; n_builds: number; kb_title: string; kb_lead: string }
+type Meta = { categories: Row[]; levels: Row[]; n_articles: number; n_parts: number; n_builds: number; n_lessons: number; kb_title: string; kb_lead: string }
 type SP = Promise<{ cat?: string; level?: string; q?: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,7 +39,7 @@ export default async function Knowledge({ searchParams }: { searchParams: SP }) 
       <div className="page-head">
         <div className="wrap">
           <Crumb items={[{ label: 'Trang chủ', href: '/' }, { label: 'Kiến thức' }]} />
-          <KbNav on="kien-thuc" />
+          <KbNav on="kien-thuc" lessons={Number(m?.n_lessons ?? 0)} />
           <h1>{m?.kb_title || <>Kiến thức <span>ESP32</span> cho người mới</>}</h1>
           <RichText className="lead" html={m?.kb_lead || 'Mạch ESP32, màn hình, cảm biến, âm thanh, nguồn điện và kỹ năng hàn — giải thích dễ hiểu, có sơ đồ nối dây và ví dụ thực tế.'} />
           {cats.length > 1 && (
