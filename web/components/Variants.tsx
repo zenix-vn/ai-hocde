@@ -50,7 +50,7 @@ export function ProductGallery({ p }: { p: Row }) {
   useEffect(() => { if (pickedImg) setCur(pickedImg) }, [pickedImg])
   if (!items.length) return <ProductImage p={p} size="lg" />
   return (
-    <MediaGallery items={items} alt={String(p.name)} cur={cur} image={(u) => <ProductImage p={{ ...p, image: u }} size="lg" />}
+    <MediaGallery items={items} alt={String(p.name)} cur={cur} image={(u) => <ProductImage p={{ ...p, image: u }} size="lg" framed={!!p.card_on_page && u === p.image} />}
       onPick={(m) => { setCur(m.u); const v = m.k === 'img' ? c?.variants.find((x) => x.image === m.u) : undefined; if (v && c && c.picked?.image !== m.u) c.pickId(v.id) }} />
   )
 }

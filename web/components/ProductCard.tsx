@@ -10,10 +10,12 @@ import { resolveIcon } from '@/lib/icons'
 import { thumbOf } from '@/lib/img'
 
 /** Ảnh sản phẩm; chưa có ảnh thì vẽ ô màu theo danh mục + icon trên nền chấm kiểu bo mạch. */
-export function ProductImage({ p, size }: { p: Row; size?: 'lg' }) {
+export function ProductImage({ p, size, framed = !size }: { p: Row; size?: 'lg'; framed?: boolean }) {
+  const card = framed && p.card_image // ảnh có khung thương hiệu (Quản trị → Branding Studio), luôn vuông
+  const src = String(card || p.image)
   return p.image
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img className={`pimg${size ? ' lg' : ''}`} src={size ? p.image : thumbOf(p.image)} alt={p.name}
+    ? <img className={`pimg${size ? ' lg' : ''}${card ? ' framed' : ''}`} src={size ? src : thumbOf(src)} alt={p.name}
       loading={size ? 'eager' : 'lazy'} fetchPriority={size ? 'high' : undefined} decoding="async" />
     : (
       <div className={`pimg ph tone-${Number(p.category_id ?? 0) % 4}${size ? ' lg' : ''}`} aria-hidden="true">

@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const d = await api<Data>(`/api/shop/products/${(await params).slug}`)
   if (!d) return {}
   const p = d.product
-  return { title: seoTitle(String(p.name)), description: plainText(p.summary) || undefined, openGraph: { type: 'website', locale: 'vi_VN', siteName: 'AI Học Dễ', title: p.name, description: plainText(p.summary) || undefined, images: [{ url: abs(p.image || OG_DEFAULT), alt: String(p.name) }] }, twitter: { card: 'summary_large_image', images: [abs(p.image || OG_DEFAULT)] }, alternates: { canonical: `/san-pham/${p.slug}` } }
+  return { title: seoTitle(String(p.name)), description: plainText(p.summary) || undefined, openGraph: { type: 'website', locale: 'vi_VN', siteName: 'AI Học Dễ', title: p.name, description: plainText(p.summary) || undefined, images: [{ url: abs(p.card_image || p.image || OG_DEFAULT), alt: String(p.name) }] }, twitter: { card: 'summary_large_image', images: [abs(p.card_image || p.image || OG_DEFAULT)] }, alternates: { canonical: `/san-pham/${p.slug}` } }
 }
 
 export default async function Product({ params }: { params: Promise<{ slug: string }> }) {

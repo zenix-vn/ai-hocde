@@ -28,6 +28,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: '/admin/orders', label: 'Đơn hàng', icon: 'cart', badge: 'orders' },
     { href: '/admin/users', label: 'Người dùng', icon: 'user' },
     { href: '/admin/products', label: 'Sản phẩm', icon: 'box' },
+    { href: '/admin/branding', label: 'Branding Studio', icon: 'star' },
     { href: '/admin/taobao', label: 'Nhập hàng Taobao', icon: 'cart' },
     { href: '/admin/shopee', label: 'Xuất sang Shopee', icon: 'ext' },
     { href: '/admin/categories', label: 'Danh mục', icon: 'tag' },
