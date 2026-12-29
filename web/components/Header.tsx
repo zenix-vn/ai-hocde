@@ -109,6 +109,8 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
               : m0
             const mpath = (m.url.split(/[#?]/)[0] ?? '').replace(/\/$/, '')
             let active = m.url.startsWith('/') && mpath !== '' && (cur + '/').startsWith(mpath + '/')
+            // Nhóm sáng lên khi đang ở một trang con của nó (bỏ qua link neo như /#video).
+            if (m.children.some((c) => { const p = (c.url.split(/[#?]/)[0] ?? '').replace(/\/$/, ''); return p.startsWith('/') && (cur + '/').startsWith(p + '/') })) active = true
             if (m.kind === 'boards' && (cur.startsWith('/mach') || cur.startsWith('/firmware'))) active = true
             if (m.kind === 'shop' && (cur.startsWith('/cua-hang') || cur.startsWith('/san-pham'))) active = true
             const label = deemoji(m.label)
