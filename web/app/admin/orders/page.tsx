@@ -166,7 +166,7 @@ export default function Orders() {
                 return <tr key={o.id} className={sel.has(o.id) ? 'sel' : undefined}>
                   <td className="spx-ck">{shippable(o) && <input type="checkbox" checked={sel.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Chọn đơn ${o.code}`} />}</td>
                   <td>
-                    <Link className="rowlink" href={`/admin/orders/${o.id}`}>{o.code}</Link>
+                    <Link className="rowlink" href={`/admin/orders/${o.id}`} title={o.code} aria-label={`Đơn ${o.code}`}>..{o.code.slice(-4)}</Link>
                     {o.digital ? <><br /><span className="badge" style={{ marginTop: 3 }}>Firmware</span></> : null}
                     {o.physical > 0 && <SpxBadge o={o} />}
                   </td>
