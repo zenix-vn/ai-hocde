@@ -39,5 +39,16 @@ export async function api<T = Row>(path: string): Promise<T | null> {
   return (await res.json()) as T
 }
 
+/** Tìm trong bài viết, bài học, công thức, linh kiện, trang hướng dẫn. Không lưu cache (từ khoá tuỳ ý); lỗi → rỗng để trang tìm vẫn có sản phẩm. */
+export type ContentHits = Record<'articles' | 'lessons' | 'builds' | 'parts' | 'pages', Row[]>
+export async function searchContent(q: string): Promise<ContentHits> {
+  const none: ContentHits = { articles: [], lessons: [], builds: [], parts: [], pages: [] }
+  if (!q) return none
+  try {
+    const res = await fetch(`${API}/api/search?q=${encodeURIComponent(q)}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    return res.ok ? { ...none, ...((await res.json()) as ContentHits) } : none
+  } catch { return none }
+}
+
 /** Cài đặt + menu: layout, metadata và trang cùng gọi → chỉ đọc một lần mỗi lượt render. */
 export const getSite = cache(() => api<Site>('/api/site'))

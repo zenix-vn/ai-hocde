@@ -40,7 +40,7 @@ function SearchBox({ className }: { className?: string }) {
   return (
     <form className={`nav-search ${className ?? ''}`} action="/tim-kiem" method="get" role="search">
       <Icon name="search" />
-      <input key={q} type="search" name="q" defaultValue={q} placeholder="Tìm mạch, firmware, kit, vỏ in 3D…" aria-label="Tìm kiếm trên AI Học Dễ" autoComplete="off" enterKeyHint="search" />
+      <input key={q} type="search" name="q" defaultValue={q} placeholder="Tìm sản phẩm, firmware, bài viết…" aria-label="Tìm kiếm trên AI Học Dễ" autoComplete="off" enterKeyHint="search" />
       <button type="submit" className="btn btn-primary btn-sm">Tìm</button>
     </form>
   )
