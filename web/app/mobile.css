@@ -67,7 +67,7 @@
     .nav-actions .icon-btn .i { width: 23px; height: 23px; }
     .cart-count { top: 0; right: 0; min-width: 18px; height: 18px; font-size: .66rem; line-height: 18px; background: var(--bad); color: #fff; }
     .topbar .logo { grid-area: logo; gap: 8px; font-size: 1.08rem; margin: 0; min-width: 0; }
-    .topbar .logo svg { width: 30px; height: 30px; }
+    .topbar .logo-mark { width: 47px; height: 38px; }
     .nav-search { grid-area: search; max-width: none; margin: 0; }
     .nav-search input { height: 40px; padding: 0 14px 0 40px; background: var(--surface-2); border-color: transparent; }
     .nav-search > .i { left: 13px; width: 18px; height: 18px; }

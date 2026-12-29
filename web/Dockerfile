@@ -17,7 +17,7 @@ ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-# font cho ảnh og:image tự vẽ (lib/og.tsx đọc assets/ lúc chạy)
+# font + logo cho ảnh og:image tự vẽ (lib/og.tsx đọc assets/ lúc chạy)
 COPY --from=build /app/assets ./assets
 USER node
 EXPOSE 3000

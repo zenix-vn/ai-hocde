@@ -3,7 +3,7 @@
   --a-bg:#0b1020; --a-side:#0e1428; --a-panel:#121a33; --a-panel2:#18213f; --a-line:#222c4f; --a-line2:#2d3a66;
   --a-text:#e8ecff; --a-muted:#8f9bc7; --a-brand:#22d3ee; --a-brand2:#8b5cf6;
   --a-ok:#34d399; --a-warn:#fbbf24; --a-bad:#f87171; --a-info:#60a5fa;
-  --a-side-w:248px; --brand-a:#22d3ee; --brand-b:#8b5cf6; --logo-face:#0b1020;
+  --a-side-w:248px; --brand-a:#22d3ee; --brand-b:#8b5cf6;
   min-height:100vh;background:var(--a-bg);color:var(--a-text);font-size:15px;
 }
 .adm *{scrollbar-width:thin;scrollbar-color:var(--a-line2) transparent}
@@ -15,7 +15,7 @@
 .adm-side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--a-side);border-right:1px solid var(--a-line);display:flex;flex-direction:column;padding:16px 12px}
 .adm-brand{display:flex;align-items:center;gap:10px;padding:6px 10px 18px;color:var(--a-text);font-weight:800;font-size:1.05rem}
 .adm-brand:hover{text-decoration:none}
-.adm-brand svg{width:30px;height:30px;flex:none}
+.adm-brand .logo-mark{flex:none}
 .adm-brand small{display:block;font-weight:500;font-size:.72rem;color:var(--a-muted);letter-spacing:.04em;text-transform:uppercase}
 .adm-group{margin:14px 0 4px;padding:0 10px;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5f6c9b}
 .adm-link{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--a-muted)!important;font-weight:500;position:relative}

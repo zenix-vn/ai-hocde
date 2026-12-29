@@ -11,7 +11,7 @@ type S = Record<string, string | undefined> | undefined | null
 export const siteDesc = (s: S) => s?.site_desc?.trim() || 'Website tiếng Việt hướng dẫn người mới tự làm thiết bị STEM, IoT và AI bằng mạch ESP32.'
 
 /** Tham chiếu tới Organization khai báo ở layout; kèm name/url để đọc riêng vẫn hiểu. */
-export const orgRef = { '@type': 'Organization', '@id': ORG_ID, name: BRAND, url: 'https://ai.hocde.vn/' }
+export const orgRef = { '@type': 'Organization', '@id': ORG_ID, name: BRAND, url: 'https://ai.hocde.vn/', logo: 'https://ai.hocde.vn/logo.png' }
 
 /** Người chịu trách nhiệm nội dung: tên điền ở Cài đặt → Trang Giới thiệu; trống thì là AI Học Dễ. */
 export function authorOf(s: S) {

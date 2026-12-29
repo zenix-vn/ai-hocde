@@ -11,7 +11,7 @@ html, body { margin: 0; }
   --text: #e9edf8; --text-2: #aeb8d4; --text-3: #8591b0;
   --accent: #22d3ee; --accent-hi: #67e8f9; --accent-ink: #03222b; --link: #5fe0f4;
   --accent-soft: rgba(34, 211, 238, .12); --accent-line: rgba(34, 211, 238, .32);
-  --brand-a: #22d3ee; --brand-b: #8b7cf6; --logo-face: #0a0e17;
+  --brand-a: #22d3ee; --brand-b: #8b7cf6;
   --ok: #34d399; --ok-soft: rgba(52, 211, 153, .13);
   --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .12);
   --bad: #f87171; --bad-soft: rgba(248, 113, 113, .13);
@@ -34,7 +34,7 @@ html, body { margin: 0; }
   --text: #0e1630; --text-2: #424e74; --text-3: #5f6b92;
   --accent: #0891b2; --accent-hi: #0e7490; --accent-ink: #ffffff; --link: #0b7490;
   --accent-soft: rgba(8, 145, 178, .1); --accent-line: rgba(8, 145, 178, .35);
-  --brand-a: #0891b2; --brand-b: #6d5bf0; --logo-face: #ffffff;
+  --brand-a: #0891b2; --brand-b: #6d5bf0;
   --ok: #047857; --ok-soft: rgba(4, 120, 87, .1);
   --warn: #a16207; --warn-soft: rgba(202, 138, 4, .13);
   --bad: #b91c1c; --bad-soft: rgba(185, 28, 28, .09);
@@ -102,7 +102,7 @@ html, body { margin: 0; }
   .nav { display: flex; align-items: center; gap: 12px; height: var(--nav-h); }
   .logo { display: inline-flex; align-items: center; gap: 11px; color: var(--text); font-weight: 800; font-size: 1.1rem; letter-spacing: -.02em; white-space: nowrap; margin-right: auto; }
   .logo:hover { text-decoration: none; }
-  .logo-mark { display: block; }
+  .logo-mark { display: block; flex: none; }
   .menu { display: flex; align-items: center; gap: 2px; }
   .menu .top, .dd-btn {
     display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 10px; color: var(--text-2);

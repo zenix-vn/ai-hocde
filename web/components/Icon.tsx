@@ -12,21 +12,7 @@ export function Icon({ name, size, className, label }: { name: string; size?: nu
   )
 }
 
-/** Dấu hiệu thương hiệu: robot-chip (thân bo tròn, ăng-ten, hai mắt, chân mạch hai bên). Màu lấy từ biến CSS của giao diện. */
-export function LogoMark({ size = 34 }: { size?: number }) {
-  return (
-    <svg className="logo-mark" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="lg" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="var(--brand-a)" /><stop offset="1" stopColor="var(--brand-b)" />
-        </linearGradient>
-      </defs>
-      <rect x="6" y="11" width="28" height="23" rx="8" fill="url(#lg)" />
-      <path d="M20 11V6.5" stroke="url(#lg)" strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="20" cy="5" r="2.6" fill="url(#lg)" />
-      <path d="M2.5 20v6M37.5 20v6" stroke="url(#lg)" strokeWidth="2.6" strokeLinecap="round" />
-      <rect x="11.5" y="17" width="17" height="11" rx="4.5" fill="var(--logo-face)" />
-      <circle cx="16.5" cy="22.5" r="2" fill="url(#lg)" /><circle cx="23.5" cy="22.5" r="2" fill="url(#lg)" />
-    </svg>
-  )
+/** Biểu tượng thương hiệu (robot + bánh răng, nền trong suốt, dùng được cả giao diện sáng và tối). `size` là chiều cao; ảnh gốc 197×160. */
+export function LogoMark({ size = 44 }: { size?: number }) {
+  return <img className="logo-mark" src="/logo-mark.webp" width={Math.round(size * 197 / 160)} height={size} alt="" decoding="async" />
 }

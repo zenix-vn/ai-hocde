@@ -10,7 +10,7 @@ export default function Footer({ siteName, footerHtml, shopOn, desc, categories 
       <div className="wrap">
         <div className="foot-grid">
           <div className="foot-brand">
-            <Link className="logo" href="/" aria-label={siteName}><LogoMark size={30} /><span>{siteName}</span></Link>
+            <Link className="logo" href="/" aria-label={siteName}><LogoMark /><span>{siteName}</span></Link>
             <p>{desc}</p>
           </div>
           <div>
