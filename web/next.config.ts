@@ -4,6 +4,14 @@ import type { NextConfig } from 'next'
 // nên cookie quản trị cùng origin và URL firmware/OTA cũ vẫn dùng nguyên (thiết bị đã phát hành không phải nạp lại).
 const API = process.env.API_URL ?? 'http://127.0.0.1:8080'
 
+// Trang danh sách và bài viết là trang tĩnh (bấm là hiện). Chỉ khi có tham số dưới đây mới chuyển sang bản động ở app/(site)/loc/.
+// Thêm tham số lọc mới cho trang nào thì phải khai báo ở đây, không thì trang bỏ qua tham số đó.
+const LIVE: Record<string, string[]> = {
+  '/cua-hang': ['c', 'q', 'sort', 'mach', 'loai'], '/firmware': ['q'], '/kien-thuc': ['cat', 'level', 'q'], '/linh-kien': ['kind', 'q'], '/hoc-lap-trinh': ['xem'],
+  '/kien-thuc/:slug': ['xem'], '/linh-kien/:slug': ['xem'], '/tu-build/:slug': ['xem'], '/hoc-lap-trinh/:slug': ['xem'],
+}
+const live = Object.entries(LIVE).flatMap(([source, keys]) => keys.map((key) => ({ source, has: [{ type: 'query' as const, key }], destination: `/loc${source}` })))
+
 const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
@@ -11,14 +19,14 @@ const config: NextConfig = {
   experimental: { proxyTimeout: 300_000 },
   async rewrites() {
     const ctv = '/san-pham/:name(.+)-i.:code(\\d{5,12}).:id(\\d{1,9})' // link sản phẩm kèm mã CTV (lib/ctv-link.ts)
-    return [
+    return { beforeFiles: live, fallback: [], afterFiles: [
       { source: ctv, has: [{ type: 'header', key: 'user-agent', value: '.*(?:facebookexternalhit|Facebot).*' }], destination: '/san-pham/i.:id.:code' },
       { source: ctv, destination: '/san-pham/i.:id' },
       { source: '/api/:path*', destination: `${API}/api/:path*` },
       { source: '/firmware/:slug/:rest+', destination: `${API}/firmware/:slug/:rest+` },
       { source: '/:key([0-9a-zA-Z_-]{32}).txt', destination: `${API}/api/indexnow/:key` }, // tệp xác minh IndexNow (server/seo.go)
       { source: '/uploads/:file+', destination: `${API}/uploads/:file+` },
-    ]
+    ] }
   },
   async headers() {
     return [

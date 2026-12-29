@@ -38,7 +38,7 @@ export function MobileTabBar({ shopOn }: { shopOn: boolean }) {
   return (
     <nav className="mtab" aria-label="Điều hướng nhanh">
       {tabs.map((t) => (
-        <Link key={t.href} href={t.href} className={t.active ? 'on' : undefined} aria-current={t.active ? 'page' : undefined}>
+        <Link key={t.href} href={t.href} prefetch={t.href === '/cua-hang' ? undefined : false} className={t.active ? 'on' : undefined} aria-current={t.active ? 'page' : undefined}>
           <span className={`mtab-ico${t.badge && bump ? ' bump' : ''}`}>
             <Icon name={t.icon} />
             {!!t.badge && <b className="mtab-badge" aria-label={`${t.badge} sản phẩm`}>{t.badge > 99 ? '99+' : t.badge}</b>}

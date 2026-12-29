@@ -8,7 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
  *   · rê chuột (dừng ~70 ms), chạm hoặc focus vào link → tải trước trang đó, kể cả link đặt prefetch={false}
  *   · bấm mà trang chưa sẵn sàng → hiện thanh chạy ở mép trên, để khách biết là đã nhận cú bấm
  */
-const PAGES = /^\/(san-pham|cua-hang|firmware|mach|huong-dan|kien-thuc|chu-de|linh-kien|tu-build|hoc-lap-trinh|trang)(\/|$)/
+const PAGES = /^\/(?!admin|api\/|uploads\/|firmware\/)/ // /firmware/<tệp> là file tải về, không phải trang
 const DWELL = 70
 const SHOW_AFTER = 120 // trang đã tải trước hiện ngay, không cần nháy thanh
 const GIVE_UP = 20_000

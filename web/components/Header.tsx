@@ -13,12 +13,12 @@ import { safeUrl } from '@/lib/text'
 import { deemoji, resolveIcon, splitLabel } from '@/lib/icons'
 
 export function Logo({ name }: { name: string }) {
-  return <Link className="logo" href="/" aria-label={`${name} — trang chủ`}><LogoMark /><LogoText /></Link>
+  return <Link className="logo" href="/" prefetch={false} aria-label={`${name} — trang chủ`}><LogoMark /><LogoText /></Link>
 }
 
 // Trang dựng theo từng lượt gọi: menu có ở mọi trang, tải trước hết thì mỗi lượt xem bắt server dựng thêm cả chục trang.
 // NavProgress vẫn tải trước đúng link khách đang rê / chạm.
-const LIVE = /\?|^\/(firmware|cua-hang|kien-thuc|linh-kien|hoc-lap-trinh|tim-kiem)(\/|$)/
+const LIVE = /\?|^\/(mach|tim-kiem)(\/|$)/
 
 function Anchor({ href, newTab, className, children, onClick }: { href: string; newTab?: boolean; className?: string; children: React.ReactNode; onClick?: () => void }) {
   const h = safeUrl(href)
@@ -96,7 +96,7 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
           <ThemeToggle />
           <AccountLink active={cur === '/tai-khoan'} />
           {shopOn && <CartBadge />}
-          <Link className="btn btn-primary btn-sm nav-cta-desktop" prefetch={false} href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
+          <Link className="btn btn-primary btn-sm nav-cta-desktop" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
           <button className="icon-btn burger" type="button" aria-label={open ? 'Đóng menu' : 'Mở menu'} aria-expanded={open} aria-controls="mainmenu" onClick={() => setOpen(!open)}>
             <Icon name={open ? 'close' : 'menu'} />
           </button>
@@ -144,7 +144,7 @@ export default function Header({ siteName, menu, shopOn, categories = [] }: { si
             }
             return <Anchor key={m.id} className={`top${active ? ' active' : ''}`} href={m.url} newTab={!!m.new_tab}>{label}</Anchor>
           })}
-          <Link className="btn btn-primary btn-block nav-cta-mobile" prefetch={false} href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
+          <Link className="btn btn-primary btn-block nav-cta-mobile" href="/firmware"><Icon name="bolt" /> Nạp firmware</Link>
           <div className="menu-extra" aria-label="Tài khoản và cài đặt">
             <Link href="/tai-khoan"><Icon name="user" /> Tài khoản của tôi</Link>
             {shopOn && <Link href="/tra-cuu-don-hang"><Icon name="receipt" /> Tra cứu đơn hàng</Link>}
@@ -171,7 +171,7 @@ function AccountLink({ active }: { active: boolean }) {
   }, [])
   const label = n ? `Tài khoản của tôi — ${n} thông báo mới` : 'Tài khoản của tôi'
   return (
-    <Link className={`icon-btn acct-btn${active ? ' active' : ''}`} href={n ? '/tai-khoan#thong-bao' : '/tai-khoan'} aria-label={label} title={label}>
+    <Link className={`icon-btn acct-btn${active ? ' active' : ''}`} prefetch={false} href={n ? '/tai-khoan#thong-bao' : '/tai-khoan'} aria-label={label} title={label}>
       <Icon name="user" />{n > 0 && <span className="acct-dot" aria-hidden="true" />}
     </Link>
   )

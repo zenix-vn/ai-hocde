@@ -55,7 +55,7 @@ export async function searchContent(q: string): Promise<ContentHits | null> {
  * route không có trang nào dựng lúc build thì Next (≥16.3) tắt luôn việc tải trước của <Link> tới route đó,
  * khách bấm vào phải chờ server trả lời mới thấy trang.
  */
-export async function buildSlugs(kind: 'products' | 'topics' | 'pages', group = ''): Promise<{ slug: string }[]> {
+export async function buildSlugs(kind: 'products' | 'topics' | 'pages' | 'articles' | 'parts' | 'builds' | 'lessons', group = ''): Promise<{ slug: string }[]> {
   const rows = (await api<Record<string, Row[] | null>>('/api/sitemap'))?.[kind] ?? []
   const pre = group && `${group}/`
   return rows.map((r) => String(r.slug).replace(/^\//, '')).filter((s) => s.startsWith(pre)).map((s) => ({ slug: s.slice(pre.length) }))
