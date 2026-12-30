@@ -131,8 +131,6 @@ export default async function Home() {
         </div>
       )}
 
-      {showShop && <ForYou place="home" title="Dành cho bạn" need="history" recent />}
-
       {showShop && (
         <section id="cua-hang" className={['shop-home', bg('shop')].filter(Boolean).join(' ')}>
           <div className="wrap">
@@ -166,6 +164,8 @@ export default async function Home() {
           </div>
         </section>
       )}
+
+      {showShop && <ForYou place="home" title="Dành cho bạn" need="history" recent />}
 
       <section id="chon-mach" className={bg('boards')}>
         <div className="wrap">
